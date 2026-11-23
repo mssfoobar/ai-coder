@@ -1,0 +1,40 @@
+// Runs every skill's tests and fails when they fail, or when too few ran.
+// `node --test` exits 0 for a file that holds no test, so the exit code alone
+// would stay green if a suite were emptied. Raise the floor as suites grow.
+import { spawnSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const MINIMUM_PASSING = 200;
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const skills = join(root, 'agents', 'skills');
+const files = readdirSync(skills, { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .flatMap((d) => {
+    const tests = join(skills, d.name, 'tests');
+    try {
+      return readdirSync(tests).filter((f) => f.endsWith('.test.mjs')).map((f) => join(tests, f));
+    } catch {
+      return [];
+    }
+  })
+  .sort();
+if (files.length === 0) {
+  console.error('no test files found under agents/skills/*/tests');
+  process.exit(1);
+}
+const run = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...files], { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+const output = `${run.stdout ?? ''}${run.stderr ?? ''}`;
+const count = (name) => Number(new RegExp(`^# ${name} (\\d+)$`, 'm').exec(output)?.[1] ?? NaN);
+const [passed, failed] = [count('pass'), count('fail')];
+if (run.status !== 0 || !(failed === 0)) {
+  process.stdout.write(output);
+  console.error(`tests failed: ${failed} failing, exit ${run.status}`);
+  process.exit(1);
+}
+if (!(passed >= MINIMUM_PASSING)) {
+  console.error(`expected at least ${MINIMUM_PASSING} passing tests, got ${passed}: has a suite been emptied?`);
+  process.exit(1);
+}
+console.log(`${passed} tests passed in ${files.length} files`);
