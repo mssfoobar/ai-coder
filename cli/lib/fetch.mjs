@@ -16,7 +16,10 @@ export function fetchAtPin(entry, workDir) {
   if (fetched.status !== 0) throw new Error(`cannot fetch ${entry.name} at ${entry.commit} from ${entry.source}: ${fetched.stderr}`);
   const got = runGit(['-C', repo, 'rev-parse', 'FETCH_HEAD^{commit}']).stdout;
   if (got !== entry.commit) throw new Error(`${entry.name}: fetched ${got}, expected ${entry.commit}`);
-  runGit(['-C', repo, '-c', 'advice.detachedHead=false', 'checkout', '-q', '--detach', entry.commit]);
+  // The fetch may need the user's credential helpers; the checkout must not run
+  // their filters (git-lfs and others) on untrusted content.
+  const noUserConfig = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+  runGit(['-C', repo, '-c', 'advice.detachedHead=false', 'checkout', '-q', '--detach', entry.commit], { env: noUserConfig });
   const dir = join(repo, entry.path);
   let real;
   try {

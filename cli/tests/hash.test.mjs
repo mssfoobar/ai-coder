@@ -70,6 +70,12 @@ test('a directory named metadata.json is left out; a file named .git is kept', (
   assert.deepEqual(skillFiles(dir).map((f) => f.path), ['.git', 'SKILL.md']);
 });
 
+test('a backslash in a file name hashes as "/", as skills 1.9.0 does', (t) => {
+  const dir = folder(t, { 'a\\b.md': 'x' });
+  assert.deepEqual(skillFiles(dir).map((f) => f.path), ['a/b.md']);
+  assert.equal(skillHash(dir), skillHash(folder(t, { 'a/b.md': 'x' })));
+});
+
 test('a symlink inside the folder counts as its target', (t) => {
   const dir = folder(t, { 'SKILL.md': 'a\n', 'docs/b.md': 'b\n' });
   symlinkSync('docs/b.md', join(dir, 'c.md'));

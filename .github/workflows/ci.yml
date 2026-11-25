@@ -40,6 +40,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The manifest pins agent-context to a commit of this repository: the
+          # full history lets the bundler fetch it from this checkout, no token.
+          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -51,15 +54,13 @@ jobs:
       - name: Build the bundle and fill the npm cache
         env:
           AIC_SCANNER: ${{ runner.temp }}/skillspector/bin/skillspector
-          # The manifest's generic entry is fetched from this private repository.
-          # The header applies to that one address and lives only in this step.
-          READ_TOKEN: ${{ github.token }}
+          # No token reaches this step, which runs third-party scanner code: the
+          # private address maps to this checkout. The recorded run on the pull
+          # request shows the fetch from GitHub with a staff sign-in.
           GIT_CONFIG_COUNT: '1'
-          GIT_CONFIG_KEY_0: http.https://github.com/mssfoobar/ai-coder.git.extraheader
-        run: |
-          GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$READ_TOKEN" | base64 -w0)"
-          export GIT_CONFIG_VALUE_0
-          node cli/tests/e2e/connected.mjs "$RUNNER_TEMP/e2e"
+          GIT_CONFIG_KEY_0: url.file://${{ github.workspace }}.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/mssfoobar/ai-coder.git
+        run: node cli/tests/e2e/connected.mjs "$RUNNER_TEMP/e2e"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-connected

@@ -4,7 +4,8 @@
 // - `metadata.json` is left out at any depth, and so is a directory of that name;
 // - `.git`, `__pycache__` and `__pypackages__` are left out only as directories;
 // - a symlink to the skill folder or to one of its ancestors adds nothing (a loop);
-// - anything that is not a file, a directory or a symlink to one is left out.
+// - anything that is not a file, a directory or a symlink to one is left out;
+// - a `\\` in a file name is hashed and sorted as `/`.
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
@@ -42,7 +43,7 @@ function collect(dir, prefix, root, ancestors, out) {
       continue;
     }
     if (isDirectory) collect(full, `${path}/`, root, branch, out);
-    else out.push({ path, source: full, content: normalize(readFileSync(full)) });
+    else out.push({ path: path.split('\\').join('/'), name: path, source: full, content: normalize(readFileSync(full)) });
   }
 }
 
@@ -51,8 +52,9 @@ function normalize(content) {
   return Buffer.from(content.toString('latin1').replaceAll('\r\n', '\n'), 'latin1');
 }
 
-// The files the hash covers, in hash order: { path, source, content }, where
-// `path` uses `/`, `source` is the file on disk and `content` is normalized.
+// The files the hash covers, in hash order: { path, name, source, content },
+// where `path` is what is hashed, `name` the relative name on disk, `source` the
+// file on disk and `content` is normalized.
 export function skillFiles(dir) {
   const out = [];
   collect(dir, '', realpathSync(dir), new Set(), out);

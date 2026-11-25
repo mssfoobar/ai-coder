@@ -114,6 +114,23 @@ test('a licence file that is a symlink is never read', (t) => {
   assert.doesNotMatch(files['licences/beta.txt'].toString(), /PRIVATE KEY/);
 });
 
+test('a skill that ships a .gitignore keeps every hashed file, and the bundle is re-hashed from git', (t) => {
+  const fx = fixtureManifest(t, { outsideFiles: { 'skills/tools/beta/.gitignore': '*.log\n' } });
+  writeFileSync(join(fx.outside.dir, 'skills/tools/beta/example.log'), 'tracked despite the ignore rule\n');
+  git(fx.outside.dir, 'add', '-f', 'skills/tools/beta/example.log');
+  fx.data.skills[1].commit = fx.outside.commit({}, 'force-add a log');
+  fx.write();
+  const { file, snapshot } = fakeBundle(t, fx);
+  const repo = cloneBundle(t, entriesOf(file)['repo.bundle']);
+  assert.equal(readFileSync(join(repo, 'skills/outside/beta/example.log'), 'utf8'), 'tracked despite the ignore rule\n');
+  assert.equal(skillHash(join(repo, 'skills/outside/beta')), snapshot.skills[1].hash);
+});
+
+test('refused: a file name holding a backslash', (t) => {
+  const fx = fixtureManifest(t, { outsideFiles: { 'skills/tools/beta/a\\b.md': 'x' } });
+  assert.throws(() => fakeBundle(t, fx), /beta: a file name holds a backslash: a\\b\.md/);
+});
+
 test('a manifest name that differs from the skill\'s own stops it', (t) => {
   const fx = fixtureManifest(t, { extraSkills: { 'agents/skills/gamma/SKILL.md': skillMd('not-gamma') } });
   fx.data.skills[0] = { ...fx.data.skills[0], name: 'gamma', path: 'agents/skills/gamma' };

@@ -1,5 +1,5 @@
 // The registry manifest: which skills a bundle holds, each pinned to a commit.
-import { existsSync, readFileSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const KINDS = ['generic', 'aoh', 'outside'];
@@ -64,7 +64,14 @@ export function registryShorthand(registry) {
 // The `name` in a SKILL.md's frontmatter.
 export function readSkillName(dir) {
   const file = join(dir, 'SKILL.md');
-  if (!existsSync(file)) throw new Error(`no SKILL.md in ${dir}`);
+  let kind;
+  try {
+    kind = lstatSync(file);
+  } catch {
+    throw new Error(`no SKILL.md in ${dir}`);
+  }
+  // Never follow a link: it could point anywhere on the machine building the bundle.
+  if (!kind.isFile()) throw new Error(`SKILL.md in ${dir} is not a regular file`);
   const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(file, 'utf8'));
   const name = front && /^name:\s*["']?([^"'\r\n]+?)["']?\s*$/m.exec(front[1]);
   if (!name) throw new Error(`SKILL.md in ${dir} has no name in its frontmatter`);

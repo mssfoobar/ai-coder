@@ -33,6 +33,7 @@ function licenceText(entry, skillDir, repoRoot) {
 // Copy exactly the files the hash covers, so the bundle holds what was hashed.
 function copySkill(files, target) {
   for (const f of files) {
+    if (f.name.includes('\\')) throw new Error(`a file name holds a backslash: ${f.name}`);
     const to = join(target, f.path);
     mkdirSync(dirname(to), { recursive: true });
     writeFileSync(to, readFileSync(f.source));
@@ -65,6 +66,22 @@ function processEntry(entry, { work, repo, scanner, env }) {
   };
 }
 
+// Clone `ref` from a git repository or bundle and require each skill's hash
+// there to equal its snapshot hash, with nothing beside skills/ and licences/.
+// The bundler runs it on its own output; import runs it before pushing.
+export function checkTreeHashes(source, ref, skills, work, env) {
+  const tree = join(mkdtempSync(join(work, 'check-')), 'tree');
+  runGit(['clone', '-q', '--no-checkout', source, tree], { env });
+  runGit(['-C', tree, '-c', 'advice.detachedHead=false', 'checkout', '-q', '--detach', `refs/tags/${ref}`], { env });
+  const top = readdirSync(tree).filter((n) => n !== '.git').sort();
+  const extra = top.filter((n) => n !== 'skills' && n !== 'licences');
+  if (extra.length) throw new Error(`the bundled tree holds more than skills/ and licences/: ${extra.join(', ')}`);
+  for (const s of skills) {
+    const got = hashFiles(skillFiles(join(tree, s.at)));
+    if (got !== s.hash) throw new Error(`${s.name}: the bundled tree hashes to ${got}, the manifest says ${s.hash}`);
+  }
+}
+
 // A git environment that ignores the user's and the system's settings.
 const isolatedGit = (env) => ({ ...env, ...FIXED_COMMIT_ENV, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' });
 
@@ -89,12 +106,14 @@ export function buildBundle({ manifestFile, version, outDir, writeHashes = false
         throw new Error(`${entry.name}: ${error.message}`);
       }
     });
-    runGit(['-C', repo, 'add', '-A'], { env: gitEnv });
+    // -f: a .gitignore inside a skill must not drop a file that was hashed.
+    runGit(['-C', repo, 'add', '-A', '-f'], { env: gitEnv });
     runGit(['-C', repo, 'commit', '-q', '-m', `skills ${version}`], { env: gitEnv });
     runGit(['-C', repo, 'tag', version], { env: gitEnv });
     const commit = runGit(['-C', repo, 'rev-parse', 'HEAD'], { env: gitEnv }).stdout;
     const gitBundle = join(work, 'repo.bundle');
     runGit(['-C', repo, 'bundle', 'create', '-q', gitBundle, 'HEAD', 'main', version], { env: gitEnv });
+    checkTreeHashes(gitBundle, version, done.map((d) => d.snapshot), work, gitEnv);
 
     const snapshot = { version: manifest.version, registry: manifest.registry, tag: version, commit, builtBy: `${NAME} ${VERSION}`, skills: done.map((d) => d.snapshot) };
     const entries = [

@@ -1,7 +1,7 @@
 // The manifest loader: every rule it enforces, with a refused case for each.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkSkillName, loadManifest, parseManifest } from '../lib/manifest.mjs';
@@ -72,6 +72,14 @@ test('refused: a skill folder with no SKILL.md or no name in it', (t) => {
   assert.throws(() => checkSkillName(entry(), dir), /SKILL\.md/);
   writeFiles(dir, { 'SKILL.md': '---\ndescription: x\n---\n' });
   assert.throws(() => checkSkillName(entry(), dir), /name/);
+});
+
+test('refused: a SKILL.md that is a symlink, wherever it points', (t) => {
+  const outside = scratch(t);
+  writeFiles(outside, { 'SKILL.md': skillMd('one') });
+  const dir = scratch(t);
+  symlinkSync(join(outside, 'SKILL.md'), join(dir, 'SKILL.md'));
+  assert.throws(() => checkSkillName(entry(), dir), /not a regular file/);
 });
 
 test('a file that is not JSON names the file', (t) => {

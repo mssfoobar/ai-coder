@@ -5,7 +5,7 @@
 //
 //   node cli/tests/e2e/connected.mjs <dir> [version]
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildBundle } from '../../lib/bundle.mjs';
@@ -36,6 +36,10 @@ const warm = spawnSync('npx', ['-y', OPEN_CLI, '--version'], {
   env: { PATH: process.env.PATH, HOME: home, npm_config_cache: cache, DISABLE_TELEMETRY: '1', npm_config_update_notifier: 'false' },
 });
 if (warm.status !== 0) throw new Error(`could not fill the npm cache: ${warm.stderr}`);
+// Carry only npm's content cache. The `_npx` install tree beside it holds
+// executable bits that a copy may drop (GitHub's artifacts do: the site's npx
+// then fails with "skills: Permission denied"); without it npx rebuilds the tree.
+for (const name of readdirSync(cache)) if (name !== '_cacache') rmSync(join(cache, name), { recursive: true, force: true });
 console.log(`npm cache for ${OPEN_CLI}: ${du(cache)} bytes (skills --version: ${warm.stdout.trim()})`);
 
 writeFileSync(join(dir, 'connected.json'), `${JSON.stringify({

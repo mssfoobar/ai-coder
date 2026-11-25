@@ -65,6 +65,30 @@ test('refused: an entry missing from the checksum list, or a checksum that does 
   assert.notEqual(sha256(Buffer.from('changed')), '');
 });
 
+test('refused: a git bundle swapped for one whose skill differs, with every checksum recomputed', (t) => {
+  const { result } = bundleIn(t);
+  const entries = readTar(readFileSync(result.file));
+  const byName = Object.fromEntries(entries.map((e) => [e.name, e.data]));
+  const dir = scratch(t, 'tamper-');
+  writeFileSync(join(dir, 'orig.bundle'), byName['repo.bundle']);
+  git(dir, 'clone', '-q', '--branch', 'v0.1.0', join(dir, 'orig.bundle'), 'r');
+  const r = join(dir, 'r');
+  writeFileSync(join(r, 'skills/outside/beta/SKILL.md'), 'changed, never scanned\n');
+  git(r, 'commit', '-qam', 'swap');
+  git(r, 'tag', '-f', 'v0.1.0');
+  git(r, 'bundle', 'create', '-q', join(dir, 'new.bundle'), 'HEAD', 'v0.1.0');
+  const snap = JSON.parse(byName['manifest.json']);
+  snap.commit = git(r, 'rev-parse', 'HEAD');
+  const next = { ...byName, 'repo.bundle': readFileSync(join(dir, 'new.bundle')), 'manifest.json': Buffer.from(JSON.stringify(snap)) };
+  delete next.SHA256SUMS;
+  const list = Object.entries(next).map(([name, data]) => ({ name, data }));
+  list.push({ name: 'SHA256SUMS', data: Buffer.from(list.map((e) => `${sha256(e.data)}  ${e.name}\n`).join('')) });
+  writeFileSync(join(dir, 'b.tar'), writeTar(list));
+  const s = site(t);
+  assert.throws(() => importBundle({ file: join(dir, 'b.tar'), to: s.url }), /beta: the bundled tree hashes to/);
+  assert.equal(refs(s.dir), '');
+});
+
 test('a second import of the same bundle is harmless', (t) => {
   const { result } = bundleIn(t);
   const s = site(t);
@@ -94,6 +118,20 @@ test('refused: the site already has that tag at another commit', (t) => {
   fx.write();
   const other = fakeBundle(t, { ...fx, out: scratch(t, 'o-') });
   assert.throws(() => importBundle({ file: other.file, to: s.url }), /push failed/);
+});
+
+test('a relative --to is taken from the current folder and printed as an absolute address', (t) => {
+  const { result } = bundleIn(t);
+  const s = site(t);
+  const cwd = process.cwd();
+  process.chdir(join(s.dir, '..'));
+  try {
+    const out = importBundle({ file: result.file, to: 'skills.git' });
+    assert.ok(out.lines.some((l) => l.startsWith(`git config --global url.file://${s.dir}.insteadOf `)), out.lines.join('\n'));
+  } finally {
+    process.chdir(cwd);
+  }
+  assert.equal(refs(s.dir), `refs/tags/v0.1.0 ${result.snapshot.commit}`);
 });
 
 test('refused: a --to that git would read as an option', (t) => {

@@ -2,10 +2,10 @@
 // repository, and print what a site developer needs to install from it.
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 import { sha256 } from './hash.mjs';
 import { parseManifest, registryShorthand } from './manifest.mjs';
-import { VERSION_PATTERN } from './bundle.mjs';
+import { checkTreeHashes, VERSION_PATTERN } from './bundle.mjs';
 import { runGit } from './git.mjs';
 import { readTar } from './tar.mjs';
 import { NAME } from './name.mjs';
@@ -50,8 +50,16 @@ export function verifyBundle(buffer) {
 
 const shellWord = (s) => (/^[A-Za-z0-9_@%+=:,./-]+$/.test(s) ? s : `'${s.replaceAll("'", "'\\''")}'`);
 
-export function importBundle({ file, to, env = process.env }) {
+// A local path (no scheme, no `host:` form) becomes an absolute file:// address,
+// so it means the same in the push and in the printed git setting.
+function siteAddress(to) {
   if (typeof to !== 'string' || to === '' || to.startsWith('-')) throw new Error('--to must be the git address of the site\'s repository');
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(to) || (!isAbsolute(to) && /^[^/]+:/.test(to))) return to;
+  return `file://${resolve(to)}`;
+}
+
+export function importBundle({ file, to: given, env = process.env }) {
+  const to = siteAddress(given);
   const { byName, snapshot } = verifyBundle(readFileSync(file));
   const work = realpathSync(mkdtempSync(join(tmpdir(), `${NAME}-import-`)));
   try {
@@ -61,6 +69,9 @@ export function importBundle({ file, to, env = process.env }) {
     runGit(['clone', '-q', '--bare', gitBundle, bare], { env });
     const tagged = runGit(['-C', bare, 'rev-parse', `refs/tags/${snapshot.tag}^{commit}`], { env, allowFail: true }).stdout;
     if (tagged !== snapshot.commit) throw new Error(`bundle: tag ${snapshot.tag} is ${tagged || 'missing'}, the manifest says ${snapshot.commit}`);
+    // Catches a git bundle that disagrees with its own manifest. It cannot catch a
+    // bundle rebuilt whole with matching checksums: that needs a signature (D391).
+    checkTreeHashes(bare, snapshot.tag, snapshot.skills.map((s) => ({ ...s, at: `skills/${s.kind}/${s.name}` })), work, env);
     // Only the tag: each bundle is a fresh history, so a branch could not move forward.
     const ref = `refs/tags/${snapshot.tag}`;
     const pushed = runGit(['-C', bare, 'push', '-q', '--', to, `${ref}:${ref}`], { env, allowFail: true });
