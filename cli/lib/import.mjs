@@ -1,4 +1,4 @@
-// `aic mirror import`: check a bundle file, then push its tag to the site's git
+// `aikit mirror import`: check a bundle file, then push its tag to the site's git
 // repository, and print what a site developer needs to install from it.
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,9 +9,8 @@ import { checkTreeHashes, VERSION_PATTERN } from './bundle.mjs';
 import { runGit } from './git.mjs';
 import { readTar } from './tar.mjs';
 import { NAME } from './name.mjs';
+import { OPEN_CLI, toolFileName } from './tool.mjs';
 
-// The open skills CLI, at the version this tool was proven with.
-export const OPEN_CLI = 'skills@1.9.0';
 
 const ENTRY = /^(repo\.bundle|manifest\.json|SHA256SUMS|reports\/[a-z0-9][a-z0-9._-]*\.json|licences\/[a-z0-9][a-z0-9._-]*\.txt)$/;
 
@@ -81,7 +80,7 @@ export function importBundle({ file, to: given, env = process.env }) {
       `Imported ${snapshot.tag} (${snapshot.commit}) into ${to}.`,
       'Point the registry\'s address at this mirror, once per developer machine:',
       `git config --global ${shellWord(`url.${to}.insteadOf`)} ${shellWord(snapshot.registry)}`,
-      'Then install each skill:',
+      `Then, with npm reading the open skills CLI's cache (\`${NAME} tool import ${toolFileName()}\`, once per tool version), install each skill:`,
       ...snapshot.skills.map((s) => `DISABLE_TELEMETRY=1 npx -y ${OPEN_CLI} add ${shorthand}@${snapshot.tag} --skill ${s.name} -y`),
     ];
     return { snapshot, lines };

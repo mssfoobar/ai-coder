@@ -1,0 +1,107 @@
+# AI Kit (`aikit`)
+
+`aikit` carries skills to a site that has no internet (an air-gapped site). On
+a connected machine it builds a skills bundle and a tool file. Someone carries
+both files across. At the site it puts the skills in the site's own git server,
+and developers install them with the open skills CLI (`npx skills`), which
+reads them from there.
+
+It needs Node.js 22 or later and git. Nothing else is installed. During
+development, run it as `node cli/bin/aikit.mjs`.
+
+## On the connected machine
+
+1. **Bundle the skills.**
+
+   ```sh
+   aikit skills bundle --manifest registry/manifest.json --version v0.1.0 --out out/
+   ```
+
+   This reads the manifest, fetches each skill at its pinned commit, checks its
+   hash, scans it with SkillSpector and writes `out/skills-v0.1.0.tar`. Add
+   `--skill <name>` (more than once if you like) to bundle only some skills.
+   The scanner must be installed at the pinned version; set `AIKIT_SCANNER` to
+   its path if it is not on `PATH`.
+
+2. **Pack the open skills CLI, once per CLI version.**
+
+   ```sh
+   aikit tool pack --out out/
+   ```
+
+   This writes `out/skills-tool-1.9.0.tar`: the npm cache that `npx` needs to
+   run the pinned open skills CLI with no network. It is about 3 MB. You need a
+   new one only when `aikit` moves to another version of the open skills CLI;
+   the file name says which version it holds.
+
+Carry both files to the site.
+
+## At the site
+
+1. **Import the tool file into an npm cache folder**, once per CLI version:
+
+   ```sh
+   aikit tool import skills-tool-1.9.0.tar --to ~/.aikit/npm-cache
+   ```
+
+   It prints the npm settings to use, for example
+   `export npm_config_cache=/home/me/.aikit/npm-cache npm_config_offline=true`.
+   Importing the same version again changes nothing.
+
+2. **Import the bundle into the site's git server:**
+
+   ```sh
+   aikit mirror import skills-v0.1.0.tar --to <git address of the site's repository>
+   ```
+
+   It checks the bundle, pushes its tag, and prints a `git config` line that
+   points the registry's address at the site's server, then one install line
+   per skill.
+
+3. **Install.** In a shell with the npm settings from step 1, run the
+   `git config` line once per developer machine, then the install lines in the
+   order printed.
+
+## The manifest
+
+`registry/manifest.json` lists the skills a bundle may hold. Each entry pins one
+skill to a commit:
+
+| Field | What |
+| --- | --- |
+| `name` | the skill's name; it must match the `name` in its `SKILL.md` |
+| `kind` | `generic`, `aoh` or `outside` (from another organisation) |
+| `source`, `commit`, `path` | where the skill is: a git address, a full commit id and the folder in that repository |
+| `licence` | the skill's licence. For our own skills it is the `LICENSE` file at the root of this repository: proprietary, for ST Engineering staff only. The bundle carries the licence file it finds beside the skill or at its repository's root. |
+| `hash` | the skill's content hash, as the open skills CLI computes it; `--write-hashes` fills an empty one |
+| `requires` | optional: the names of other skills in the manifest that this skill needs. The bundler pulls them in and puts each skill after the skills it requires. A required skill the manifest does not list, or a chain of `requires` that comes back to where it started, stops the bundle with a message naming the skills. |
+
+## Extensions
+
+Any command `aikit` does not know runs `aikit-<command>` from `PATH`, the way
+git runs `git-<command>`. `aikit aoh` runs `aikit-aoh`. An extension may be
+written in any language.
+
+An extension gets two variables: `AIKIT_VERSION`, the host's version, and
+`AIKIT_BIN`, the host's own executable. For a shared helper, it runs a host
+subcommand that prints one JSON object:
+
+| Command | Prints |
+| --- | --- |
+| `aikit hash <skill folder>` | `{"dir", "hash", "files"}`: the folder, its content hash (the open skills CLI's `computedHash`) and how many files the hash covers |
+
+These outputs are the contract with extensions: a field is never removed or
+renamed.
+
+## Tests
+
+`node scripts/run-tests.mjs` runs the unit tests. The air-gap test runs the
+whole path with the real scanner and network, then the site half with no
+network; it is off by default:
+
+```sh
+AIKIT_E2E=1 node --test cli/tests/airgap.e2e.test.mjs
+```
+
+CI runs it as two jobs, the site one in a network namespace
+(`.github/workflows/ci.yml`).

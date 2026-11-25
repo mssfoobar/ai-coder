@@ -76,6 +76,12 @@ To read the criteria as a document:
 node agents/skills/ai-coder-readiness/scripts/readiness.mjs criteria
 ```
 
+## AI Kit (`aikit`)
+
+`aikit` is the kit's command-line tool. It bundles skills and carries them,
+with the open skills CLI, to a site that has no internet. See
+[`cli/README.md`](cli/README.md).
+
 ## Develop
 
 ```sh
@@ -83,3 +89,8 @@ node scripts/run-tests.mjs
 ```
 
 The tests need Node.js 22 or later and git. Nothing is installed.
+
+## Licence
+
+Proprietary, for internal use by ST Engineering staff only. See
+[`LICENSE`](LICENSE).

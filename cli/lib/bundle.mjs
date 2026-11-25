@@ -1,4 +1,4 @@
-// `aic skills bundle`: fetch each manifest entry at its pin, hash it, scan it,
+// `aikit skills bundle`: fetch each manifest entry at its pin, hash it, scan it,
 // lay it out under skills/<kind>/<name>/ in a fresh git repository, tag it, and
 // write one bundle file.
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fetchAtPin } from './fetch.mjs';
 import { hashFiles, sha256, skillFiles } from './hash.mjs';
-import { checkSkillName, loadManifest } from './manifest.mjs';
+import { checkSkillName, loadManifest, selectSkills } from './manifest.mjs';
 import { scanSkill } from './scan.mjs';
 import { FIXED_COMMIT_ENV, runGit } from './git.mjs';
 import { writeTar } from './tar.mjs';
@@ -102,10 +102,13 @@ export function checkTreeHashes(source, ref, skills, work, parentEnv) {
 // A git environment that ignores the user's and the system's settings.
 const isolatedGit = (env) => ({ ...env, ...FIXED_COMMIT_ENV, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' });
 
-export function buildBundle({ manifestFile, version, outDir, writeHashes = false, scanner, env = process.env, log = () => {} }) {
+// `skills` names the skills to bundle (all when empty); each one's `requires`
+// are pulled in, and every skill comes after the skills it requires.
+export function buildBundle({ manifestFile, version, outDir, skills = [], writeHashes = false, scanner, env = process.env, log = () => {} }) {
   if (!VERSION_PATTERN.test(version ?? '')) throw new Error(`version must look like v1.2.3 or v1.2.3-pre, got ${version}`);
   const original = readFileSync(manifestFile);
   const manifest = loadManifest(manifestFile);
+  const chosen = selectSkills(manifest, skills);
   const file = join(outDir, bundleFileName(version));
   if (existsSync(file)) throw new Error(`${file} already exists`);
   const work = realpathSync(mkdtempSync(join(tmpdir(), `${NAME}-bundle-`)));
@@ -113,7 +116,7 @@ export function buildBundle({ manifestFile, version, outDir, writeHashes = false
     const repo = join(work, 'registry');
     const gitEnv = isolatedGit(env);
     runGit(['init', '-q', '-b', 'main', repo], { env: gitEnv });
-    const done = manifest.skills.map((entry) => {
+    const done = chosen.map((entry) => {
       log(`${entry.name}: fetching ${entry.source} at ${entry.commit}`);
       try {
         const result = processEntry(entry, { work, repo, scanner, env });
@@ -146,7 +149,8 @@ export function buildBundle({ manifestFile, version, outDir, writeHashes = false
 
     if (writeHashes) {
       const data = JSON.parse(original);
-      data.skills.forEach((s, i) => { if (!s.hash) s.hash = done[i].snapshot.hash; });
+      const hashes = new Map(done.map((d) => [d.snapshot.name, d.snapshot.hash]));
+      for (const s of data.skills) if (!s.hash && hashes.has(s.name)) s.hash = hashes.get(s.name);
       writeFileSync(manifestFile, `${JSON.stringify(data, null, 2)}\n`);
     }
     return { file, snapshot, size: statSync(file).size, entries: entries.map((e) => ({ name: e.name, size: e.data.length })) };

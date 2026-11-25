@@ -6,10 +6,19 @@
       "name": "agent-context",
       "kind": "generic",
       "source": "https://github.com/mssfoobar/ai-coder.git",
-      "commit": "b9600d490828824fd3479a18795e953203c289a4",
+      "commit": "795d921cb25c6e05b8d6cd578a28e1e495b98016",
       "path": "agents/skills/agent-context",
-      "licence": "UNLICENSED (proprietary, no licence file)",
-      "hash": "cba0ad66a8b2c05f1061f5178dee392965d29fbe9e41341291d4ee679bb387cb"
+      "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
+      "hash": "b49eccb704cbf918d1e3bc6c68df146081405555e8b1f53c83be585bce27703d"
+    },
+    {
+      "name": "grilling",
+      "kind": "outside",
+      "source": "https://github.com/mattpocock/skills.git",
+      "commit": "d65391149dbb5fe76478e76fa8d5122b2aa5a70e",
+      "path": "skills/productivity/grilling",
+      "licence": "MIT",
+      "hash": "485451958784497cd4c4dbea13cb5bbb579da58fac0d0e45f3bcb310fab68ac7"
     },
     {
       "name": "grill-me",
@@ -18,6 +27,7 @@
       "commit": "d65391149dbb5fe76478e76fa8d5122b2aa5a70e",
       "path": "skills/productivity/grill-me",
       "licence": "MIT",
+      "requires": ["grilling"],
       "hash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9"
     }
   ]

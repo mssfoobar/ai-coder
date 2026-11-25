@@ -1,7 +1,6 @@
-// The tool's name. Not yet confirmed (the alternative is `aikit`), so the program
-// name, the extension prefix and the environment variable prefix all derive from
-// this one constant, and a rename is this one edit.
-export const NAME = 'aic';
+// The tool's name, `aikit` (AI Kit). The program name, the extension prefix and
+// the environment variable prefix all derive from this one constant.
+export const NAME = 'aikit';
 export const VERSION = '0.0.0';
 
 export const EXTENSION_PREFIX = `${NAME}-`;

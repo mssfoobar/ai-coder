@@ -1,9 +1,10 @@
-// `aic mirror import`: check every checksum, then push the tag to the site's repository.
+// `aikit mirror import`: check every checksum, then push the tag to the site's repository.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { cpSync, existsSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { importBundle, OPEN_CLI } from '../lib/import.mjs';
+import { importBundle } from '../lib/import.mjs';
+import { OPEN_CLI } from '../lib/tool.mjs';
 import { readTar, writeTar } from '../lib/tar.mjs';
 import { sha256, skillHash } from '../lib/hash.mjs';
 import { bundleIn, fakeBundle, fixtureManifest } from './fixtures/registry.mjs';

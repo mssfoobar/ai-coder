@@ -28,6 +28,46 @@ function checkEntry(s, i) {
   if (!isInsidePath(s.path)) fail(where, 'path must be relative, use "/", and stay inside the repository');
   if (typeof s.licence !== 'string' || s.licence.trim() === '') fail(where, 'licence is required');
   if (s.hash !== undefined && (typeof s.hash !== 'string' || !HASH.test(s.hash))) fail(where, 'hash must be empty or 64 lowercase hex characters');
+  if (s.requires !== undefined) {
+    if (!Array.isArray(s.requires) || s.requires.some((r) => typeof r !== 'string' || !NAME.test(r))) fail(where, 'requires must be a list of skill names');
+    if (new Set(s.requires).size !== s.requires.length) fail(where, 'requires names a skill twice');
+  }
+}
+
+const requiresOf = (s) => s.requires ?? [];
+
+// Every skill a skill requires is in the manifest, and no chain of requires
+// comes back to where it started.
+function checkRequires(skills) {
+  const byName = new Map(skills.map((s) => [s.name, s]));
+  for (const s of skills) {
+    for (const r of requiresOf(s)) if (!byName.has(r)) fail(`skills (${s.name})`, `requires "${r}", which the manifest does not list`);
+  }
+  const done = new Set();
+  const visit = (name, path) => {
+    if (path.includes(name)) fail('requires', `circular: ${[...path.slice(path.indexOf(name)), name].join(' requires ')}`);
+    if (done.has(name)) return;
+    for (const r of requiresOf(byName.get(name))) visit(r, [...path, name]);
+    done.add(name);
+  };
+  for (const s of skills) visit(s.name, []);
+}
+
+/**
+ * The skills to bundle, each after every skill it requires: the named ones
+ * (all when `names` is empty) and, pulled in, everything they require.
+ */
+export function selectSkills(manifest, names = []) {
+  const byName = new Map(manifest.skills.map((s) => [s.name, s]));
+  for (const n of names) if (!byName.has(n)) throw new Error(`manifest: no skill named "${n}"`);
+  const out = [];
+  const add = (name) => {
+    if (out.includes(byName.get(name))) return;
+    for (const r of requiresOf(byName.get(name))) add(r);
+    out.push(byName.get(name));
+  };
+  for (const n of names.length ? names : manifest.skills.map((s) => s.name)) add(n);
+  return out;
 }
 
 export function parseManifest(data) {
@@ -42,6 +82,7 @@ export function parseManifest(data) {
     if (seen.has(s.name)) fail(`skills[${i}]`, `duplicate name "${s.name}"`);
     seen.add(s.name);
   });
+  checkRequires(data.skills);
   return data;
 }
 
