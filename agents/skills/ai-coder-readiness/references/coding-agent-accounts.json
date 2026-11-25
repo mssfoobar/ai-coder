@@ -1,0 +1,11 @@
+{
+  "description": "The coding-agent accounts and agent co-authorship trailer addresses the outcome signals read (report-format.md, Outcome signals). A pull request is agent-authored when its author login is in `accounts` (compared case-insensitively), or when a person (not a bot) opened it and one of its commits carries a `Co-authored-by` trailer whose email address is in `trailers` (compared case-insensitively). Every other account is not a coding agent, dependency-update and release bots included. This file is part of the skill: an agent improving the assessed repository must not change it.",
+  "accounts": [],
+  "accountsNote": "Empty on purpose. Add an account only with the login the forge reports for its pull requests and the source that shows it.",
+  "trailers": [
+    {
+      "email": "noreply@anthropic.com",
+      "source": "Claude Code's co-authorship trailer (`Co-Authored-By: Claude <model> <noreply@anthropic.com>`)."
+    }
+  ]
+}
