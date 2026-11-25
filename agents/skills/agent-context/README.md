@@ -7,7 +7,7 @@ out anything that will go stale.
 ## What it does
 
 - **Create.** It reads the repository, asks the team a few questions, and
-  writes the first `AGENTS.md`. Set-up calls this.
+  writes the first `AGENTS.md`. Use it when you set a repository up for agents.
 - **Place.** It decides where a new rule belongs (the root `AGENTS.md`, a
   folder's `AGENTS.md`, a skill, or the docs), then writes it there.
 - **Prune.** It replaces versions, status and counts with links, merges
@@ -22,7 +22,8 @@ It asks the same three questions of every line:
 3. Is it already enforced by a tool, or can the agent find it in the code?
 
 It proposes every change as a diff for the team to approve. It never rewrites
-your instructions silently.
+your instructions silently, and it does not touch an existing file before you
+say yes.
 
 It warns about tool traps. The main one: a `CLAUDE.md` in the repository or in
 a folder above it makes Claude Code skip `AGENTS.md` without saying so. The fix

@@ -31,9 +31,11 @@ It has three jobs:
 Two things hold for all three:
 
 - **Propose, never rewrite silently.** Every change is shown as a diff, with
-  where each removed line went, and waits for the team's approval. Writing the
-  proposed file into the working tree, uncommitted, is a proposal. Committing,
-  pushing or deleting is not: those wait for a yes.
+  where each removed line went, and waits for the team's approval. A file that
+  exists is not touched before a yes: show the diff, or write the proposed
+  version beside it under another name. A file that does not exist yet may be
+  written, uncommitted, as the proposal. Committing, pushing and deleting
+  always wait for a yes.
 - **`AGENTS.md` is recommended, not forced.** Most agent tools read it, so one
   file serves them all. If the team keeps its instructions in another file
   (`CLAUDE.md`, a Copilot or Cursor file), say what `AGENTS.md` would give them,
@@ -108,7 +110,7 @@ without knowing the folder's file exists, keep one line of it in the root.
 ## Create
 
 Use this when the repository has no instructions file, or the team asks for a
-fresh one. Set-up calls this job.
+fresh one. It is also the job to call when setting a repository up for agents.
 
 1. **Read the repository first.** The README, the contribution guide, the
    manifests, the CI configuration, hooks and lint rules, and any instruction
@@ -221,8 +223,8 @@ You often cannot see the folders above the repository, or a developer's own
 files. Then give the warning anyway, say what to look for, and offer the
 one-line `CLAUDE.md` as a separate, optional part of the proposal: it covers
 every developer whatever their set-up. Do not add it unless the team agrees.
-Claude Code older than 2.1.277 does not read `AGENTS.md` at all, so it needs
-that one-line file too.
+Some Claude Code sessions cannot read `AGENTS.md` at all, such as older
+versions; the reference lists them. They need that one-line file too.
 
 [references/tool-loading.md](references/tool-loading.md) has the details, the
 other tools, and how to check what a session actually loaded.
