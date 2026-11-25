@@ -1,13 +1,13 @@
 // `aic mirror import`: check every checksum, then push the tag to the site's repository.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { existsSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { importBundle, OPEN_CLI } from '../lib/import.mjs';
 import { readTar, writeTar } from '../lib/tar.mjs';
 import { sha256, skillHash } from '../lib/hash.mjs';
 import { bundleIn, fakeBundle, fixtureManifest } from './fixtures/registry.mjs';
-import { git, scratch } from './fixtures/scratch.mjs';
+import { git, scratch, writeFiles } from './fixtures/scratch.mjs';
 
 function site(t) {
   const dir = scratch(t, 'site-');
@@ -95,15 +95,31 @@ test('refused: a git bundle swapped for one whose skill differs, with every chec
   assert.equal(refs(s.dir), '');
 });
 
-test('refused: a bundled skill folder that is a symlink', (t) => {
+test('refused: a bundled skill folder that is a symlink, even to the same content', (t) => {
   const { result } = bundleIn(t);
+  const copy = scratch(t, 'same-');
   const { file } = rebuilt(t, result, (r) => {
+    cpSync(join(r, 'skills/outside/beta'), copy, { recursive: true });
     rmSync(join(r, 'skills/outside/beta'), { recursive: true });
-    symlinkSync('../generic/alpha', join(r, 'skills/outside/beta'));
+    symlinkSync(copy, join(r, 'skills/outside/beta'));
   });
   const s = site(t);
-  assert.throws(() => importBundle({ file, to: s.url }), /beta: skills\/outside\/beta is not a folder in the bundled tree/);
+  assert.throws(() => importBundle({ file, to: s.url }), /holds links or submodules: skills\/outside\/beta/);
   assert.equal(refs(s.dir), '');
+});
+
+test('refused: files the skill hash skips, or a skill the manifest does not name, added with every hash unchanged', (t) => {
+  const { result } = bundleIn(t);
+  const s = site(t);
+  for (const [what, add] of [
+    ['__pycache__', { 'skills/outside/beta/__pycache__/run.cpython-312.pyc': 'bytecode' }],
+    ['metadata.json', { 'skills/outside/beta/metadata.json': '{}' }],
+    ['another skill', { 'skills/outside/gamma/SKILL.md': '---\nname: gamma\n---\n' }],
+  ]) {
+    const { file } = rebuilt(t, result, (r) => writeFiles(r, add));
+    assert.throws(() => importBundle({ file, to: s.url }), new RegExp(`outside the hashed skills and licences: ${Object.keys(add)[0].replaceAll('.', '\\.')}`), what);
+    assert.equal(refs(s.dir), '', what);
+  }
 });
 
 test('checking a bundle\'s tree runs no filter from the user\'s git config', (t) => {
@@ -114,7 +130,7 @@ test('checking a bundle\'s tree runs no filter from the user\'s git config', (t)
   const s = site(t);
   assert.throws(
     () => importBundle({ file, to: s.url, env: { ...process.env, GIT_CONFIG_GLOBAL: join(dir, 'gitconfig') } }),
-    /more than skills\/ and licences\/: \.gitattributes/,
+    /outside the hashed skills and licences: \.gitattributes/,
   );
   assert.equal(existsSync(marker), false);
   assert.equal(refs(s.dir), '');

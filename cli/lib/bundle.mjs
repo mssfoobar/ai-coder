@@ -66,26 +66,37 @@ function processEntry(entry, { work, repo, scanner, env }) {
   };
 }
 
-// Clone `ref` from a git repository or bundle and require each skill's hash
-// there to equal its snapshot hash, with nothing beside skills/ and licences/.
-// The bundler runs it on its own output; import runs it before pushing.
-// The content may be untrusted, so no user or system git config (filters) applies.
+// Clone `ref` from a git repository or bundle and require its tree to be exactly
+// the snapshot: regular files only, each skill's hashed files and one licence
+// per skill, nothing else, and each skill's hash equal to its snapshot hash.
+// The hash alone is not enough: it skips `__pycache__`, `metadata.json` and
+// outside links, so content of those kinds could ride along unscanned.
+// The bundler runs it on its own output; import runs it before pushing. The
+// content may be untrusted, so no user or system git config (filters) applies.
 export function checkTreeHashes(source, ref, skills, work, parentEnv) {
   const env = { ...parentEnv, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
   const tree = join(realpathSync(mkdtempSync(join(work, 'check-'))), 'tree');
   runGit(['clone', '-q', '--no-checkout', source, tree], { env });
+  const listed = runGit(['-C', tree, 'ls-tree', '-r', '-z', '--full-tree', `refs/tags/${ref}`], { env }).stdout
+    .split('\0').filter(Boolean).map((line) => {
+      const tab = line.indexOf('\t');
+      return { mode: line.slice(0, 6), path: line.slice(tab + 1) };
+    });
+  const odd = listed.filter((e) => e.mode !== '100644' && e.mode !== '100755').map((e) => e.path);
+  if (odd.length) throw new Error(`the bundled tree holds links or submodules: ${odd.join(', ')}`);
   runGit(['-C', tree, '-c', 'advice.detachedHead=false', 'checkout', '-q', '--detach', `refs/tags/${ref}`], { env });
-  const top = readdirSync(tree).filter((n) => n !== '.git').sort();
-  const extra = top.filter((n) => n !== 'skills' && n !== 'licences');
-  if (extra.length) throw new Error(`the bundled tree holds more than skills/ and licences/: ${extra.join(', ')}`);
+  const expected = new Set();
   for (const s of skills) {
     const dir = join(tree, s.at);
-    if (!existsSync(dir) || realpathSync(dir) !== dir || !statSync(dir).isDirectory()) {
-      throw new Error(`${s.name}: ${s.at} is not a folder in the bundled tree`);
-    }
-    const got = hashFiles(skillFiles(dir));
+    if (!existsSync(dir)) throw new Error(`${s.name}: ${s.at} is missing from the bundled tree`);
+    const files = skillFiles(dir);
+    const got = hashFiles(files);
     if (got !== s.hash) throw new Error(`${s.name}: the bundled tree hashes to ${got}, the manifest says ${s.hash}`);
+    for (const f of files) expected.add(`${s.at}/${f.name}`);
+    expected.add(`licences/${s.name}.txt`);
   }
+  const extra = listed.map((e) => e.path).filter((p) => !expected.has(p));
+  if (extra.length) throw new Error(`the bundled tree holds files outside the hashed skills and licences: ${extra.join(', ')}`);
 }
 
 // A git environment that ignores the user's and the system's settings.
