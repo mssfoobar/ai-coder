@@ -32,7 +32,11 @@ development, run it as `node cli/bin/aikit.mjs`.
    This writes `out/skills-tool-1.9.0.tar`: the npm cache that `npx` needs to
    run the pinned open skills CLI with no network. It is about 3 MB. You need a
    new one only when `aikit` moves to another version of the open skills CLI;
-   the file name says which version it holds.
+   the file name says which version it holds. `aikit` checks that the cache
+   holds the CLI's tarball with the npm integrity pinned in its source, and
+   that every cached file matches its digest. Nothing yet signs the CLI's
+   dependencies or a bundle, so carry both files the way you would carry any
+   software.
 
 Carry both files to the site.
 
@@ -46,7 +50,8 @@ Carry both files to the site.
 
    It prints the npm settings to use, for example
    `export npm_config_cache=/home/me/.aikit/npm-cache npm_config_offline=true`.
-   Importing the same version again changes nothing.
+   Importing the same version again changes nothing. It runs the same checks as
+   `tool pack` before it writes anything.
 
 2. **Import the bundle into the site's git server:**
 

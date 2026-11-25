@@ -4,6 +4,7 @@
 // install tree, and prints a version. The caller passes it no environment of
 // its own, so `fake-npx.json` beside it sets { mode, log }: mode is ok, fail,
 // nocache or link; log names a file that receives the argv and environment.
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
@@ -15,10 +16,16 @@ if (mode === 'fail') {
   console.error('npm error 404 Not Found');
   process.exit(1);
 }
+// npm's content cache names each file by the sha512 of its bytes.
+const content = (bytes) => {
+  const hex = createHash('sha512').update(bytes).digest('hex');
+  const file = join(cache, '_cacache', 'content-v2', 'sha512', hex.slice(0, 2), hex.slice(2, 4), hex.slice(4));
+  mkdirSync(join(file, '..'), { recursive: true });
+  writeFileSync(file, bytes);
+};
 if (mode !== 'nocache') {
-  const deep = join(cache, '_cacache', 'content-v2', 'sha512', 'ab', 'cd', 'e'.repeat(124));
-  mkdirSync(join(deep, '..'), { recursive: true });
-  writeFileSync(deep, 'package tarball bytes');
+  content('the skills tarball');
+  content('a dependency tarball');
   mkdirSync(join(cache, '_cacache', 'index-v5', '12', '34'), { recursive: true });
   writeFileSync(join(cache, '_cacache', 'index-v5', '12', '34', 'f'.repeat(60)), 'index line\n');
   if (mode === 'link') symlinkSync('/etc/hosts', join(cache, '_cacache', 'sneaky'));

@@ -2,6 +2,7 @@
 // gap as its own file beside the skills bundle, an npm cache that `npx` filled.
 // A site imports it once per pinned tool version, not once per bundle.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -10,8 +11,11 @@ import { isInsidePath } from './manifest.mjs';
 import { readTar, writeTar } from './tar.mjs';
 import { NAME, VERSION } from './name.mjs';
 
-// The open skills CLI, at the version this tool was proven with.
+// The open skills CLI, at the version this tool was proven with, and its
+// tarball's npm integrity (`npm view skills@1.9.0 dist.integrity`). Change both
+// together.
 export const OPEN_CLI = 'skills@1.9.0';
+export const OPEN_CLI_INTEGRITY = 'sha512-8p27fa6SnpDLrGIpqbhNIHg8+uukR2lg/0qDoKPk85pU3/zyXiU67tEjvXHLrzybBefIAWpWZ2Oc+enlvSSVqg==';
 const [TOOL, TOOL_VERSION] = OPEN_CLI.split('@');
 
 export const toolFileName = () => `${TOOL}-tool-${TOOL_VERSION}.tar`;
@@ -19,6 +23,30 @@ export const toolFileName = () => `${TOOL}-tool-${TOOL_VERSION}.tar`;
 export const MARKER = `${NAME}-tool.json`;
 const CACHE = '_cacache';
 const ENTRY = /^(index\.json|SHA256SUMS|files\/[1-9][0-9]*)$/;
+const CONTENT = /^_cacache\/content-v2\/sha512\/([0-9a-f]{2})\/([0-9a-f]{2})\/([0-9a-f]{124})$/;
+
+// Where npm's content cache keeps the bytes whose integrity is `integrity`.
+export function contentPath(integrity) {
+  const m = /^sha512-([A-Za-z0-9+/]{86}==)$/.exec(integrity ?? '');
+  if (!m) throw new Error(`not a sha512 integrity: ${integrity}`);
+  const hex = Buffer.from(m[1], 'base64').toString('hex');
+  return `${CACHE}/content-v2/sha512/${hex.slice(0, 2)}/${hex.slice(2, 4)}/${hex.slice(4)}`;
+}
+
+// The checksums inside a tool file prove only that it is whole: whoever can
+// rewrite it can rewrite them. So the pinned CLI's tarball must be in the cache
+// with the integrity pinned in this source, and every file in npm's content
+// cache must hash to its own name. The CLI's dependencies are resolved when the
+// file is packed; nothing here pins them, as nothing yet signs a bundle (D391).
+function checkContent(index, byName, integrity) {
+  for (const f of index.files) {
+    const m = CONTENT.exec(f.path);
+    if (f.path.startsWith(`${CACHE}/content-v2/`) && !m) throw new Error(`tool file: ${f.path} is not a sha512 content path`);
+    if (m && createHash('sha512').update(byName.get(f.entry)).digest('hex') !== m[1] + m[2] + m[3]) throw new Error(`tool file: ${f.path} does not hash to its name`);
+  }
+  const pinned = contentPath(integrity);
+  if (!index.files.some((f) => f.path === pinned)) throw new Error(`tool file: holds no ${OPEN_CLI} tarball with the pinned integrity ${integrity}`);
+}
 
 // Every regular file under `dir`, as paths relative to `root`. A link or any
 // other kind of file stops it: the cache must hold files only.
@@ -36,7 +64,7 @@ function filesUnder(root, dir = root, out = []) {
 // the full package metadata that a cache filled by `npm install` lacks. Only
 // npm's content cache is kept: the `_npx` install tree beside it holds executable
 // bits that a copy may drop, and `npx` rebuilds it from the cache.
-export function packTool({ outDir, env = process.env, log = () => {} }) {
+export function packTool({ outDir, env = process.env, log = () => {}, integrity = OPEN_CLI_INTEGRITY }) {
   const file = join(outDir, toolFileName());
   if (existsSync(file)) throw new Error(`${file} already exists`);
   const work = realpathSync(mkdtempSync(join(tmpdir(), `${NAME}-tool-`)));
@@ -60,8 +88,10 @@ export function packTool({ outDir, env = process.env, log = () => {} }) {
     };
     const entries = [{ name: 'index.json', data: Buffer.from(`${JSON.stringify(index, null, 2)}\n`) }, ...files.map((f) => ({ name: f.entry, data: f.data }))];
     entries.push({ name: 'SHA256SUMS', data: Buffer.from(entries.map((e) => `${sha256(e.data)}  ${e.name}\n`).join('')) });
+    const tar = writeTar(entries);
+    verifyTool(tar, { integrity });
     mkdirSync(outDir, { recursive: true });
-    writeFileSync(file, writeTar(entries), { flag: 'wx' });
+    writeFileSync(file, tar, { flag: 'wx' });
     return { file, size: statSync(file).size, files: files.length, cacheBytes: files.reduce((n, f) => n + f.data.length, 0), reported: index.reported };
   } finally {
     rmSync(work, { recursive: true, force: true });
@@ -69,9 +99,9 @@ export function packTool({ outDir, env = process.env, log = () => {} }) {
 }
 
 // Every entry is one `packTool` writes and is listed in SHA256SUMS with its
-// digest; the index names each file entry once, under `_cacache/`, and the tool
-// is the pinned one.
-export function verifyTool(buffer) {
+// digest; the index names each file entry once, under `_cacache/`; the tool is
+// the pinned one, and its content passes `checkContent`.
+export function verifyTool(buffer, { integrity = OPEN_CLI_INTEGRITY } = {}) {
   const entries = readTar(buffer);
   const byName = new Map(entries.map((e) => [e.name, e.data]));
   for (const name of byName.keys()) if (!ENTRY.test(name)) throw new Error(`tool file: unexpected entry ${name}`);
@@ -105,6 +135,7 @@ export function verifyTool(buffer) {
   }
   if (used.size !== byName.size - 2) throw new Error('tool file: holds entries its index does not name');
   if (new Set(index.files.map((f) => f.path)).size !== index.files.length) throw new Error('tool file: a path is listed twice');
+  checkContent(index, byName, integrity);
   return { index, byName };
 }
 
@@ -132,10 +163,10 @@ function place(dir, path, data) {
 
 // Unpack the cache into `to` (a folder that is empty, or one an earlier import
 // filled), once per tool version, and print how to point npm at it.
-export function importTool({ file, to }) {
+export function importTool({ file, to, integrity = OPEN_CLI_INTEGRITY }) {
   if (typeof to !== 'string' || to === '') throw new Error('--to must name the folder for the npm cache');
   const dir = resolve(to);
-  const { index, byName } = verifyTool(readFileSync(file));
+  const { index, byName } = verifyTool(readFileSync(file), { integrity });
   if (existsSync(dir) && !lstatSync(dir).isDirectory()) throw new Error(`${dir} is not a folder`);
   mkdirSync(dir, { recursive: true });
   const marker = readMarker(dir);
