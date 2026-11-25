@@ -33,9 +33,10 @@ Two things hold for all three:
 - **Propose, never rewrite silently.** Every change is shown as a diff, with
   where each removed line went, and waits for the team's approval. A file that
   exists is not touched before a yes: show the diff, or write the proposed
-  version beside it under another name. A file that does not exist yet may be
-  written, uncommitted, as the proposal. Committing, pushing and deleting
-  always wait for a yes.
+  version beside it under another name. A new instructions file may be written,
+  uncommitted, as the proposal; a file for another tool waits for agreement
+  first. Committing, pushing and deleting always wait for a yes. If the team
+  says no, offer to remove the files you wrote.
 - **`AGENTS.md` is recommended, not forced.** Most agent tools read it, so one
   file serves them all. If the team keeps its instructions in another file
   (`CLAUDE.md`, a Copilot or Cursor file), say what `AGENTS.md` would give them,

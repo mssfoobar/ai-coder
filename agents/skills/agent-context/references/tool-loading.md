@@ -75,7 +75,8 @@ Source: <https://learn.chatgpt.com/docs/agent-configuration/agents-md>.
   otherwise `AGENTS.md`, otherwise a name listed in
   `project_doc_fallback_filenames`.
 - **It reads a global file first,** from the Codex home folder (`~/.codex`
-  unless `CODEX_HOME` is set), by the same order of names.
+  unless `CODEX_HOME` is set): `AGENTS.override.md` if present, otherwise
+  `AGENTS.md`.
 - **It walks from the project root down to the folder the session starts in,**
   and joins the files in that order. The project root is usually the Git root.
   If it finds no project root, it checks the starting folder only.
