@@ -28,3 +28,75 @@ jobs:
           node-version: 22
       - name: Run every skill's tests
         run: node scripts/run-tests.mjs
+
+  # The air-gap test (cli/tests/airgap.e2e.test.mjs) as two jobs: this one has the
+  # network and builds the bundle from registry/manifest.json with the real
+  # scanner; the next one installs from it with no network at all.
+  e2e-connected:
+    name: e2e connected phase
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The manifest pins agent-context to a commit of this repository: the
+          # full history lets the bundler fetch it from this checkout, no token.
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Install the pinned scanner
+        run: |
+          python3 -m venv "$RUNNER_TEMP/skillspector"
+          "$RUNNER_TEMP/skillspector/bin/pip" install --quiet skillspector==2.13.7
+          "$RUNNER_TEMP/skillspector/bin/skillspector" --version
+      - name: Build the bundle and fill the npm cache
+        env:
+          AIC_SCANNER: ${{ runner.temp }}/skillspector/bin/skillspector
+          # No token reaches this step, which runs third-party scanner code: the
+          # private address maps to this checkout. The recorded run on the pull
+          # request shows the fetch from GitHub with a staff sign-in.
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: url.file://${{ github.workspace }}.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/mssfoobar/ai-coder.git
+        run: node cli/tests/e2e/connected.mjs "$RUNNER_TEMP/e2e"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-connected
+          path: ${{ runner.temp }}/e2e
+          include-hidden-files: true
+          retention-days: 3
+
+  e2e-site:
+    name: e2e site phase (no network)
+    needs: e2e-connected
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-connected
+          path: ${{ runner.temp }}/e2e
+      - name: Prove the network namespace has no network
+        run: |
+          if sudo unshare --net -- curl -sS --max-time 5 https://github.com -o /dev/null; then
+            echo "github.com was reachable inside the namespace" >&2
+            exit 1
+          fi
+      - name: Install from the bundle inside the namespace
+        run: |
+          sudo unshare --net -- sudo -u "$(id -un)" env "PATH=$PATH" AIC_E2E_REQUIRE_ISOLATION=1 \
+            node cli/tests/e2e/site.mjs "$RUNNER_TEMP/e2e"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-site
+          path: ${{ runner.temp }}/e2e/site.json
+          retention-days: 3
