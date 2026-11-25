@@ -11,7 +11,7 @@ description: >
   up our AGENTS.md", "our CLAUDE.md is too long", "the agent keeps ignoring our
   instructions", "make this work in Claude Code and Codex".
 metadata:
-  version: 0.1.0
+  version: 0.1.1
 ---
 
 # Agent context
@@ -51,7 +51,8 @@ task. It holds what stays true:
 - **Intent and direction.** What the project is for, and where it is going.
   If nobody has told you the direction, write the purpose only.
 - **Guidelines.** The rules a contributor must follow that the code does not
-  show: how to branch, what needs review, what must never be done without asking.
+  show: how to branch, what needs review, which actions an agent proposes and
+  then waits for a yes.
 - **Ways of working.** The practices the team has agreed. For example: "We write
   the specification with OpenSpec before the code."
 
@@ -122,7 +123,7 @@ fresh one. It is also the job to call when setting a repository up for agents.
    answer, at most five, in one round. The useful ones:
    - What is this project for, and where is it heading?
    - How does a change get in: branches, pull requests, who or what reviews?
-   - What must an agent never do without asking?
+   - Which actions must an agent propose first, and wait for a yes?
    - Which ways of working has the team agreed (specification first, test first,
      how work is tracked)?
    - Which agent tools does the team use, and does anyone keep a `CLAUDE.md`
@@ -155,7 +156,7 @@ Use this when someone has a new rule, or asks where something belongs.
    lint rule, or nothing.
 3. Otherwise name the one place it goes, and check that no line there already
    says it. Merge with an existing line where one exists.
-4. Write it as one or two lines, and show the diff.
+4. Write it as one or two lines, show the diff, and wait for a yes.
 
 A procedure with several steps that is needed now and then is a skill, not a
 section. A reason that takes a paragraph is a document; the instructions file
