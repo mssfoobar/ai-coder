@@ -69,15 +69,21 @@ function processEntry(entry, { work, repo, scanner, env }) {
 // Clone `ref` from a git repository or bundle and require each skill's hash
 // there to equal its snapshot hash, with nothing beside skills/ and licences/.
 // The bundler runs it on its own output; import runs it before pushing.
-export function checkTreeHashes(source, ref, skills, work, env) {
-  const tree = join(mkdtempSync(join(work, 'check-')), 'tree');
+// The content may be untrusted, so no user or system git config (filters) applies.
+export function checkTreeHashes(source, ref, skills, work, parentEnv) {
+  const env = { ...parentEnv, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+  const tree = join(realpathSync(mkdtempSync(join(work, 'check-'))), 'tree');
   runGit(['clone', '-q', '--no-checkout', source, tree], { env });
   runGit(['-C', tree, '-c', 'advice.detachedHead=false', 'checkout', '-q', '--detach', `refs/tags/${ref}`], { env });
   const top = readdirSync(tree).filter((n) => n !== '.git').sort();
   const extra = top.filter((n) => n !== 'skills' && n !== 'licences');
   if (extra.length) throw new Error(`the bundled tree holds more than skills/ and licences/: ${extra.join(', ')}`);
   for (const s of skills) {
-    const got = hashFiles(skillFiles(join(tree, s.at)));
+    const dir = join(tree, s.at);
+    if (!existsSync(dir) || realpathSync(dir) !== dir || !statSync(dir).isDirectory()) {
+      throw new Error(`${s.name}: ${s.at} is not a folder in the bundled tree`);
+    }
+    const got = hashFiles(skillFiles(dir));
     if (got !== s.hash) throw new Error(`${s.name}: the bundled tree hashes to ${got}, the manifest says ${s.hash}`);
   }
 }

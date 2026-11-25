@@ -1,7 +1,7 @@
 // `aic mirror import`: check every checksum, then push the tag to the site's repository.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { importBundle, OPEN_CLI } from '../lib/import.mjs';
 import { readTar, writeTar } from '../lib/tar.mjs';
@@ -65,27 +65,58 @@ test('refused: an entry missing from the checksum list, or a checksum that does 
   assert.notEqual(sha256(Buffer.from('changed')), '');
 });
 
-test('refused: a git bundle swapped for one whose skill differs, with every checksum recomputed', (t) => {
-  const { result } = bundleIn(t);
-  const entries = readTar(readFileSync(result.file));
-  const byName = Object.fromEntries(entries.map((e) => [e.name, e.data]));
-  const dir = scratch(t, 'tamper-');
+// Rebuild a bundle around a changed git tree, with every checksum recomputed, as
+// someone who can edit the file could. `change(repo)` edits a clone at the tag.
+function rebuilt(t, result, change) {
+  const byName = Object.fromEntries(readTar(readFileSync(result.file)).map((e) => [e.name, e.data]));
+  const dir = scratch(t, 'rebuilt-');
   writeFileSync(join(dir, 'orig.bundle'), byName['repo.bundle']);
   git(dir, 'clone', '-q', '--branch', 'v0.1.0', join(dir, 'orig.bundle'), 'r');
   const r = join(dir, 'r');
-  writeFileSync(join(r, 'skills/outside/beta/SKILL.md'), 'changed, never scanned\n');
-  git(r, 'commit', '-qam', 'swap');
+  change(r);
+  git(r, 'add', '-A');
+  git(r, 'commit', '-qm', 'changed');
   git(r, 'tag', '-f', 'v0.1.0');
   git(r, 'bundle', 'create', '-q', join(dir, 'new.bundle'), 'HEAD', 'v0.1.0');
   const snap = JSON.parse(byName['manifest.json']);
   snap.commit = git(r, 'rev-parse', 'HEAD');
-  const next = { ...byName, 'repo.bundle': readFileSync(join(dir, 'new.bundle')), 'manifest.json': Buffer.from(JSON.stringify(snap)) };
-  delete next.SHA256SUMS;
-  const list = Object.entries(next).map(([name, data]) => ({ name, data }));
+  const list = Object.entries({ ...byName, 'repo.bundle': readFileSync(join(dir, 'new.bundle')), 'manifest.json': Buffer.from(JSON.stringify(snap)) })
+    .filter(([name]) => name !== 'SHA256SUMS').map(([name, data]) => ({ name, data }));
   list.push({ name: 'SHA256SUMS', data: Buffer.from(list.map((e) => `${sha256(e.data)}  ${e.name}\n`).join('')) });
   writeFileSync(join(dir, 'b.tar'), writeTar(list));
+  return { file: join(dir, 'b.tar'), dir };
+}
+
+test('refused: a git bundle swapped for one whose skill differs, with every checksum recomputed', (t) => {
+  const { result } = bundleIn(t);
+  const { file } = rebuilt(t, result, (r) => writeFileSync(join(r, 'skills/outside/beta/SKILL.md'), 'changed, never scanned\n'));
   const s = site(t);
-  assert.throws(() => importBundle({ file: join(dir, 'b.tar'), to: s.url }), /beta: the bundled tree hashes to/);
+  assert.throws(() => importBundle({ file, to: s.url }), /beta: the bundled tree hashes to/);
+  assert.equal(refs(s.dir), '');
+});
+
+test('refused: a bundled skill folder that is a symlink', (t) => {
+  const { result } = bundleIn(t);
+  const { file } = rebuilt(t, result, (r) => {
+    rmSync(join(r, 'skills/outside/beta'), { recursive: true });
+    symlinkSync('../generic/alpha', join(r, 'skills/outside/beta'));
+  });
+  const s = site(t);
+  assert.throws(() => importBundle({ file, to: s.url }), /beta: skills\/outside\/beta is not a folder in the bundled tree/);
+  assert.equal(refs(s.dir), '');
+});
+
+test('checking a bundle\'s tree runs no filter from the user\'s git config', (t) => {
+  const { result } = bundleIn(t);
+  const { file, dir } = rebuilt(t, result, (r) => writeFileSync(join(r, '.gitattributes'), '* filter=evil\n'));
+  const marker = join(dir, 'ran');
+  writeFileSync(join(dir, 'gitconfig'), `[filter "evil"]\n\tsmudge = "touch '${marker}'; cat"\n\tclean = cat\n`);
+  const s = site(t);
+  assert.throws(
+    () => importBundle({ file, to: s.url, env: { ...process.env, GIT_CONFIG_GLOBAL: join(dir, 'gitconfig') } }),
+    /more than skills\/ and licences\/: \.gitattributes/,
+  );
+  assert.equal(existsSync(marker), false);
   assert.equal(refs(s.dir), '');
 });
 
