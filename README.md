@@ -35,9 +35,10 @@ signed in. Copy the skill into the place your agent reads skills from. For Claud
 from the root of your repository:
 
 ```sh
-gh repo clone mssfoobar/ai-coder "$TMPDIR/ai-coder" -- --depth 1
+kit="$(mktemp -d)"
+gh repo clone mssfoobar/ai-coder "$kit" -- --depth 1
 mkdir -p .claude/skills
-cp -R "$TMPDIR/ai-coder/agents/skills/ai-coder-readiness" .claude/skills/
+cp -R "$kit/agents/skills/ai-coder-readiness" .claude/skills/
 rm -rf .claude/skills/ai-coder-readiness/tests
 ```
 

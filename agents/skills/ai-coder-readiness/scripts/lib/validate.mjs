@@ -52,8 +52,8 @@ export function unreachableErrors(audit) {
 
 /**
  * Every declared system must be recorded as answering. Part of the full check
- * only, not of the shape a renderer reads: a report finished before skill
- * 0.21.1 records no reachability and still renders.
+ * only, not of the shape a renderer reads: a report that records no
+ * reachability still renders.
  */
 function reachabilityErrors(audit) {
   return audit.hosted.flatMap((h, i) => {
