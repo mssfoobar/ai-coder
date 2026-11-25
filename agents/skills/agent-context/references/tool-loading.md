@@ -1,0 +1,94 @@
+# How agent tools load instruction files
+
+Read from each tool's own documentation on 2026-11-23. Tools change this
+behaviour between versions, so check the tool's current documentation when
+something here does not match what you see. Only the tools below were checked;
+for any other tool, read its documentation before saying what it loads.
+
+## Claude Code
+
+Source: <https://code.claude.com/docs/en/memory>, section "AGENTS.md".
+
+- **It reads `AGENTS.md` directly** from version 2.1.277. Before that, it needs
+  a `CLAUDE.md` that imports it.
+- **By default it reads `AGENTS.md` only when it finds no `CLAUDE.md`.** These
+  count, in the folder the session starts in or any folder above it:
+  `CLAUDE.md`, `.claude/CLAUDE.md` and `CLAUDE.local.md`. When one exists,
+  Claude Code reads the `CLAUDE.md` files and skips `AGENTS.md`.
+- **These do not count,** and load alongside `AGENTS.md`: the user's own
+  `~/.claude/CLAUDE.md`, an organisation's managed `CLAUDE.md`, and
+  `.claude/rules/` files.
+- **Nested files:** a subfolder's `AGENTS.md` loads when Claude Code opens a
+  file there, if that subfolder has no `CLAUDE.md` of its own.
+- **How to see what loaded:** an interactive session prints a line such as
+  `no CLAUDE.md found; AGENTS.md loaded: <path>` at the start.
+
+### The trap, and who it catches
+
+- A repository inside a folder that has a `CLAUDE.md` higher up, such as a
+  workspace folder or a home directory. The team's `AGENTS.md` is skipped for
+  that developer only.
+- A developer who adds a `CLAUDE.local.md` for private notes.
+- A repository that has both files, where `CLAUDE.md` does not import
+  `AGENTS.md`.
+
+Nothing warns about any of these. The agent simply works without the team's
+rules.
+
+### The two fixes
+
+- **Per user:** in Claude Code, open `/config` and set **Project instructions**
+  to `claude-md-and-agents-md`. Claude Code then reads both, each folder's
+  `CLAUDE.md` first and its `AGENTS.md` after.
+- **Per repository:** add a `CLAUDE.md` next to `AGENTS.md` that holds one line:
+
+  ```markdown
+  @AGENTS.md
+  ```
+
+  Claude Code then reads `AGENTS.md` through the import and never reads it
+  twice. This also covers sessions that cannot read `AGENTS.md` directly, and
+  the developer with a `CLAUDE.md` in a folder above the repository: the
+  repository's own `CLAUDE.md` is read too, and it brings `AGENTS.md` in.
+
+  One consequence follows from the documentation's table and was not tested
+  separately: once the repository has a `CLAUDE.md`, Claude Code reads
+  `CLAUDE.md` files only, so a nested `AGENTS.md` needs the same one-line
+  `CLAUDE.md` beside it, or the user setting above.
+
+Propose the per-repository fix only when the team agrees to carry the extra
+file. Keep it to the one line; rules written into `CLAUDE.md` are rules other
+tools never see.
+
+## Codex
+
+Source: <https://learn.chatgpt.com/docs/agent-configuration/agents-md>.
+
+- **In each folder it reads one file:** `AGENTS.override.md` if present,
+  otherwise `AGENTS.md`, otherwise a name listed in
+  `project_doc_fallback_filenames`.
+- **It walks from the project root down to the folder the session starts in,**
+  and joins the files in that order. It does not read a folder's file because
+  it later edits something there: only folders on the path from the root to the
+  starting folder count.
+- **Nearer files come later, so they override earlier guidance.**
+- **It stops adding files at 32 KiB** in total (`project_doc_max_bytes`). What
+  does not fit is not read.
+
+What this means for the files you write:
+
+- Keep the root file well under the limit, so the nested files on any path
+  still fit.
+- A rule in a nested file reaches Codex only for sessions started in or under
+  that folder. A rule that must reach every session stays in the root.
+
+## Writing for more than one tool
+
+- Nested files load at different moments in different tools, and tools differ
+  on which file wins. So a nested file only adds; it never contradicts the root.
+- A rule that only one tool can load (a tool's own rules folder, a tool's own
+  file) is invisible to the others. Use those only for what is specific to that
+  tool.
+- After changing the files, ask a developer on each tool the team uses to start
+  a session and confirm the instructions loaded. It is the only check that
+  covers their machine's parent folders and local files.

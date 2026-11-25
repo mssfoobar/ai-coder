@@ -67,6 +67,7 @@ a history, and each new report shows what changed.
 | --- | --- |
 | `agents/skills/ai-coder-readiness/` | The readiness assessment skill |
 | `agents/skills/ai-coder-readiness/references/criteria.json` | The criteria table (version 1.0) |
+| `agents/skills/agent-context/` | The agent-context skill: writes and maintains a repository's instructions for AI agents (`AGENTS.md`) |
 | `AGENTS.md` | How to work in this repository |
 
 To read the criteria as a document:
