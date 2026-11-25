@@ -1,0 +1,119 @@
+// `aic skills bundle`: fetch each manifest entry at its pin, hash it, scan it,
+// lay it out under skills/<kind>/<name>/ in a fresh git repository, tag it, and
+// write one bundle file.
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fetchAtPin } from './fetch.mjs';
+import { hashFiles, sha256, skillFiles } from './hash.mjs';
+import { checkSkillName, loadManifest } from './manifest.mjs';
+import { scanSkill } from './scan.mjs';
+import { FIXED_COMMIT_ENV, runGit } from './git.mjs';
+import { writeTar } from './tar.mjs';
+import { NAME, VERSION } from './name.mjs';
+
+export const VERSION_PATTERN = /^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
+const LICENCE_FILE = /^(licen[cs]e|copying)(\.(md|txt))?$/i;
+
+export const bundleFileName = (version) => `skills-${version}.tar`;
+
+// The licence text that travels with a skill: a licence file in the skill folder,
+// else at the repository root. An outside skill without one is refused; for our
+// own skills the bundle records that there is none.
+function licenceText(entry, skillDir, repoRoot) {
+  for (const dir of [skillDir, repoRoot]) {
+    const found = readdirSync(dir).filter((f) => LICENCE_FILE.test(f) && statSync(join(dir, f)).isFile()).sort()[0];
+    if (found) return readFileSync(join(dir, found));
+  }
+  if (entry.kind === 'outside') throw new Error('an outside skill must carry its licence file');
+  return Buffer.from(`No licence file at ${entry.source} ${entry.commit}.\nThe manifest records: ${entry.licence}\n`);
+}
+
+// Copy exactly the files the hash covers, so the bundle holds what was hashed.
+function copySkill(files, target) {
+  for (const f of files) {
+    const to = join(target, f.path);
+    mkdirSync(dirname(to), { recursive: true });
+    writeFileSync(to, readFileSync(f.source));
+    if (statSync(f.source).mode & 0o111) chmodSync(to, 0o755);
+  }
+}
+
+function processEntry(entry, { work, repo, scanner, env }) {
+  const dir = fetchAtPin(entry, work);
+  checkSkillName(entry, dir);
+  const files = skillFiles(dir);
+  const hash = hashFiles(files);
+  if (entry.hash && entry.hash !== hash) throw new Error(`hash ${hash} differs from the manifest's ${entry.hash}`);
+  const scan = scanSkill(dir, { command: scanner, env, workDir: work });
+  if (hashFiles(skillFiles(dir)) !== hash) throw new Error('the scanner changed the skill folder');
+  const repoRoot = dir.slice(0, dir.length - entry.path.length - 1);
+  const licence = licenceText(entry, dir, repoRoot);
+  const at = `skills/${entry.kind}/${entry.name}`;
+  copySkill(files, join(repo, at));
+  mkdirSync(join(repo, 'licences'), { recursive: true });
+  writeFileSync(join(repo, 'licences', `${entry.name}.txt`), licence);
+  const r = scan.report.risk_assessment ?? {};
+  return {
+    snapshot: {
+      ...entry, hash, at,
+      scan: { tool: scan.tool, version: scan.version, result: scan.result, score: r.score, recommendation: r.recommendation, findings: scan.report.issues?.length ?? 0, seconds: scan.seconds },
+    },
+    report: Buffer.from(`${JSON.stringify(scan.report, null, 2)}\n`),
+    licence,
+  };
+}
+
+// A git environment that ignores the user's and the system's settings.
+const isolatedGit = (env) => ({ ...env, ...FIXED_COMMIT_ENV, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' });
+
+export function buildBundle({ manifestFile, version, outDir, writeHashes = false, scanner, env = process.env, log = () => {} }) {
+  if (!VERSION_PATTERN.test(version ?? '')) throw new Error(`version must look like v1.2.3 or v1.2.3-pre, got ${version}`);
+  const original = readFileSync(manifestFile);
+  const manifest = loadManifest(manifestFile);
+  const file = join(outDir, bundleFileName(version));
+  if (existsSync(file)) throw new Error(`${file} already exists`);
+  const work = realpathSync(mkdtempSync(join(tmpdir(), `${NAME}-bundle-`)));
+  try {
+    const repo = join(work, 'registry');
+    const gitEnv = isolatedGit(env);
+    runGit(['init', '-q', '-b', 'main', repo], { env: gitEnv });
+    const done = manifest.skills.map((entry) => {
+      log(`${entry.name}: fetching ${entry.source} at ${entry.commit}`);
+      try {
+        const result = processEntry(entry, { work, repo, scanner, env });
+        log(`${entry.name}: hash ${result.snapshot.hash}; ${result.snapshot.scan.tool} ${result.snapshot.scan.version} ${result.snapshot.scan.result} (score ${result.snapshot.scan.score}, ${result.snapshot.scan.findings} findings, ${result.snapshot.scan.seconds}s)`);
+        return result;
+      } catch (error) {
+        throw new Error(`${entry.name}: ${error.message}`);
+      }
+    });
+    runGit(['-C', repo, 'add', '-A'], { env: gitEnv });
+    runGit(['-C', repo, 'commit', '-q', '-m', `skills ${version}`], { env: gitEnv });
+    runGit(['-C', repo, 'tag', version], { env: gitEnv });
+    const commit = runGit(['-C', repo, 'rev-parse', 'HEAD'], { env: gitEnv }).stdout;
+    const gitBundle = join(work, 'repo.bundle');
+    runGit(['-C', repo, 'bundle', 'create', '-q', gitBundle, 'HEAD', 'main', version], { env: gitEnv });
+
+    const snapshot = { version: manifest.version, registry: manifest.registry, tag: version, commit, builtBy: `${NAME} ${VERSION}`, skills: done.map((d) => d.snapshot) };
+    const entries = [
+      { name: 'repo.bundle', data: readFileSync(gitBundle) },
+      { name: 'manifest.json', data: Buffer.from(`${JSON.stringify(snapshot, null, 2)}\n`) },
+      ...done.map((d) => ({ name: `reports/${d.snapshot.name}.json`, data: d.report })),
+      ...done.map((d) => ({ name: `licences/${d.snapshot.name}.txt`, data: d.licence })),
+    ];
+    const sums = entries.map((e) => `${sha256(e.data)}  ${e.name}\n`).join('');
+    entries.push({ name: 'SHA256SUMS', data: Buffer.from(sums) });
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(file, writeTar(entries), { flag: 'wx' });
+
+    if (writeHashes) {
+      const data = JSON.parse(original);
+      data.skills.forEach((s, i) => { if (!s.hash) s.hash = done[i].snapshot.hash; });
+      writeFileSync(manifestFile, `${JSON.stringify(data, null, 2)}\n`);
+    }
+    return { file, snapshot, size: statSync(file).size, entries: entries.map((e) => ({ name: e.name, size: e.data.length })) };
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}

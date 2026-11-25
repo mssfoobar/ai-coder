@@ -1,0 +1,102 @@
+// `aic mirror import`: check every checksum, then push the tag to the site's repository.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { importBundle, OPEN_CLI } from '../lib/import.mjs';
+import { readTar, writeTar } from '../lib/tar.mjs';
+import { sha256, skillHash } from '../lib/hash.mjs';
+import { bundleIn, fakeBundle, fixtureManifest } from './fixtures/registry.mjs';
+import { git, scratch } from './fixtures/scratch.mjs';
+
+function site(t) {
+  const dir = scratch(t, 'site-');
+  git(dir, 'init', '-q', '--bare', 'skills.git');
+  return { dir: join(dir, 'skills.git'), url: `file://${join(dir, 'skills.git')}` };
+}
+const refs = (bare) => git(bare, 'for-each-ref', '--format=%(refname) %(objectname)');
+
+test('import into a bare repository: the tag and both skills are there', (t) => {
+  const { result } = bundleIn(t);
+  const s = site(t);
+  const out = importBundle({ file: result.file, to: s.url });
+  assert.equal(refs(s.dir), `refs/tags/v0.1.0 ${result.snapshot.commit}`);
+  const clone = join(scratch(t, 'check-'), 'c');
+  git('/', 'clone', '-q', '--branch', 'v0.1.0', s.url, clone);
+  for (const skill of result.snapshot.skills) assert.equal(skillHash(join(clone, skill.at)), skill.hash);
+  // What a site developer needs.
+  assert.ok(out.lines.includes(`git config --global url.${s.url}.insteadOf https://github.com/acme/skills.git`), out.lines.join('\n'));
+  for (const name of ['alpha', 'beta']) {
+    assert.ok(out.lines.includes(`DISABLE_TELEMETRY=1 npx -y ${OPEN_CLI} add acme/skills@v0.1.0 --skill ${name} -y`), name);
+  }
+});
+
+test('one flipped byte anywhere in the bundle: refused, and the site repository stays empty', (t) => {
+  const { result } = bundleIn(t);
+  const good = readFileSync(result.file);
+  const entries = readTar(good);
+  const firstData = 512;
+  const padding = 512 + entries[0].data.length + 1;
+  const offsets = [0, 100, 150, firstData, firstData + 20, padding, good.length - 600, good.length - 1];
+  for (const at of offsets) {
+    const s = site(t);
+    const bad = Buffer.from(good);
+    bad[at] ^= 0x01;
+    const file = join(scratch(t, 'flip-'), 'b.tar');
+    writeFileSync(file, bad);
+    assert.throws(() => importBundle({ file, to: s.url }), /bundle:/, `offset ${at}`);
+    assert.equal(refs(s.dir), '', `offset ${at}`);
+  }
+});
+
+test('refused: an entry missing from the checksum list, or a checksum that does not match', (t) => {
+  const { result } = bundleIn(t);
+  const entries = readTar(readFileSync(result.file));
+  const dir = scratch(t, 'craft-');
+  const extra = [...entries.slice(0, -1), { name: 'reports/extra.json', data: Buffer.from('{}') }, entries.at(-1)];
+  writeFileSync(join(dir, 'extra.tar'), writeTar(extra));
+  const s = site(t);
+  assert.throws(() => importBundle({ file: join(dir, 'extra.tar'), to: s.url }), /not in SHA256SUMS: reports\/extra\.json/);
+  // A changed entry with a recomputed archive is still caught by the checksum list.
+  const changed = entries.map((e) => (e.name === 'licences/beta.txt' ? { ...e, data: Buffer.from('changed') } : e));
+  writeFileSync(join(dir, 'changed.tar'), writeTar(changed));
+  assert.throws(() => importBundle({ file: join(dir, 'changed.tar'), to: s.url }), /checksum mismatch: licences\/beta\.txt/);
+  assert.equal(refs(s.dir), '');
+  assert.notEqual(sha256(Buffer.from('changed')), '');
+});
+
+test('a second import of the same bundle is harmless', (t) => {
+  const { result } = bundleIn(t);
+  const s = site(t);
+  importBundle({ file: result.file, to: s.url });
+  const before = refs(s.dir);
+  assert.doesNotThrow(() => importBundle({ file: result.file, to: s.url }));
+  assert.equal(refs(s.dir), before);
+});
+
+test('a later bundle adds its tag beside the earlier one', (t) => {
+  const fx = fixtureManifest(t);
+  const s = site(t);
+  importBundle({ file: fakeBundle(t, fx, { version: 'v0.1.0' }).file, to: s.url });
+  fx.ours.commit({ 'agents/skills/alpha/SKILL.md': readFileSync(join(fx.ours.dir, 'agents/skills/alpha/SKILL.md'), 'utf8') + 'more\n' });
+  fx.data.skills[0].commit = git(fx.ours.dir, 'rev-parse', 'HEAD');
+  fx.write();
+  importBundle({ file: fakeBundle(t, fx, { version: 'v0.2.0' }).file, to: s.url });
+  assert.deepEqual(refs(s.dir).split('\n').map((l) => l.split(' ')[0]), ['refs/tags/v0.1.0', 'refs/tags/v0.2.0']);
+});
+
+test('refused: the site already has that tag at another commit', (t) => {
+  const fx = fixtureManifest(t);
+  const s = site(t);
+  importBundle({ file: fakeBundle(t, fx).file, to: s.url });
+  fx.ours.commit({ 'agents/skills/alpha/extra.md': 'changed\n' });
+  fx.data.skills[0].commit = git(fx.ours.dir, 'rev-parse', 'HEAD');
+  fx.write();
+  const other = fakeBundle(t, { ...fx, out: scratch(t, 'o-') });
+  assert.throws(() => importBundle({ file: other.file, to: s.url }), /push failed/);
+});
+
+test('refused: a --to that git would read as an option', (t) => {
+  const { result } = bundleIn(t);
+  assert.throws(() => importBundle({ file: result.file, to: '--receive-pack=touch x' }), /--to/);
+});
