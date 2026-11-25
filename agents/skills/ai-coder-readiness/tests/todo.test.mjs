@@ -33,11 +33,11 @@ test('stateOf: pass, fail, partial, not checked and does not apply, from a crite
     // A fail outranks an entry not checked: with a pass beside it the criterion is partly done, without one it fails.
     ['fail', [['u', 'FAIL', 'x'], ['u', 'SKIP', 'y']]],
     ['partial', [['u', 'FAIL', 'x'], ['u', 'SKIP', 'y'], ['u', 'PASS', 'z']]],
-    // No entry at all (no application assessed): nothing applies.
-    ['na', []],
+    // No entry at all (no application assessed): not assessed, which is open, never "does not apply".
+    ['none', []],
   ];
   for (const [state, rows] of cases) assert.equal(stateOf(entries(rows)), state, JSON.stringify(rows));
-  assert.deepEqual(STATE_WORD, { pass: 'Done', fail: 'To do', partial: 'Partly done', nc: 'Not checked', na: 'Does not apply' });
+  assert.deepEqual(STATE_WORD, { pass: 'Done', fail: 'To do', partial: 'Partly done', nc: 'Not checked', na: 'Does not apply', none: 'Not assessed' });
 });
 
 test('start-here items come first, in the table\'s start-here order, and include the ones that are done', () => {
@@ -88,12 +88,13 @@ test('a table with no start-here list gives an empty start and every open criter
   assert.equal(todoSummary(todo), 'The criteria table names no start-here items; 1 other criterion is open.');
 });
 
-test('a start-here criterion with no entry, or one that does not apply, is listed and is not open', () => {
+test('a start-here criterion that does not apply is listed and is not open; one with no entry is open, as not assessed', () => {
   const table = tableOf([['r'], ['perapp', 'app'], ['dna', 'repo', 'does-not-apply']], { status: 'proposed', criteria: ['perapp', 'dna', 'r'] });
   // No application was assessed, so the application criterion has no entry.
   const todo = todoList(reportOf(table, [['r', 'FAIL'], ['dna', 'SKIP']]), table);
-  assert.deepEqual(todo.startHere.items.map((i) => [i.criterion, i.state, i.counted]), [['perapp', 'na', 0], ['dna', 'na', 0], ['r', 'fail', 1]]);
-  assert.equal(todo.startHere.open, 1);
+  assert.deepEqual(todo.startHere.items.map((i) => [i.criterion, i.state, i.counted]), [['perapp', 'none', 0], ['dna', 'na', 0], ['r', 'fail', 1]]);
+  assert.equal(todo.startHere.open, 2);
+  assert.match(todo.startHere.items[0].howToCheck, /No application was assessed/);
 });
 
 test('proposals attach to their criterion, wherever it is listed, and to no other', () => {

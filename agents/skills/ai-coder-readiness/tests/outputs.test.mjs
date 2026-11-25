@@ -1,4 +1,4 @@
-// What a finish writes and what reads it back (spec: Portable local reports):
+// What a finish writes and what reads it back:
 // the `render` command, the report record embedded in the HTML, redaction of
 // every written file, and the output directory's history index.
 import test from 'node:test';

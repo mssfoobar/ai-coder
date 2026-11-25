@@ -675,3 +675,25 @@ test('bidirectional controls in the revision reach no part of the document raw, 
   assert.equal(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/.test(html), false);
   assert.ok(/<title>[^<]*ab�cdef/.test(html), 'control: the title shows the commit, neutralised');
 });
+
+test('the Markdown to-do lines escape a finding, a pass note and a proposal like the rest of the file', () => {
+  const ctx = richer();
+  const hostile = 'x | y <script>alert(1)</script> [link](https://example.com) # h';
+  const start = ctx.table.startHere.criteria;
+  fail(find(ctx.report, 'ci_checks_on_change'), crit('ci_checks_on_change'));
+  const failing = find(ctx.report, 'ci_checks_on_change');
+  const passing = ctx.report.verdicts.find((v) => v.result === 'PASS' && start.includes(v.criterion));
+  assert.ok(failing && passing, 'control: the fixture has a failing and a passing start-here entry');
+  failing.summary = hostile;
+  passing.summary = hostile;
+  ctx.report.proposals = [{ criterion: failing.criterion, ...(failing.app ? { moves: [failing.app] } : {}), kind: 'practice', summary: hostile, acceptance: hostile, riskTrigger: 'none', requiresReview: false, effort: 'small' }];
+  const { md } = render(ctx);
+  const todo = md.slice(md.indexOf('## Start here'), md.indexOf('## Scores'));
+  const lines = todo.split('\n').filter((l) => l.includes('alert'));
+  assert.ok(lines.length >= 3, 'the finding, the pass note and the proposal are all shown');
+  for (const line of lines) {
+    assert.ok(!line.includes('<script>'), 'no raw markup');
+    assert.ok(!/(^|[^\\])\|/.test(line), 'no unescaped pipe');
+    assert.ok(!/(^|[^\\])\[link\]\(/.test(line), 'no live link');
+  }
+});

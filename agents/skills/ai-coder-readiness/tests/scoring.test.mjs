@@ -1,4 +1,4 @@
-// Scoring and levels (spec: Scoring and levels, Criteria table): the
+// Scoring and levels: the
 // level is the overall pass rate in 20% bands, computed on exact fractions;
 // does-not-apply skips leave the rate, unreachability skips count as not
 // passing. Each test is named after its spec scenario.

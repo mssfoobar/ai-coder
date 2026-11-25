@@ -73,7 +73,7 @@ function tenthsOf(display) {
 }
 
 /**
- * The bridge pair (spec: Bridge reports): when the new report was assessed from
+ * The bridge pair: when the new report was assessed from
  * a clean tree, the most recently finished earlier report of the same revision,
  * also from a clean tree, whose history entry is a table break. `candidates`
  * are `{report, entry}`, oldest first: the earlier report as read and its

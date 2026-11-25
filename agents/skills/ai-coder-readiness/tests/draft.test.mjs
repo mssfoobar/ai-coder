@@ -212,3 +212,21 @@ test('draft prints no absolute path of the checkout', (t) => {
   assert.equal(r.out.at(-1), 'draft: draft.json', 'and the path is printed relative to the checkout');
   for (const line of [...r.out, ...r.err]) assert.equal(line.includes(ctx.repo), false, line);
 });
+
+test('draft refuses a scope that report would refuse, before any assessment is done', (t) => {
+  const { repo, dir, scope } = setup(t);
+  const cases = [
+    [{ roots: ['/etc'] }, /audit\.roots\[0\] must be a repository-relative path/],
+    [{ exclusions: ['../x'] }, /audit\.exclusions\[0\] must be a repository-relative path/],
+    [{ developerAdded: ['no-such-dir'] }, /audit\.developerAdded\[0\] names no tracked file or directory/],
+    [{ developeradded: ['svc'] }, /has a key that an audit scope does not have/],
+    [{ hosted: [{ kind: 'forge', instance: 'https://example.com/o/r', reachable: false }] }, /./],
+  ];
+  cases.forEach(([value, message], i) => {
+    const outPath = join(dir, `refused-${i}.json`);
+    const r = run(['draft', scope(value, `scope-${i}.json`), '--repo', repo, '--out', outPath]);
+    assert.equal(r.code, 1, JSON.stringify(value));
+    assert.match(r.err.join('\n'), message, JSON.stringify(value));
+    assert.ok(!existsSync(outPath), 'nothing is written');
+  });
+});

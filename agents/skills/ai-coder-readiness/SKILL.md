@@ -42,7 +42,7 @@ same thing in the way your harness allows.
    is not comparable over time with full runs. Do not change these mid-run.
    Write roots, exclusions and added directories as repository-relative paths
    (`.`, `svc`, `./web/`), never as absolute or `~` paths or with `..`: the
-   helper refuses those. In the scope file, a key you leave out takes its
+   draft command refuses those. In the scope file, a key you leave out takes its
    default (roots `.`, nothing else). Roots and added directories must name tracked files or
    directories; an exclusion may name an untracked one (`node_modules`).
    Then, before reading any evidence, try each declared system once (the forge's
@@ -74,9 +74,10 @@ same thing in the way your harness allows.
    **What an application is.** A unit that is built and run on its own. The
    helper finds one per container build file (`Dockerfile`, `*.Dockerfile`,
    `Containerfile`), outside fixture, template, example and test directories.
-   A repository with no container build file is one application at its root (a
-   library, a CLI and a single service are each a unit an agent builds and
-   tests). Where neither rule fits, as in a monorepo of packages with no
+   Where that finds no application that holds code (no build file, or one
+   beside no code, such as `docker/Dockerfile`), the repository is one
+   application at its root (a library, a CLI and a single service are each a
+   unit an agent builds and tests). Where neither rule fits, as in a monorepo of packages with no
    container build files, the developer names the directories in
    `developerAdded` at step 1. Tell the developer which applications the draft
    found before you go on.
@@ -132,7 +133,8 @@ same thing in the way your harness allows.
    - **Root entry document** means the repository-root `AGENTS.md`. Where
      there is no root `AGENTS.md`, it means the root `CLAUDE.md`. A `CLAUDE.md`
      that imports `AGENTS.md`, or is a symbolic link to it, is the same
-     document, not a second one. Without either file the repository has no
+     document, not a second one; so is a `CLAUDE.md` that a short `AGENTS.md`
+     only points to. Without either file the repository has no
      root entry document, and a way that reads it does not hold.
    - **`AGENTS.md` is recommended, not required.** A repository whose
      instructions live only in `CLAUDE.md` passes `agents_md` by its second

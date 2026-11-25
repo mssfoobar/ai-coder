@@ -533,11 +533,14 @@ test('no build file and no developer-added directory: the repository is one appl
   assert.deepEqual([empty.inventory.map((a) => [a.id, a.sampleable, a.selection]), empty.selected], [[['.', false, 'not-selected']], []]);
 });
 
-test('a build file anywhere means no root fallback', () => {
+test('a build file beside code means no root fallback; one beside no code leaves the root as the application with the code', () => {
   for (const [name, files, expected] of [
     ['in a subdirectory', { 'main.go': '', 'svc/Dockerfile': '', 'svc/x.go': '' }, ['svc']],
-    ['deep in the tree', { 'main.go': '', 'a/b/c/Containerfile': '' }, ['a/b/c']],
-    ['a named build file', { 'main.go': '', 'img/api.Dockerfile': '' }, ['img']],
+    ['deep in the tree, beside code', { 'main.go': '', 'a/b/c/Containerfile': '', 'a/b/c/x.go': '' }, ['a/b/c']],
+    ['a named build file beside code', { 'main.go': '', 'img/api.Dockerfile': '', 'img/x.py': '' }, ['img']],
+    // The reviewer's case: the only build file sits in a directory with no code, so the code at the root would not be assessed at all.
+    ['docker/Dockerfile, code in src', { 'src/main.go': '', 'docker/Dockerfile': '' }, ['docker', '.']],
+    ['no code anywhere', { 'README.md': '', 'docker/Dockerfile': '' }, ['docker']],
     ['at the root itself', { 'main.go': '', 'Dockerfile': '' }, ['.']],
   ]) assert.deepEqual(ids(buildInventory(memTree(files))), expected, name);
   // The root found by its own build file is the build-file rule's, with the size of what no other application holds.

@@ -1,4 +1,4 @@
-// The report record (spec: Portable local reports, Comparable results): the
+// The report record: the
 // assessed revision, one-line verdict summaries, and comparing two commits.
 import test from 'node:test';
 import assert from 'node:assert/strict';

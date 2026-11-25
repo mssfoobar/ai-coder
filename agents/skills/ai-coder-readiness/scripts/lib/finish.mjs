@@ -1,4 +1,4 @@
-// Finishing a report (spec: Portable local reports). One step scores and
+// Finishing a report. One step scores and
 // validates a draft and writes the JSON, Markdown and HTML together into a new
 // directory, so an agent cannot hand over a report that skipped validation.
 // This is the only place full validation runs (it needs the checkout); the

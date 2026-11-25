@@ -5,8 +5,9 @@
 import { startHereOf } from './table.mjs';
 import { criterionTitle, howToCheck, resultKind } from './ways.mjs';
 
-/** A criterion's state from its entries: pass, fail, partial (some applications pass), nc (not checked) or na. */
+/** A criterion's state from its entries: pass, fail, partial (some applications pass), nc (not checked), na, or none (no entry: no application was assessed). */
 export function stateOf(entries) {
+  if (entries.length === 0) return 'none';
   const kinds = entries.map(resultKind);
   if (kinds.includes('fail')) return kinds.includes('pass') ? 'partial' : 'fail';
   if (kinds.includes('nc')) return 'nc';
@@ -14,8 +15,9 @@ export function stateOf(entries) {
   return 'na';
 }
 
-export const STATE_WORD = { pass: 'Done', fail: 'To do', partial: 'Partly done', nc: 'Not checked', na: 'Does not apply' };
-const OPEN = new Set(['fail', 'partial', 'nc']);
+export const STATE_WORD = { pass: 'Done', fail: 'To do', partial: 'Partly done', nc: 'Not checked', na: 'Does not apply', none: 'Not assessed' };
+const OPEN = new Set(['fail', 'partial', 'nc', 'none']);
+export const NOT_ASSESSED = 'No application was assessed, so this was not looked at. Name the directories to assess as applications when the scope is set, and run again.';
 
 /** The systems an unchecked entry needed, for the "run again" advice. */
 const neededBy = (entries) => [...new Set(entries.filter((v) => resultKind(v) === 'nc').flatMap((v) => [].concat(v.skip?.system ?? [])))];
@@ -36,7 +38,7 @@ function itemOf(c, entries, proposals) {
     notes: entries.filter((v) => resultKind(v) === 'pass' && typeof v.summary === 'string' && v.summary).map((v) => ({ app: v.app ?? null, summary: v.summary })),
     passing: entries.filter((v) => resultKind(v) === 'pass').length,
     counted: entries.filter((v) => resultKind(v) !== 'na').length,
-    howToCheck: state === 'nc' ? howToCheck(neededBy(entries)) : null,
+    howToCheck: state === 'nc' ? howToCheck(neededBy(entries)) : state === 'none' ? NOT_ASSESSED : null,
     proposals: proposals.filter((p) => p?.criterion === c.id),
   };
 }

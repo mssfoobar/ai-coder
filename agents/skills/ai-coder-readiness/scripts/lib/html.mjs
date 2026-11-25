@@ -49,7 +49,7 @@ const tag = (name, body, cls) => `<${name}${cls ? ` class="${cls}"` : ''}>${body
 const badge = (kind, word) => `<span class="badge ${kind}">${esc(word)}</span>`;
 const SAFE_ID = /^[a-z0-9_]+$/;
 const anchor = (id) => (SAFE_ID.test(String(id)) ? `c-${id}` : null);
-const CRITERION_WORD = { pass: 'Pass', fail: 'Fail', partial: 'Partial', nc: 'Not checked', na: 'Does not apply' };
+const CRITERION_WORD = { pass: 'Pass', fail: 'Fail', partial: 'Partial', nc: 'Not checked', na: 'Does not apply', none: 'Not assessed' };
 
 const CSS = [
   ':root{--bg:#fff;--surface:#f6f7f9;--fg:#16181d;--muted:#5b6370;--border:#d9dde3;--pass:#0a7a45;--fail:#b3261e;--warn:#8a5a00;--link:#0b5cad;color-scheme:light dark}',
@@ -65,7 +65,7 @@ const CSS = [
   '.todo .head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-weight:600}',
   '.todo .n{color:var(--muted);font-variant-numeric:tabular-nums}',
   '.badge{font-size:12px;font-weight:600;border:1px solid currentColor;border-radius:999px;padding:0 8px;white-space:nowrap}',
-  '.badge.pass{color:var(--pass)}.badge.fail,.badge.partial{color:var(--fail)}.badge.nc{color:var(--warn)}.badge.na{color:var(--muted)}',
+  '.badge.pass{color:var(--pass)}.badge.fail,.badge.partial{color:var(--fail)}.badge.nc,.badge.none{color:var(--warn)}.badge.na{color:var(--muted)}',
   'ul{padding-left:20px;margin:6px 0}li{margin:3px 0}',
   '.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 8px;border-top:1px solid var(--border);vertical-align:top}th{color:var(--muted);font-weight:600}',
   '.num{text-align:right;font-variant-numeric:tabular-nums}',
@@ -91,7 +91,7 @@ function proposalHtml(p) {
 }
 
 function todoItem(item, n) {
-  const link = anchor(item.criterion);
+  const link = item.state === 'none' ? null : anchor(item.criterion);
   const title = link ? `<a href="#${link}">${esc(item.title)}</a>` : esc(item.title);
   const count = item.scope === 'app' && item.counted > 0 ? ` <span class="muted small">${esc(item.passing)} of ${esc(item.counted)} ${item.counted === 1 ? 'application passes' : 'applications pass'}</span>` : '';
   const head = `<div class="head">${n ? `<span class="n">${n}.</span>` : ''}${title}${badge(item.state, STATE_WORD[item.state])}${count}</div>`;

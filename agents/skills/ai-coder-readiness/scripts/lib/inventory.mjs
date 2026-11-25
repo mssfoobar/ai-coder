@@ -1,4 +1,4 @@
-// Application inventory and selection (spec: Application selection).
+// Application inventory and selection.
 import { within } from './scope.mjs';
 
 const BUILD_FILE = /(^|\/)(Dockerfile|[^/]+\.Dockerfile|Containerfile)$/;
@@ -38,10 +38,11 @@ function stackOf(dir, fileSet) {
  * Build the inventory from a scoped tree. One application per container build
  * file; build files in a subdirectory of another application's directory belong
  * to it; the root application and developer-added directories absorb nothing.
- * A repository with no container build file and no developer-added directory
- * is one application at its root, when the root is in the audit scope: a
- * library, a CLI or a single service is still something an agent builds and
- * tests as a unit.
+ * Where those rules find no application that holds code (no build file, or
+ * only build files beside no code, such as `docker/Dockerfile`), the
+ * repository is also one application at its root, when the root is in the
+ * audit scope: a library, a CLI or a single service is still something an
+ * agent builds and tests as a unit.
  */
 export function buildInventory(tree, { developerAdded = [], inScope = () => true } = {}) {
   const buildFiles = tree.files.filter((f) => BUILD_FILE.test(f) && !excludedPath(f));
@@ -58,12 +59,21 @@ export function buildInventory(tree, { developerAdded = [], inScope = () => true
     if (!inScope(dir) || apps.some((a) => a.dir === dir)) continue;
     apps.push({ id: dir, dir, developerAdded: true });
   }
-  if (apps.length === 0 && inScope('.')) apps.push({ id: '.', dir: '.', developerAdded: false });
+  if (!sized(tree, apps).some((a) => a.sampleable) && inScope('.') && !apps.some((a) => a.dir === '.')) {
+    const root = { id: '.', dir: '.', developerAdded: false };
+    // Only a root that itself holds code: a tree with no code anywhere gains nothing from one more empty application.
+    if (apps.length === 0 || sized(tree, [...apps, root]).at(-1).sampleable) apps.push(root);
+  }
   const seen = new Set();
   for (const a of apps) {
     if (seen.has(a.id)) throw new SelectionError(`two applications share the identifier ${a.id}; rename the directory or its build files`);
     seen.add(a.id);
   }
+  return sized(tree, apps);
+}
+
+/** Each application with its stack and the code files no application nested in it holds. */
+function sized(tree, apps) {
   const fileSet = new Set(tree.files);
   const allDirs = [...new Set(apps.map((a) => a.dir))];
   return apps.map((app) => {

@@ -87,9 +87,11 @@ checkout's path made relative, as the `report` command's are.
   application. Two build files in one directory are two applications,
   `<dir>#<file>`. A directory the developer adds (`audit.developerAdded`) is an
   application too, when it is in the audit scope.
-- **The root application.** A tree with no such build file and no
-  developer-added application is one application at its root (`id` and `dir`
-  both `.`): a library, a command-line tool or a single service is still
+- **The root application.** Where those rules find no application that holds
+  code (no build file at all, or only build files beside no code, such as
+  `docker/Dockerfile`), the repository is also one application at its root
+  (`id` and `dir` both `.`), provided the root itself holds code or nothing
+  else was found: a library, a command-line tool or a single service is still
   something an agent builds and tests as a unit. The fallback applies only
   when the root is in the audit scope, which it is unless an exclusion covers
   it or the audit has no root at all. With roots narrower than the repository,

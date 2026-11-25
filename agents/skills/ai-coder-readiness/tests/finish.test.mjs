@@ -1,4 +1,4 @@
-// Finishing a report (spec: Portable local reports): finishReport and the
+// Finishing a report: finishReport and the
 // `report` command score, validate and write JSON, Markdown and HTML into a new
 // directory, all or nothing, with the history and changes of earlier reports.
 import test from 'node:test';

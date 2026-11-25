@@ -1,4 +1,4 @@
-// The `criteria` command (spec: Readable criteria table): the bundled table and
+// The `criteria` command: the bundled table and
 // changelog, or ones given by path, as Markdown on stdout, writing no file.
 import assert from 'node:assert/strict';
 import test from 'node:test';

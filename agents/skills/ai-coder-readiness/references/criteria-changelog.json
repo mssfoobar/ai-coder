@@ -71,7 +71,7 @@
         {
           "id": "agents_md",
           "kind": "reworded",
-          "note": "AGENTS.md is recommended, not required: a root CLAUDE.md alone passes by a second way."
+          "note": "AGENTS.md is recommended, not required: a root CLAUDE.md alone passes by a second way; the file must give a way to check work (commands, one verify command or a link)."
         },
         {
           "id": "architecture_documented",
@@ -99,7 +99,7 @@
         {
           "id": "production_signals",
           "kind": "added",
-          "note": "From structured_logging, distributed_tracing, metrics_collection, error_tracking and log_scrubbing."
+          "note": "From structured_logging, distributed_tracing, metrics_collection, error_tracking and log_scrubbing; a unit with no long-lived process is now skipped, so logging and scrubbing are no longer asked of a library or a CLI, and errors recorded by the logger count."
         },
         {
           "id": "health_checks",
@@ -108,12 +108,12 @@
         {
           "id": "production_issue_intake",
           "kind": "added",
-          "note": "From alerting_configured, reframed: the problem must arrive as a work item."
+          "note": "From alerting_configured, reframed: the problem must arrive as a work item; now asked once for the repository, not for each application."
         },
         {
           "id": "secrets_kept_out",
           "kind": "added",
-          "note": "From gitignore_comprehensive, secret_exclusion and secrets_management."
+          "note": "From gitignore_comprehensive, secret_exclusion and secrets_management; ignoring dependency and build directories is no longer asked."
         },
         {
           "id": "automated_security_review",
@@ -144,7 +144,7 @@
         {
           "id": "independent_review",
           "kind": "added",
-          "note": "From review_independence and automated_pr_review; a review by an AI reviewer counts."
+          "note": "From review_independence and automated_pr_review; a review by an AI reviewer counts, and the reviewer workflow no longer needs `review` in its reference."
         },
         {
           "id": "pr_templates",
@@ -157,12 +157,12 @@
         {
           "id": "work_item_defined",
           "kind": "added",
-          "note": "From work_item_accountability and work_item_acceptance."
+          "note": "From work_item_accountability and work_item_acceptance; it reads the tracker only, and no longer asks that an agent-dispatched pull request links to its work item."
         },
         {
           "id": "change_evidence",
           "kind": "added",
-          "note": "From completion_evidence and merge_handoff."
+          "note": "From completion_evidence and merge_handoff; the record must be on the pull request, so an archived change record or a committed progress file alone no longer passes."
         },
         {
           "id": "spec_traceability",
@@ -172,7 +172,7 @@
         {
           "id": "risk_scaled_approval",
           "kind": "reworded",
-          "note": "A general source."
+          "note": "Wording unchanged; a general source."
         },
         {
           "id": "ownership_documented",
@@ -181,7 +181,7 @@
         {
           "id": "dependency_upkeep",
           "kind": "added",
-          "note": "From dependency_update_automation and dependency_ownership; unused_dependencies_detection is named in the reason and is not a condition."
+          "note": "From dependency_update_automation and dependency_ownership; unused_dependencies_detection is named in the reason and is not a condition, and a security-exception route is no longer asked."
         },
         {
           "id": "release_automation",

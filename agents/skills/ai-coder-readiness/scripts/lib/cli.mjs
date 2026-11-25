@@ -29,6 +29,7 @@ import { CHANGELOG_PATH, loadTable } from './table.mjs';
 import { gitTree } from './tree.mjs';
 import { SelectionError } from './inventory.mjs';
 import { createReport } from './report.mjs';
+import { auditPathErrors, unreachableErrors } from './validate.mjs';
 
 const USAGE = [
   'usage: readiness.mjs draft <scope.json> --repo <path> --out <draft.json>',
@@ -107,6 +108,14 @@ function draft(args, { out, err, fs }) {
   // Checked here, not left to a TypeError: a string is iterable, so `developerAdded: "tools"` would add an application per letter.
   if (![audit.roots, audit.exclusions, audit.hosted, audit.developerAdded, named].every(Array.isArray)) {
     err(notScope);
+    return 1;
+  }
+  const known = ['roots', 'exclusions', 'hosted', 'verification', 'developerAdded', 'named', 'run', 'sampleSize'];
+  const unknown = Object.keys(scope).filter((k) => !known.includes(k));
+  // The same path checks `report` makes, made now, so a bad scope is refused before the assessment and not after it.
+  const problems = [...(unknown.length ? [`${scopePath} has ${unknown.length === 1 ? 'a key' : 'keys'} that an audit scope does not have (the keys are ${known.slice(0, -1).join(', ')})`] : []), ...auditPathErrors(audit, tree), ...unreachableErrors(audit)];
+  if (problems.length) {
+    for (const p of problems) err(p);
     return 1;
   }
   let created;

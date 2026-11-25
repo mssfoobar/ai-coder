@@ -1,4 +1,4 @@
-// Scores and levels (spec: Scoring and levels, table 2.0).
+// Scores and levels.
 //
 // A criterion's score is the fraction of its counted entries that passed. An
 // entry is counted unless it was skipped as does-not-apply; an unreachability

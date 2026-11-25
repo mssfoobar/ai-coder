@@ -401,7 +401,7 @@
       "disjuncts": [
         {
           "id": "agents_md.d1",
-          "text": "A root `AGENTS.md`, non-empty, tells an agent how to check its work (the build and test commands, one command that runs them such as a verify script, or a link to the document that gives them) and how work is done here (workflow conventions). A file with rules but no command to run and no link to one does not count. A root `CLAUDE.md` that imports it or links to it is the same document.",
+          "text": "A root `AGENTS.md`, non-empty, tells an agent how to check its work (the build and test commands, one command that runs them such as a verify script, or a link to the document that gives them) and how work is done here (workflow conventions). A file with rules but no command to run and no link to one does not count. A root `CLAUDE.md` that imports it or links to it is the same document; so is a root `CLAUDE.md` that a short root `AGENTS.md` points to, which is then read as part of it.",
           "where": "in-tree",
           "system": null
         },
@@ -632,7 +632,7 @@
       "disjuncts": [
         {
           "id": "secrets_kept_out.d1",
-          "text": "All three hold. (1) `.gitignore` excludes local environment files (such as `.env`) while keeping the template. (2) A secret scanner runs over tracked content in CI or a pre-commit hook, and a finding fails that check; a scanner that only reports does not count, and the assessor does not judge individual literals. (3) Secrets reach the application by reference: through a secrets manager, CI secret bindings, SOPS/age, or an ignored `.env` with a committed template. The FAIL names each part that is missing.",
+          "text": "All three hold. (1) `.gitignore` excludes local environment files (such as `.env`), and keeps the template where there is one. (2) A secret scanner runs over tracked content in CI or a pre-commit hook, and a finding fails that check; a scanner that only reports does not count, and the assessor does not judge individual literals. (3) Secrets reach the application by reference: through a secrets manager, CI secret bindings, SOPS/age, or an ignored `.env` with a committed template. A repository whose code and configuration read no secret meets part 3. The FAIL names each part that is missing.",
           "where": "in-tree",
           "system": null
         },
@@ -841,7 +841,7 @@
         },
         {
           "id": "independent_review.d3",
-          "text": "Where forge access was declared, at least one of the five pull requests most recently merged into the default branch before the assessed revision's committer date was reviewed by a party other than its author: an approving review from another account, or automated review content (not merely a status check) from a reviewer that did not write the change. Where a coding agent opened the pull request under the agent's own account, an approval from the account that assigned or asked the agent does count as independent of the agent; a review by the same agent session does not. A dependency-update bot such as Dependabot or Renovate is not a reviewer.",
+          "text": "Where forge access was declared, at least one of the five pull requests most recently merged into the default branch before the assessed revision's committer date was reviewed by a party other than its author: an approving review from another account, or automated review content (not merely a status check) from a reviewer that did not write the change. Where a coding agent opened the pull request under the agent's own account, an approval from the account that assigned or asked the agent does not count, and neither does a review by the agent session that wrote the change; where the pull request does not show which account asked, its approvals do not count. A dependency-update bot such as Dependabot or Renovate is not a reviewer.",
           "where": "hosted",
           "system": "forge"
         }

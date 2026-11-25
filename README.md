@@ -17,7 +17,7 @@ order:
    secrets kept out of the repository, and sandboxed agents. *The order of this
    list is a proposal and is not yet confirmed.*
 2. **To do.** Every other criterion that did not pass, by category, with what
-   was found and a proposed fix.
+   was found. The most useful ones come with a proposed fix.
 3. **Score.** A level from 1 to 5, from the share of criteria that pass.
 4. **Every result**, with the evidence for it.
 
@@ -30,13 +30,15 @@ forge (pull requests, branch rules) or your issue tracker.
 You need a coding agent that reads skills (Claude Code first; others are
 welcome) and Node.js 22 or later.
 
-Copy the skill into the place your agent reads skills from. For Claude Code,
+This repository is private: you need access to it, and the GitHub CLI (`gh`)
+signed in. Copy the skill into the place your agent reads skills from. For Claude Code,
 from the root of your repository:
 
 ```sh
-git clone --depth 1 https://github.com/mssfoobar/ai-coder.git /tmp/ai-coder
+gh repo clone mssfoobar/ai-coder "$TMPDIR/ai-coder" -- --depth 1
 mkdir -p .claude/skills
-cp -R /tmp/ai-coder/agents/skills/ai-coder-readiness .claude/skills/
+cp -R "$TMPDIR/ai-coder/agents/skills/ai-coder-readiness" .claude/skills/
+rm -rf .claude/skills/ai-coder-readiness/tests
 ```
 
 For other agents, copy the same directory to where that agent looks (often
