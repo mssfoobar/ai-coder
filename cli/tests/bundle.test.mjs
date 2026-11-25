@@ -1,7 +1,7 @@
 // `aic skills bundle`: two fixture skills in, one file out.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readTar } from '../lib/tar.mjs';
 import { sha256, skillHash } from '../lib/hash.mjs';
@@ -97,6 +97,21 @@ test('an outside skill with no licence file stops it', (t) => {
   fx.data.skills[1].commit = gone;
   fx.write();
   assert.throws(() => fakeBundle(t, fx), /beta: an outside skill must carry its licence file/);
+});
+
+test('a licence file that is a symlink is never read', (t) => {
+  const secret = join(scratch(t, 'secret-'), 'id_key');
+  writeFileSync(secret, 'PRIVATE KEY');
+  const fx = fixtureManifest(t);
+  git(fx.outside.dir, 'rm', '-q', 'LICENSE');
+  symlinkSync(secret, join(fx.outside.dir, 'LICENSE'));
+  fx.data.skills[1].commit = fx.outside.commit({}, 'licence is a link');
+  fx.write();
+  assert.throws(() => fakeBundle(t, fx), /beta: an outside skill must carry its licence file/);
+  fx.data.skills[1].kind = 'generic';
+  fx.write();
+  const files = entriesOf(fakeBundle(t, fx).file);
+  assert.doesNotMatch(files['licences/beta.txt'].toString(), /PRIVATE KEY/);
 });
 
 test('a manifest name that differs from the skill\'s own stops it', (t) => {

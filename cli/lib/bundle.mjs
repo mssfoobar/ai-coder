@@ -1,7 +1,7 @@
 // `aic skills bundle`: fetch each manifest entry at its pin, hash it, scan it,
 // lay it out under skills/<kind>/<name>/ in a fresh git repository, tag it, and
 // write one bundle file.
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fetchAtPin } from './fetch.mjs';
@@ -19,10 +19,11 @@ export const bundleFileName = (version) => `skills-${version}.tar`;
 
 // The licence text that travels with a skill: a licence file in the skill folder,
 // else at the repository root. An outside skill without one is refused; for our
-// own skills the bundle records that there is none.
+// own skills the bundle records that there is none. A symlink is never read: it
+// could point at any file on the machine building the bundle.
 function licenceText(entry, skillDir, repoRoot) {
   for (const dir of [skillDir, repoRoot]) {
-    const found = readdirSync(dir).filter((f) => LICENCE_FILE.test(f) && statSync(join(dir, f)).isFile()).sort()[0];
+    const found = readdirSync(dir).filter((f) => LICENCE_FILE.test(f) && lstatSync(join(dir, f)).isFile()).sort()[0];
     if (found) return readFileSync(join(dir, found));
   }
   if (entry.kind === 'outside') throw new Error('an outside skill must carry its licence file');
