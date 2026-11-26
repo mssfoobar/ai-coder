@@ -1,0 +1,421 @@
+{
+  "entries": [
+    {
+      "version": "1.0",
+      "date": "2026-11-23",
+      "summary": "Table 1.0 of ai-coder-readiness: 43 criteria in eight categories, on one axis.\n\nIt starts from table 2.1 of the readiness assessment this skill was moved out of (86 criteria). The test for keeping a criterion was whether a team's AI agent is worse off without it: it cannot find the rules, build, test or check its change, or it can ship something unsafe unnoticed. Good hygiene alone was cut. Fourteen criteria are merges or reframings of earlier ones and have new identifiers; a criterion whose meaning did not change keeps its identifier and wording.\n\nCut: strict_typing, naming_consistency, dead_code_detection, duplicate_code_detection, dependency_direction, test_naming_conventions, readme, doc_reference_integrity, documentation_freshness, agent_entry_precedence, runbooks_referenced, dev_prod_separation, deployment_observability, vulnerability_response, untrusted_input_handling, guidance_change_controls, tech_debt_tracking. Left to the playbook and not assessed: release_cooldown. Left with the platform they describe: six criteria about one platform's versions and conventions.\n\nNew in this table: a title for each criterion, and `startHere`, the criteria a report lists first. Its order is marked `proposed` until it is confirmed.",
+      "criteria": [
+        {
+          "id": "lint_format",
+          "kind": "added",
+          "note": "From lint_config and formatter."
+        },
+        {
+          "id": "type_check",
+          "kind": "kept"
+        },
+        {
+          "id": "cyclomatic_complexity",
+          "kind": "kept"
+        },
+        {
+          "id": "public_contract_declared",
+          "kind": "kept"
+        },
+        {
+          "id": "schema_migrations",
+          "kind": "kept"
+        },
+        {
+          "id": "ci_checks_on_change",
+          "kind": "kept"
+        },
+        {
+          "id": "pre_commit_hooks",
+          "kind": "kept"
+        },
+        {
+          "id": "monorepo_workspace",
+          "kind": "added",
+          "note": "From monorepo_tooling and version_drift_detection."
+        },
+        {
+          "id": "large_file_detection",
+          "kind": "kept"
+        },
+        {
+          "id": "tests_runnable",
+          "kind": "added",
+          "note": "From unit_tests_exist and unit_tests_runnable."
+        },
+        {
+          "id": "integration_tests_exist",
+          "kind": "kept"
+        },
+        {
+          "id": "test_coverage_thresholds",
+          "kind": "kept"
+        },
+        {
+          "id": "test_isolation",
+          "kind": "kept"
+        },
+        {
+          "id": "test_performance_tracking",
+          "kind": "kept"
+        },
+        {
+          "id": "flaky_test_detection",
+          "kind": "kept"
+        },
+        {
+          "id": "agents_md",
+          "kind": "reworded",
+          "note": "AGENTS.md is recommended, not required: a root CLAUDE.md alone passes by a second way; the file must give a way to check work (commands, one verify command or a link)."
+        },
+        {
+          "id": "architecture_documented",
+          "kind": "kept"
+        },
+        {
+          "id": "glossary_or_adr",
+          "kind": "kept"
+        },
+        {
+          "id": "skills_discoverable",
+          "kind": "reworded",
+          "note": "Any skills directory a harness discovers, or one the root entry document names."
+        },
+        {
+          "id": "one_command_setup",
+          "kind": "added",
+          "note": "From single_command_setup, env_template and local_services_setup."
+        },
+        {
+          "id": "reproducible_install",
+          "kind": "added",
+          "note": "From lockfile_committed, deps_pinned and reproducible_toolchain."
+        },
+        {
+          "id": "production_signals",
+          "kind": "added",
+          "note": "From structured_logging, distributed_tracing, metrics_collection, error_tracking and log_scrubbing; a unit with no long-lived process is now skipped, so logging and scrubbing are no longer asked of a library or a CLI, and errors recorded by the logger count."
+        },
+        {
+          "id": "health_checks",
+          "kind": "kept"
+        },
+        {
+          "id": "production_issue_intake",
+          "kind": "added",
+          "note": "From alerting_configured, reframed: the problem must arrive as a work item; now asked once for the repository, not for each application."
+        },
+        {
+          "id": "secrets_kept_out",
+          "kind": "added",
+          "note": "From gitignore_comprehensive, secret_exclusion and secrets_management; ignoring dependency and build directories is no longer asked."
+        },
+        {
+          "id": "automated_security_review",
+          "kind": "kept"
+        },
+        {
+          "id": "authorization_tested",
+          "kind": "kept"
+        },
+        {
+          "id": "personal_data_handling",
+          "kind": "kept"
+        },
+        {
+          "id": "dast_scanning",
+          "kind": "kept"
+        },
+        {
+          "id": "merge_bar_documented",
+          "kind": "added",
+          "note": "From required_checks_declared and merge_policy_documented."
+        },
+        {
+          "id": "agent_sandboxing",
+          "kind": "added",
+          "note": "From branch_protection, reframed: the protection may be enforced in any way."
+        },
+        {
+          "id": "independent_review",
+          "kind": "added",
+          "note": "From review_independence and automated_pr_review; a review by an AI reviewer counts, and the reviewer workflow no longer needs `review` in its reference."
+        },
+        {
+          "id": "pr_templates",
+          "kind": "kept"
+        },
+        {
+          "id": "issue_templates",
+          "kind": "kept"
+        },
+        {
+          "id": "work_item_defined",
+          "kind": "added",
+          "note": "From work_item_accountability and work_item_acceptance; it reads the tracker only, and no longer asks that an agent-dispatched pull request links to its work item."
+        },
+        {
+          "id": "change_evidence",
+          "kind": "added",
+          "note": "From completion_evidence and merge_handoff; the record must be on the pull request, so an archived change record or a committed progress file alone no longer passes."
+        },
+        {
+          "id": "spec_traceability",
+          "kind": "reworded",
+          "note": "Any specification tool or plain documents; a general source."
+        },
+        {
+          "id": "risk_scaled_approval",
+          "kind": "reworded",
+          "note": "Wording unchanged; a general source."
+        },
+        {
+          "id": "ownership_documented",
+          "kind": "kept"
+        },
+        {
+          "id": "dependency_upkeep",
+          "kind": "added",
+          "note": "From dependency_update_automation and dependency_ownership; unused_dependencies_detection is named in the reason and is not a condition, and a security-exception route is no longer asked."
+        },
+        {
+          "id": "release_automation",
+          "kind": "kept"
+        },
+        {
+          "id": "release_notes_automation",
+          "kind": "kept"
+        },
+        {
+          "id": "automated_rollback",
+          "kind": "kept"
+        }
+      ],
+      "observations": [
+        {
+          "id": "boundary_test_cases",
+          "kind": "kept"
+        },
+        {
+          "id": "failure_diagnostics",
+          "kind": "kept"
+        },
+        {
+          "id": "agentic_adoption",
+          "kind": "kept"
+        }
+      ],
+      "reordered": true
+    },
+    {
+      "version": "1.1",
+      "date": "2026-11-25",
+      "summary": "Table 1.1 of agent-readiness (renamed from ai-coder-readiness, D397).\n\nA criterion merged from several practices now passes when at least one of its parts holds (D398). The criterion lists its parts in `parts`; a PASS names the parts that are missing in `missing`, and the to-do list keeps such a pass open as \"Done, parts missing\", naming each missing part. It still scores as a pass. A part whose condition does not hold (a \"where\" that does not hold, or no manifest or no secret to pin or keep out) does not apply: it neither holds nor is missing, so a part that does not apply cannot make a criterion pass. Seven criteria have parts.\n\nThe start-here order is confirmed (D394). The six criteria reworded during the trials keep that wording (D401).",
+      "criteria": [
+        {
+          "id": "lint_format",
+          "kind": "reworded",
+          "note": "D398: passes when at least one part holds (it needed every part); its parts are listed in `parts`, and a PASS names the missing ones."
+        },
+        {
+          "id": "type_check",
+          "kind": "kept"
+        },
+        {
+          "id": "cyclomatic_complexity",
+          "kind": "kept"
+        },
+        {
+          "id": "public_contract_declared",
+          "kind": "kept"
+        },
+        {
+          "id": "schema_migrations",
+          "kind": "kept"
+        },
+        {
+          "id": "ci_checks_on_change",
+          "kind": "kept"
+        },
+        {
+          "id": "pre_commit_hooks",
+          "kind": "kept"
+        },
+        {
+          "id": "monorepo_workspace",
+          "kind": "reworded",
+          "note": "D398: passes when at least one part holds (it needed every part); its parts are listed in `parts`, and a PASS names the missing ones."
+        },
+        {
+          "id": "large_file_detection",
+          "kind": "kept"
+        },
+        {
+          "id": "tests_runnable",
+          "kind": "kept",
+          "note": "Not given parts: a test command and a test file it finds are one condition, not practices merged together."
+        },
+        {
+          "id": "integration_tests_exist",
+          "kind": "kept"
+        },
+        {
+          "id": "test_coverage_thresholds",
+          "kind": "kept"
+        },
+        {
+          "id": "test_isolation",
+          "kind": "kept"
+        },
+        {
+          "id": "test_performance_tracking",
+          "kind": "kept"
+        },
+        {
+          "id": "flaky_test_detection",
+          "kind": "kept"
+        },
+        {
+          "id": "agents_md",
+          "kind": "kept",
+          "note": "D401: the wording reworded during the trials is accepted as it stands."
+        },
+        {
+          "id": "architecture_documented",
+          "kind": "kept"
+        },
+        {
+          "id": "glossary_or_adr",
+          "kind": "kept"
+        },
+        {
+          "id": "skills_discoverable",
+          "kind": "kept"
+        },
+        {
+          "id": "one_command_setup",
+          "kind": "reworded",
+          "note": "D398: passes when at least one part holds (it needed every part); its parts are listed in `parts`, and a PASS names the missing ones. D401: its wording from the trials is otherwise kept."
+        },
+        {
+          "id": "reproducible_install",
+          "kind": "reworded",
+          "note": "D398: passes when at least one part holds (it needed every part); its parts are listed in `parts`, and a PASS names the missing ones. D401: its wording from the trials is otherwise kept."
+        },
+        {
+          "id": "production_signals",
+          "kind": "reworded",
+          "note": "D398: passes when at least one part holds (it needed every part); its parts are listed in `parts`, and a PASS names the missing ones. Part 1 says \"the unit\" for \"it\"."
+        },
+        {
+          "id": "health_checks",
+          "kind": "kept"
+        },
+        {
+          "id": "production_issue_intake",
+          "kind": "kept"
+        },
+        {
+          "id": "secrets_kept_out",
+          "kind": "reworded",
+          "note": "D398: passes when at least one part holds (it needed every part); its parts are listed in `parts`, and a PASS names the missing ones. The forge way now counts the forge's secret scanning for part 2. D401: its wording from the trials is otherwise kept."
+        },
+        {
+          "id": "automated_security_review",
+          "kind": "kept"
+        },
+        {
+          "id": "authorization_tested",
+          "kind": "kept"
+        },
+        {
+          "id": "personal_data_handling",
+          "kind": "kept"
+        },
+        {
+          "id": "dast_scanning",
+          "kind": "kept"
+        },
+        {
+          "id": "merge_bar_documented",
+          "kind": "reworded",
+          "note": "D398: passes when at least one part holds (it needed every part); its parts are listed in `parts`, and a PASS names the missing ones. The second way says which part each place counts for: part 1 in branch-protection-as-code or a merge-gate job, part 2 in any tracked document, as before."
+        },
+        {
+          "id": "agent_sandboxing",
+          "kind": "kept",
+          "note": "D401: the wording reworded during the trials is accepted as it stands."
+        },
+        {
+          "id": "independent_review",
+          "kind": "kept",
+          "note": "D401: the wording reworded during the trials is accepted as it stands."
+        },
+        {
+          "id": "pr_templates",
+          "kind": "kept"
+        },
+        {
+          "id": "issue_templates",
+          "kind": "kept"
+        },
+        {
+          "id": "work_item_defined",
+          "kind": "kept"
+        },
+        {
+          "id": "change_evidence",
+          "kind": "kept"
+        },
+        {
+          "id": "spec_traceability",
+          "kind": "kept"
+        },
+        {
+          "id": "risk_scaled_approval",
+          "kind": "kept"
+        },
+        {
+          "id": "ownership_documented",
+          "kind": "kept"
+        },
+        {
+          "id": "dependency_upkeep",
+          "kind": "kept"
+        },
+        {
+          "id": "release_automation",
+          "kind": "kept"
+        },
+        {
+          "id": "release_notes_automation",
+          "kind": "kept"
+        },
+        {
+          "id": "automated_rollback",
+          "kind": "kept"
+        }
+      ],
+      "observations": [
+        {
+          "id": "boundary_test_cases",
+          "kind": "kept"
+        },
+        {
+          "id": "failure_diagnostics",
+          "kind": "kept"
+        },
+        {
+          "id": "agentic_adoption",
+          "kind": "kept"
+        }
+      ],
+      "reordered": false
+    }
+  ]
+}

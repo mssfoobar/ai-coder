@@ -1,0 +1,22 @@
+#!/usr/bin/env node
+// A stub extension, for tests only. Like any extension it learns the host's
+// variable prefix from its own file name (`<host>-hello`). It prints its
+// arguments, the host's version and the result of one shared helper, which it
+// gets by running the host's `hash` subcommand, echoes standard input when
+// asked, and exits with HELLO_EXIT.
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { basename } from 'node:path';
+
+const host = basename(process.argv[1]).replace(/-hello$/, '');
+const prefix = `${host.toUpperCase()}_`;
+const helper = (...args) => JSON.parse(execFileSync(process.env[`${prefix}BIN`], args, { encoding: 'utf8' }));
+const out = {
+  args: process.argv.slice(2),
+  version: process.env[`${prefix}VERSION`],
+  hash: process.env.HELLO_HASH_DIR ? helper('hash', process.env.HELLO_HASH_DIR).hash : null,
+  stdin: process.env.HELLO_STDIN ? readFileSync(0, 'utf8') : null,
+};
+console.log(JSON.stringify(out));
+if (process.env.HELLO_STDERR) console.error(process.env.HELLO_STDERR);
+process.exit(Number(process.env.HELLO_EXIT ?? 0));

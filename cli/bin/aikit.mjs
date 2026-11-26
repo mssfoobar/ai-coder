@@ -1,0 +1,148 @@
+#!/usr/bin/env node
+// The entry point: built-in commands first, then the plug.
+import { parseArgs } from 'node:util';
+import { realpathSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { buildBundle } from '../lib/bundle.mjs';
+import { hashFiles, skillFiles } from '../lib/hash.mjs';
+import { importBundle } from '../lib/import.mjs';
+import { NAME, VERSION, envName, EXTENSION_PREFIX } from '../lib/name.mjs';
+import { COMMAND_NAME, findExtension, listExtensions, runExtension } from '../lib/plug.mjs';
+import { importTool, packTool } from '../lib/tool.mjs';
+
+// A shared helper for extensions: it prints one JSON object on standard output.
+// That output is the contract with extensions: removing or renaming a field
+// breaks them.
+const hash = {
+  usage: 'hash <skill folder>',
+  options: {},
+  required: [],
+  positionals: 1,
+  run: (o, [dir]) => {
+    const full = resolve(dir);
+    let isDir = false;
+    try {
+      isDir = statSync(full).isDirectory();
+    } catch {
+      // reported below
+    }
+    if (!isDir) throw new Error(`${dir} is not a folder`);
+    const files = skillFiles(full);
+    console.log(JSON.stringify({ dir: full, hash: hashFiles(files), files: files.length }));
+  },
+};
+
+const BUILT_INS = {
+  skills: {
+    bundle: {
+      usage: 'skills bundle --manifest <file> --version <vX.Y.Z> --out <dir> [--skill <name>]... [--write-hashes]',
+      options: { manifest: { type: 'string' }, version: { type: 'string' }, out: { type: 'string' }, skill: { type: 'string', multiple: true }, 'write-hashes': { type: 'boolean' } },
+      required: ['manifest', 'version', 'out'],
+      run: (o) => {
+        const r = buildBundle({
+          manifestFile: resolve(o.manifest), version: o.version, outDir: resolve(o.out), skills: o.skill ?? [], writeHashes: o['write-hashes'] === true,
+          scanner: process.env[envName('SCANNER')] || undefined, log: (line) => console.log(line),
+        });
+        console.log(`wrote ${r.file} (${r.size} bytes)`);
+        for (const e of r.entries) console.log(`  ${e.name}  ${e.size}`);
+      },
+    },
+  },
+  mirror: {
+    import: {
+      usage: 'mirror import <bundle file> --to <git address of the site\'s repository>',
+      options: { to: { type: 'string' } },
+      required: ['to'],
+      positionals: 1,
+      run: (o, [file]) => {
+        const r = importBundle({ file: resolve(file), to: o.to });
+        for (const line of r.lines) console.log(line);
+      },
+    },
+  },
+  tool: {
+    pack: {
+      usage: 'tool pack --out <dir>',
+      options: { out: { type: 'string' } },
+      required: ['out'],
+      run: (o) => {
+        const r = packTool({ outDir: resolve(o.out), log: (line) => console.log(line) });
+        console.log(`wrote ${r.file} (${r.size} bytes, ${r.files} cache files; skills --version: ${r.reported})`);
+      },
+    },
+    import: {
+      usage: 'tool import <tool file> --to <folder for the npm cache>',
+      options: { to: { type: 'string' } },
+      required: ['to'],
+      positionals: 1,
+      run: (o, [file]) => {
+        for (const line of importTool({ file: resolve(file), to: o.to }).lines) console.log(line);
+      },
+    },
+  },
+  hash,
+};
+
+// A built-in is either one command (`hash`) or a group of subcommands.
+const isCommand = (entry) => typeof entry.run === 'function';
+const usages = (group) => (isCommand(BUILT_INS[group]) ? [BUILT_INS[group]] : Object.values(BUILT_INS[group])).map((s) => `${NAME} ${s.usage}`);
+
+function help() {
+  const lines = [`Usage: ${NAME} <command> [options]`, '', 'Built-in commands:'];
+  for (const group of Object.keys(BUILT_INS)) lines.push(...usages(group).map((u) => `  ${u}`));
+  lines.push('', `Any other command runs ${EXTENSION_PREFIX}<command> from PATH. Extensions found on PATH:`);
+  const found = listExtensions();
+  lines.push(...(found.length ? found.map((e) => `  ${e}`) : ['  (none)']), '');
+  return lines.join('\n');
+}
+
+function fail(message, code = 1) {
+  process.stderr.write(`${NAME}: ${message}\n`);
+  process.exit(code);
+}
+
+function runCommand(sub, rest) {
+  let parsed;
+  try {
+    parsed = parseArgs({ args: rest, options: sub.options, allowPositionals: true, strict: true });
+  } catch (error) {
+    fail(`${error.message}\nUsage: ${NAME} ${sub.usage}`, 2);
+  }
+  const missing = sub.required.filter((k) => parsed.values[k] === undefined);
+  if (missing.length || parsed.positionals.length !== (sub.positionals ?? 0)) fail(`Usage: ${NAME} ${sub.usage}`, 2);
+  try {
+    sub.run(parsed.values, parsed.positionals);
+  } catch (error) {
+    fail(error.message);
+  }
+}
+
+function runBuiltIn(group, args) {
+  const entry = BUILT_INS[group];
+  const [subName, ...rest] = isCommand(entry) ? [null, ...args] : args;
+  const sub = isCommand(entry) ? entry : Object.hasOwn(entry, subName ?? '') ? entry[subName] : null;
+  if (!sub || rest.includes('--help')) {
+    process.stdout.write(`${usages(group).map((u) => `Usage: ${u}`).join('\n')}\n`);
+    process.exit(sub || subName === '--help' || subName === undefined ? 0 : 2);
+  }
+  runCommand(sub, rest);
+}
+
+const [command, ...args] = process.argv.slice(2);
+if (command === undefined || command === '--help' || command === '-h' || command === 'help') {
+  process.stdout.write(help());
+} else if (command === '--version') {
+  console.log(`${NAME} ${VERSION}`);
+} else if (Object.hasOwn(BUILT_INS, command)) {
+  runBuiltIn(command, args);
+} else if (!COMMAND_NAME.test(command)) {
+  fail(`${JSON.stringify(command)} is not a valid command name (lowercase letters, digits and "-" only)`, 2);
+} else {
+  const file = findExtension(command);
+  if (!file) fail(`${EXTENSION_PREFIX}${command} is not installed (no executable of that name on PATH)`);
+  try {
+    process.exitCode = runExtension(file, args, realpathSync(process.argv[1]));
+  } catch (error) {
+    fail(error.message);
+  }
+}

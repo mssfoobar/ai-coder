@@ -53,7 +53,7 @@ jobs:
           "$RUNNER_TEMP/skillspector/bin/skillspector" --version
       - name: Build the bundle and fill the npm cache
         env:
-          AIC_SCANNER: ${{ runner.temp }}/skillspector/bin/skillspector
+          AIKIT_SCANNER: ${{ runner.temp }}/skillspector/bin/skillspector
           # No token reaches this step, which runs third-party scanner code: the
           # private address maps to this checkout. The recorded run on the pull
           # request shows the fetch from GitHub with a staff sign-in.
@@ -92,7 +92,7 @@ jobs:
           fi
       - name: Install from the bundle inside the namespace
         run: |
-          sudo unshare --net -- sudo -u "$(id -un)" env "PATH=$PATH" AIC_E2E_REQUIRE_ISOLATION=1 \
+          sudo unshare --net -- sudo -u "$(id -un)" env "PATH=$PATH" AIKIT_E2E_REQUIRE_ISOLATION=1 \
             node cli/tests/e2e/site.mjs "$RUNNER_TEMP/e2e"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

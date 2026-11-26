@@ -1,0 +1,21 @@
+Proprietary licence: internal use only
+
+Copyright (c) 2026 ST Engineering. All rights reserved.
+
+This repository and everything in it, including the skills under
+agents/skills/ and the aikit command-line tool under cli/, are proprietary.
+
+Permission is given only to employees of ST Engineering and its subsidiaries,
+while they are employed, to use, copy and change this software for ST
+Engineering's internal work. No other right is given. In particular, you may
+not publish, sell, sublicense or give this software, or any part or changed
+copy of it, to anyone outside ST Engineering.
+
+Skills from other sources that a bundle carries keep their own licences, which
+travel with them.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.

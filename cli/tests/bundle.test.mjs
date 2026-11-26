@@ -1,4 +1,4 @@
-// `aic skills bundle`: two fixture skills in, one file out.
+// `aikit skills bundle`: two fixture skills in, one file out.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';

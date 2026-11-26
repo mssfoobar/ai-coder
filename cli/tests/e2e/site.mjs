@@ -1,22 +1,21 @@
 #!/usr/bin/env node
 // The site phase of the air-gap test: no network. A scratch home and git config,
 // a bare repository on disk as the site's git server, and a scratch project.
-// It imports the bundle, applies the printed git setting, runs the printed
-// `npx skills add` lines, compares the lock with the manifest, then restores
+// It imports the tool file and the bundle, applies the printed npm and git
+// settings, runs the printed `npx skills add` lines, compares the lock with the manifest, then restores
 // from the lock in a clean copy of the project. Writes <dir>/site.json and exits
 // non-zero on any failure.
 //
 //   node cli/tests/e2e/site.mjs <dir>
-// With AIC_E2E_REQUIRE_ISOLATION=1 it also fails unless a public fetch fails.
+// With AIKIT_E2E_REQUIRE_ISOLATION=1 it also fails unless a public fetch fails.
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { skillHash } from '../../lib/hash.mjs';
-import { OPEN_CLI } from '../../lib/import.mjs';
-import { offlineCacheDir } from './common.mjs';
+import { OPEN_CLI } from '../../lib/tool.mjs';
 
-const BIN = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'bin', 'aic.mjs');
+const BIN = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'bin', 'aikit.mjs');
 const dir = resolve(process.argv[2] ?? '');
 const connected = JSON.parse(readFileSync(join(dir, 'connected.json'), 'utf8'));
 const site = join(dir, 'site');
@@ -41,8 +40,6 @@ const env = {
   GIT_CONFIG_NOSYSTEM: '1',
   GIT_ALLOW_PROTOCOL: 'file',
   GIT_TERMINAL_PROMPT: '0',
-  npm_config_cache: offlineCacheDir(dir),
-  npm_config_offline: 'true',
   npm_config_update_notifier: 'false',
   DISABLE_TELEMETRY: '1',
 };
@@ -83,11 +80,26 @@ let failure = null;
 try {
   const reach = await probe();
   step('isolation probe', { github: reach });
-  if (process.env.AIC_E2E_REQUIRE_ISOLATION === '1' && !reach.startsWith('failed')) throw new Error('isolation required, but github.com was reached');
+  if (process.env.AIKIT_E2E_REQUIRE_ISOLATION === '1' && !reach.startsWith('failed')) throw new Error('isolation required, but github.com was reached');
+
+  // The tool file first: it fills the npm cache that the install lines read.
+  const toolImport = spawnSync(process.execPath, [BIN, 'tool', 'import', join(dir, connected.toolFile), '--to', join(site, 'npm-cache')], { env, encoding: 'utf8' });
+  step('aikit tool import', { status: toolImport.status, stdout: toolImport.stdout, stderr: toolImport.stderr });
+  if (toolImport.status !== 0) throw new Error('tool import failed');
+  // The printed settings, read the way a shell reads them.
+  const exports = toolImport.stdout.split('\n').filter((l) => l.startsWith('export npm_config_'));
+  if (exports.length !== 3) throw new Error('tool import did not print the npm settings');
+  const read = spawnSync('/bin/sh', ['-c', `${exports.join('\n')}\nprintf '%s\\0%s\\0%s' "$npm_config_cache" "$npm_config_offline" "$npm_config_registry"`], { env, encoding: 'utf8' });
+  [env.npm_config_cache, env.npm_config_offline, env.npm_config_registry] = read.stdout.split('\0');
+  step('npm settings', { npm_config_cache: env.npm_config_cache, npm_config_offline: env.npm_config_offline, npm_config_registry: env.npm_config_registry });
+  if (env.npm_config_cache !== join(site, 'npm-cache') || env.npm_config_offline !== 'true' || !env.npm_config_registry) throw new Error('the printed npm settings do not name the cache and its registry');
+  const again = spawnSync(process.execPath, [BIN, 'tool', 'import', join(dir, connected.toolFile), '--to', join(site, 'npm-cache')], { env, encoding: 'utf8' });
+  step('aikit tool import, again', { status: again.status, stdout: again.stdout });
+  if (again.status !== 0 || !again.stdout.includes('nothing to do')) throw new Error('a second tool import was not a no-op');
 
   spawnSync('git', ['init', '-q', '--bare', server], { env });
   const imported = spawnSync(process.execPath, [BIN, 'mirror', 'import', join(dir, connected.bundleFile), '--to', `file://${server}`], { env, encoding: 'utf8' });
-  step('aic mirror import', { status: imported.status, stdout: imported.stdout, stderr: imported.stderr });
+  step('aikit mirror import', { status: imported.status, stdout: imported.stdout, stderr: imported.stderr });
   if (imported.status !== 0) throw new Error('import failed');
   const lines = imported.stdout.split('\n');
   const setting = lines.find((l) => l.startsWith('git config --global '));

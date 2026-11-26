@@ -1,15 +1,15 @@
 // The plug: a command that is not built in runs `<name>-<command>` from PATH,
-// the way git runs `git-<command>`. There is no plugin framework.
+// the way git runs `git-<command>`. There is no plugin framework. An extension,
+// in any language, reaches the shared helpers by running the host's own
+// subcommands, which print JSON (`aikit hash <dir>`): the host tells it where
+// it is in the BIN variable.
 import { spawnSync } from 'node:child_process';
 import { accessSync, constants, readdirSync, statSync } from 'node:fs';
 import { constants as os } from 'node:os';
-import { delimiter, dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { delimiter, join } from 'node:path';
 import { EXTENSION_PREFIX, envName, VERSION } from './name.mjs';
 
 export const COMMAND_NAME = /^[a-z0-9-]+$/;
-// The shared helpers' entry file, which the host hands to an extension.
-export const LIB_ENTRY = join(dirname(fileURLToPath(import.meta.url)), 'index.mjs');
 
 function isExecutableFile(path) {
   try {
@@ -50,10 +50,11 @@ export function listExtensions(env = process.env) {
 
 // Runs the extension with the same standard streams and returns the exit code
 // to leave with. A signal becomes 128 + its number, as a shell reports it.
-export function runExtension(file, args, env = process.env) {
+// `hostBin` is the host's own executable, which the extension runs for a helper.
+export function runExtension(file, args, hostBin, env = process.env) {
   const r = spawnSync(file, args, {
     stdio: 'inherit',
-    env: { ...env, [envName('VERSION')]: VERSION, [envName('LIB')]: LIB_ENTRY },
+    env: { ...env, [envName('VERSION')]: VERSION, [envName('BIN')]: hostBin },
   });
   if (r.error) throw new Error(`${file} could not run: ${r.error.message}`);
   if (r.signal) return 128 + (os.signals[r.signal] ?? 0);
