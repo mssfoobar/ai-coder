@@ -28,10 +28,16 @@ const scanArgs = (dir, report, partial) => ['scan', dir, '--no-llm', '--format',
 // affected: a limitation no file explains is not a partly read file.
 const CAVEAT = 'reference_missing';
 const DEGRADED = /^Analyzer (\S+) status: degraded\.$/;
+const KNOWN_STATUS = ['partial', 'complete', 'complete_with_caveats'];
 function checkPartial(partial, report) {
+  // Fail closed: only the statuses and exception shapes the scanner documents.
   const c = report.analysis_completeness;
-  if (!c || c.execution_successful === false || c.status === 'failed') throw new Error(`the scanner could not finish its analysis (status ${c?.status ?? 'missing'}); a partial-file entry cannot cover that`);
-  const exceptions = (c.ledger_exceptions ?? []).filter((e) => e.reason_code !== CAVEAT);
+  if (!c || c.execution_successful !== true || !KNOWN_STATUS.includes(c.status) || !Array.isArray(c.ledger_exceptions)) {
+    throw new Error(`the scanner could not finish its analysis (status ${c?.status ?? 'missing'}); a partial-file entry cannot cover that`);
+  }
+  const severe = c.ledger_exceptions.filter((e) => e?.fatal !== false || e?.outcome !== 'partial');
+  if (severe.length) throw new Error(`the scanner reports exceptions a partial-file entry cannot cover: ${severe.map((e) => `${e?.reason_code} in ${e?.path ?? '(no file)'} (${e?.fatal ? 'fatal' : e?.outcome})`).join('; ')}`);
+  const exceptions = c.ledger_exceptions.filter((e) => e.reason_code !== CAVEAT);
   const names = (e) => partial.some((p) => p.file === e.path && p.code === e.reason_code);
   const uncovered = exceptions.filter((e) => !names(e));
   if (uncovered.length) throw new Error(`the scanner read these files only in part, and no reviewed partial entry names them: ${uncovered.map((e) => `${e.reason_code} in ${e.path ?? '(no file)'}`).join('; ')}`);

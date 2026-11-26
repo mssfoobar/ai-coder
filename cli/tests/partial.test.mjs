@@ -70,6 +70,16 @@ test('refused: an analysis the scanner could not finish', LIMIT, (t) => {
   assert.throws(() => fakePackBundle(fx.appFile, fx.out), /the scanner could not finish its analysis \(status failed\)/);
 });
 
+test('refused: a fatal exception, even when an entry names its file', LIMIT, (t) => {
+  const fx = partialApp(t, [PARSE.file, 'SEVERE'], [PARSE, { ...PARSE, file: 'SEVERE' }]);
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /exceptions a partial-file entry cannot cover: static_parse_limit in SEVERE \(fatal\)/);
+});
+
+test('refused: an analysis status the scanner does not document', LIMIT, (t) => {
+  const fx = partialApp(t, [PARSE.file, 'ODD-STATUS'], [PARSE]);
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /could not finish its analysis \(status mystery\)/);
+});
+
 test('a named partial file does not lower the score: a skill over the line still fails', LIMIT, (t) => {
   const fx = partialApp(t, [PARSE.file, 'FLAG-ME'], [PARSE]);
   assert.throws(() => fakePackBundle(fx.appFile, fx.out), /app-skill: failed the scan: score 75/);

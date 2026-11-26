@@ -31,16 +31,20 @@ const partialFiles = existsSync(dir ?? '') ? readdirSync(dir).filter((f) => f.st
 const has = (name) => existsSync(join(dir ?? '', name));
 const limited = mode === 'limitation' || has('LIMITATION');
 const failed = mode === 'fatal' || has('FATAL');
+// SEVERE: a partly read file whose exception is fatal; ODD-STATUS: a status the
+// scanner does not document.
+const severe = has('SEVERE');
 const exceptions = [
   { outcome: 'partial', reason_code: 'reference_missing', path: 'SKILL.md', fatal: false },
   ...partialFiles.map((f) => ({ outcome: 'partial', reason_code: f.slice('PARTIAL-'.length), path: f, fatal: false, analyzers: ['static_patterns_tool_misuse'] })),
+  ...(severe ? [{ outcome: 'failed', reason_code: 'static_parse_limit', path: 'SEVERE', fatal: true, analyzers: ['static_patterns_tool_misuse'] }] : []),
   ...(mode === 'incomplete' ? [{ outcome: 'partial', reason_code: 'static_parse_limit', path: 'SKILL.md', fatal: false, analyzers: ['static_patterns_tool_misuse'] }] : []),
 ];
 const limitations = [
   ...(exceptions.length > 1 ? ['Analyzer static_patterns_tool_misuse status: degraded.'] : []),
   ...(limited ? ['Analyzer static_patterns_prompt_injection status: degraded.'] : []),
 ];
-const status = failed ? 'failed' : exceptions.length > 1 || limitations.length ? 'partial' : 'complete_with_caveats';
+const status = has('ODD-STATUS') ? 'mystery' : failed ? 'failed' : exceptions.length > 1 || limitations.length ? 'partial' : 'complete_with_caveats';
 const incomplete = status !== 'complete_with_caveats';
 const report = (score, all) => writeFileSync(out, JSON.stringify({
   skill: { path: dir },
