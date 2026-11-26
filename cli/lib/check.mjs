@@ -11,6 +11,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { COMMAND, loadManifest } from './manifest.mjs';
+import { NAME } from './name.mjs';
 
 export const TIMEOUT_MS = 5000;
 const VERSION = /(\d+)\.(\d+)(?:\.(\d+))?/;
@@ -53,7 +54,7 @@ export function probeTool(tool, { env = process.env, timeoutMs = TIMEOUT_MS, cwd
 // Every prerequisite: a tool row, or an anyOf row that is ok when one member is.
 // The tools run from an empty scratch folder, so none acts on the project.
 export function checkPrerequisites(prerequisites, options = {}) {
-  const cwd = mkdtempSync(join(tmpdir(), 'aikit-check-'));
+  const cwd = mkdtempSync(join(tmpdir(), `${NAME}-check-`));
   try {
     return prerequisites.map((p) => {
       if (!p.anyOf) return probeTool(p, { ...options, cwd });
