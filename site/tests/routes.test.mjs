@@ -1,0 +1,34 @@
+// The three pages exist at their routes, each with one h1 and its own title.
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { before, test } from 'node:test';
+import { build, read, requireBuild } from './build.mjs';
+
+const pages = [
+  { file: 'index.html', heading: 'Start here' },
+  { file: 'assess.html', heading: 'Assess your repository' },
+  { file: 'set-up.html', heading: 'Set your repository up' },
+];
+
+before(requireBuild);
+
+const text = (html) => html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+
+for (const page of pages) {
+  test(`${page.file} has one h1, "${page.heading}", and its own title`, () => {
+    const path = join(build, page.file);
+    assert.ok(existsSync(path), `${page.file} is missing from the build`);
+    const html = read(path);
+    const headings = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => text(m[1]));
+    assert.deepEqual(headings, [page.heading]);
+    const titles = [...html.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/g)].map((m) => text(m[1]));
+    assert.equal(titles.length, 1, `${page.file} has ${titles.length} <title> elements`);
+    assert.ok(titles[0].startsWith(page.heading), `${page.file}'s title "${titles[0]}" does not name the page`);
+  });
+}
+
+test('each page has a different title', () => {
+  const titles = pages.map((p) => /<title\b[^>]*>([\s\S]*?)<\/title>/.exec(read(join(build, p.file)))?.[1]);
+  assert.equal(new Set(titles).size, pages.length, `titles repeat: ${titles.join(' / ')}`);
+});
