@@ -4,7 +4,7 @@
   "skills": [
     {
       "name": "agent-context",
-      "kind": "generic",
+      "kind": "own",
       "source": "https://github.com/mssfoobar/ai-coder.git",
       "commit": "795d921cb25c6e05b8d6cd578a28e1e495b98016",
       "path": "agents/skills/agent-context",

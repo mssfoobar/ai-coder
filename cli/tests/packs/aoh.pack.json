@@ -1,0 +1,242 @@
+{
+  "version": 1,
+  "name": "aoh",
+  "registry": "https://github.com/mssfoobar/ops-hub.git",
+  "skills": [
+    {
+      "name": "aoh-compose",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
+      "path": "agents/skills/aoh-compose",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-conventions",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
+      "path": "agents/skills/aoh-conventions",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-dashboard",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
+      "path": "agents/skills/aoh-dashboard",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-design",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
+      "path": "agents/skills/aoh-design",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-error-handling",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
+      "path": "agents/skills/aoh-error-handling",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-form-integration",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
+      "path": "agents/skills/aoh-form-integration",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-geocoding-data",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
+      "path": "agents/skills/aoh-geocoding-data",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-geocoding-integration",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
+      "path": "agents/skills/aoh-geocoding-integration",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-gis-integration",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
+      "path": "agents/skills/aoh-gis-integration",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-go-init",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
+      "path": "agents/skills/aoh-go-init",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-knowledge",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
+      "path": "agents/skills/aoh-knowledge",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-msr-integration",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
+      "path": "agents/skills/aoh-msr-integration",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-routing-datasets",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
+      "path": "agents/skills/aoh-routing-datasets",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-routing-integration",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
+      "path": "agents/skills/aoh-routing-integration",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-unh-integration",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
+      "path": "agents/skills/aoh-unh-integration",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-web-init",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
+      "path": "agents/skills/aoh-web-init",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-wfe-designer",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
+      "path": "agents/skills/aoh-wfe-designer",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-wfe-worker",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
+      "path": "agents/skills/aoh-wfe-worker",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    }
+  ],
+  "prerequisites": [
+    {
+      "name": "Node.js",
+      "command": "node",
+      "args": [
+        "--version"
+      ],
+      "minVersion": "22.17.0"
+    },
+    {
+      "name": "pnpm",
+      "command": "pnpm",
+      "args": [
+        "--version"
+      ],
+      "minVersion": "9.0.0",
+      "install": "npm install -g pnpm@latest"
+    },
+    {
+      "name": "Podman",
+      "command": "podman",
+      "args": [
+        "--version"
+      ],
+      "minVersion": "4.0.0"
+    },
+    {
+      "name": "OpenSpec",
+      "command": "openspec",
+      "args": [
+        "--version"
+      ],
+      "minVersion": "1.0.0",
+      "install": "npm install -g @fission-ai/openspec@latest"
+    },
+    {
+      "name": "Git",
+      "command": "git",
+      "args": [
+        "--version"
+      ],
+      "minVersion": "2.30.0"
+    },
+    {
+      "name": "make",
+      "command": "make",
+      "args": [
+        "--version"
+      ],
+      "minVersion": "3.81.0"
+    },
+    {
+      "name": "Python",
+      "anyOf": [
+        {
+          "name": "Python 3",
+          "command": "python3",
+          "args": [
+            "--version"
+          ],
+          "minVersion": "3.10.0"
+        },
+        {
+          "name": "Python",
+          "command": "python",
+          "args": [
+            "--version"
+          ],
+          "minVersion": "3.10.0"
+        }
+      ]
+    }
+  ]
+}
