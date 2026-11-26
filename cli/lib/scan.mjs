@@ -2,7 +2,7 @@
 // The one scanner is NVIDIA SkillSpector, static analysis only. Any outcome but a
 // clean pass throws, so a bundle cannot be built past it.
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const SCANNER = {
@@ -16,6 +16,35 @@ export const SCANNER = {
 // SkillSpector's own policy decides the failing level: exit 1 when the risk score
 // is above 50 or the analysis is incomplete, exit 2 when it cannot finish.
 const scanArgs = (dir, report) => ['scan', dir, '--no-llm', '--format', 'json', '--output', report, '--fail-on-incomplete'];
+
+// A skill's accepted hits, as the scanner's own baseline (format 2): each entry
+// becomes one rule on its rule id, its exact file and, when given, text the hit
+// must contain. Matching hits are dropped before scoring. The file is written in
+// the bundler's work folder, never in the skill, and each reason starts with the
+// entry's index, so the report says which entry matched which hit.
+const TAG = 'aikit-accepted-';
+const globText = (text) => text.replace(/[*?[]/g, (c) => `[${c}]`);
+export function baselineFor(accepted) {
+  return {
+    version: 2,
+    rules: accepted.map((a, i) => ({ id: a.rule, path: globText(a.file), ...(a.message ? { message: `*${globText(a.message)}*` } : {}), reason: `${TAG}${i}: ${a.reason}` })),
+  };
+}
+
+// Each accepted entry must have matched at least one hit: an entry that matches
+// nothing is stale or wrong, and would hide a later hit nobody reviewed.
+function checkAcceptedMatched(accepted, report) {
+  const matched = new Set();
+  for (const f of report.suppressed ?? []) {
+    const m = new RegExp(`^${TAG}(\\d+):`).exec(f.suppression_reason ?? '');
+    if (m) matched.add(Number(m[1]));
+  }
+  const stale = accepted.filter((_, i) => !matched.has(i));
+  if (stale.length) {
+    throw new Error(`accepted hits that match no hit the scanner found, remove or correct them: ${stale.map((a) => `${a.rule} in ${a.file}${a.message ? ` ("${a.message}")` : ''}`).join('; ')}`);
+  }
+  return matched.size;
+}
 
 // Variables that could let the scanner reach a model provider or another service,
 // or that carry a credential the bundler holds (such as git's auth header).
@@ -45,12 +74,20 @@ function checkVersion(command, env) {
 }
 
 // `command` defaults to `skillspector` on PATH. `workDir` holds the report.
-export function scanSkill(dir, { command = SCANNER.tool, env = process.env, workDir }) {
+// `accepted` is the skill's reviewed accepted hits, from its home pack.
+export function scanSkill(dir, { command = SCANNER.tool, env = process.env, workDir, accepted = [] }) {
   const clean = scannerEnv(env);
   checkVersion(command, clean);
-  const reportFile = join(mkdtempSync(join(workDir, 'scan-')), 'report.json');
+  const scratch = mkdtempSync(join(workDir, 'scan-'));
+  const reportFile = join(scratch, 'report.json');
+  const args = scanArgs(dir, reportFile);
+  if (accepted.length) {
+    const baseline = join(scratch, 'accepted.json');
+    writeFileSync(baseline, JSON.stringify(baselineFor(accepted)));
+    args.push('--baseline', baseline, '--show-suppressed');
+  }
   const started = Date.now();
-  const r = run(command, scanArgs(dir, reportFile), clean);
+  const r = run(command, args, clean);
   const seconds = Math.round((Date.now() - started) / 100) / 10;
   if (r.error) throw new Error(`the scanner could not run: ${r.error.message}`);
   let report;
@@ -59,6 +96,7 @@ export function scanSkill(dir, { command = SCANNER.tool, env = process.env, work
   } catch {
     report = null;
   }
+  const acceptedCount = report && accepted.length ? checkAcceptedMatched(accepted, report) : 0;
   if (r.status === 1 && report) {
     const score = report.risk_assessment?.score;
     throw new Error(`failed the scan: score ${score}, ${report.risk_assessment?.recommendation}, ${report.issues?.length ?? 0} findings`);
@@ -67,5 +105,5 @@ export function scanSkill(dir, { command = SCANNER.tool, env = process.env, work
     throw new Error(`the scanner crashed (exit ${r.status ?? r.signal}): ${(r.stderr || r.stdout).trim().slice(-500)}`);
   }
   if (!report || report.execution_successful === false) throw new Error('the scanner exited cleanly but left no readable report');
-  return { tool: SCANNER.tool, version: SCANNER.version, result: 'pass', seconds, report };
+  return { tool: SCANNER.tool, version: SCANNER.version, result: 'pass', seconds, report, accepted: acceptedCount };
 }

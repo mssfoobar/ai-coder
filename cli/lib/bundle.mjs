@@ -49,7 +49,7 @@ function processEntry(entry, { work, repo, scanner, env }) {
   const files = skillFiles(dir);
   const hash = hashFiles(files);
   if (entry.hash && entry.hash !== hash) throw new Error(`hash ${hash} differs from the manifest's ${entry.hash}`);
-  const scan = scanSkill(dir, { command: scanner, env, workDir: work });
+  const scan = scanSkill(dir, { command: scanner, env, workDir: work, accepted: entry.accepted ?? [] });
   if (hashFiles(skillFiles(dir)) !== hash) throw new Error('the scanner changed the skill folder');
   const repoRoot = dir.slice(0, dir.length - entry.path.length - 1);
   const licence = licenceText(entry, dir, repoRoot);
@@ -61,7 +61,7 @@ function processEntry(entry, { work, repo, scanner, env }) {
   return {
     snapshot: {
       ...entry, hash, at,
-      scan: { tool: scan.tool, version: scan.version, result: scan.result, score: r.score, recommendation: r.recommendation, findings: scan.report.issues?.length ?? 0, seconds: scan.seconds },
+      scan: { tool: scan.tool, version: scan.version, result: scan.result, score: r.score, recommendation: r.recommendation, findings: scan.report.issues?.length ?? 0, accepted: scan.accepted, seconds: scan.seconds },
     },
     report: Buffer.from(`${JSON.stringify(scan.report, null, 2)}\n`),
     licence,
@@ -143,7 +143,8 @@ export function buildBundle({ packFile, manifestFile, version, outDir, skills = 
     checkTreeHashes(gitBundle, version, done.map((d) => d.snapshot), work, gitEnv);
 
     const snapshot = {
-      version: manifest.version, ...(manifest.name ? { name: manifest.name } : {}), registry: manifest.registry, tag: version, commit, builtBy: `${NAME} ${VERSION}`,
+      // Format 2: a snapshot may carry a used pack's accepted hits, whatever the root's format.
+      version: 2, ...(manifest.name ? { name: manifest.name } : {}), registry: manifest.registry, tag: version, commit, builtBy: `${NAME} ${VERSION}`,
       skills: done.map((d) => d.snapshot), ...(manifest.prerequisites ? { prerequisites: manifest.prerequisites } : {}),
     };
     const entries = [

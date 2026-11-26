@@ -44,6 +44,46 @@ test('a pack with uses may have an empty skills list', () => {
   assert.doesNotThrow(() => parseManifest({ ...fullPack(), skills: [] }));
 });
 
+const v2 = () => ({ ...fullPack(), version: 2 });
+const ACCEPTED = { rule: 'PE3', file: 'references/auth.md', reason: 'Names the SDK\'s token type; no privilege change.' };
+
+test('format 2 loads accepted hits and a version pattern; format 1 refuses both by name', () => {
+  const p = v2();
+  p.skills[0].accepted = [ACCEPTED, { ...ACCEPTED, message: 'access token' }];
+  p.prerequisites[0].versionPattern = 'go(\\d+\\.\\d+(?:\\.\\d+)?)';
+  assert.doesNotThrow(() => parseManifest(p));
+  assert.throws(() => parseManifest({ ...p, version: 1 }), /skills\[0\] \(mine\): "accepted" needs format version 2/);
+  const tool = fullPack();
+  tool.prerequisites[0].versionPattern = 'go(\\d+\\.\\d+)';
+  assert.throws(() => parseManifest(tool), /prerequisites\[0\] \(Go\): "versionPattern" needs format version 2/);
+});
+
+test('refused: a format version that is not 1 or 2', () => {
+  assert.throws(() => parseManifest({ ...fullPack(), version: 3 }), /version: must be one of 1, 2/);
+  assert.throws(() => parseManifest({ ...fullPack(), version: '2' }), /version: must be one of 1, 2/);
+});
+
+const badV2 = [
+  ['an accepted list that is empty', (p) => { p.skills[0].accepted = []; }, /accepted must be a non-empty list/],
+  ['an accepted rule that is not a rule id', (p) => { p.skills[0].accepted = [{ ...ACCEPTED, rule: '*' }]; }, /rule must be a scanner rule id/],
+  ['an accepted file outside the skill folder', (p) => { p.skills[0].accepted = [{ ...ACCEPTED, file: '../x.md' }]; }, /file must be a path inside the skill folder/],
+  ['an accepted entry with no reason', (p) => { p.skills[0].accepted = [{ ...ACCEPTED, reason: ' ' }]; }, /reason must say/],
+  ['an accepted entry with an unknown key', (p) => { p.skills[0].accepted = [{ ...ACCEPTED, path: 'x' }]; }, /accepted\[0\]: unknown key "path"/],
+  ['an accepted message over two lines', (p) => { p.skills[0].accepted = [{ ...ACCEPTED, message: 'a\nb' }]; }, /message must be one line/],
+  ['the same accepted entry twice', (p) => { p.skills[0].accepted = [ACCEPTED, { ...ACCEPTED }]; }, /accepts PE3 in references\/auth\.md twice/],
+  ['a version pattern with no capturing group', (p) => { p.prerequisites[0].versionPattern = 'go\\d+'; }, /exactly one capturing group/],
+  ['a version pattern with two capturing groups', (p) => { p.prerequisites[0].versionPattern = '(go)(\\d+)'; }, /exactly one capturing group/],
+  ['a version pattern that does not compile', (p) => { p.prerequisites[0].versionPattern = '(go'; }, /not a valid regular expression/],
+  ['a version pattern over 200 characters', (p) => { p.prerequisites[0].versionPattern = `(${'a'.repeat(200)})`; }, /at most 200 characters/],
+];
+for (const [what, fn, message] of badV2) {
+  test(`refused at format 2: ${what}`, () => {
+    const p = v2();
+    fn(p);
+    assert.throws(() => parseManifest(p), message);
+  });
+}
+
 const change = (fn) => {
   const p = fullPack();
   fn(p);

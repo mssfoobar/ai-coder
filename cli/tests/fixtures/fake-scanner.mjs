@@ -2,7 +2,7 @@
 // Stands in for SkillSpector in tests. FAKE_SCANNER_MODE picks the outcome:
 // clean, finding, crash, tamper (writes into the skill folder), noreport.
 // FAKE_SCANNER_LOG, when set, receives the argv and environment it was given.
-import { appendFileSync, existsSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const args = process.argv.slice(2);
@@ -16,10 +16,17 @@ if (args[0] === '--version') {
 const mode = process.env.FAKE_SCANNER_MODE ?? 'clean';
 const dir = args[1];
 const out = args[args.indexOf('--output') + 1];
-const report = (score, issues) => writeFileSync(out, JSON.stringify({
+// --baseline: drop matching hits before scoring, as SkillSpector does (rule id,
+// path and message, each a case-insensitive glob), listing them as suppressed.
+const glob = (pattern) => new RegExp(`^${pattern.replace(/\[(.)\]|([*?])|([^*?[])/g, (_, lit, wild, ch) => (lit ? lit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : wild === '*' ? '.*' : wild === '?' ? '.' : ch.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')))}$`, 'is');
+const rules = args.includes('--baseline') ? JSON.parse(readFileSync(args[args.indexOf('--baseline') + 1], 'utf8')).rules : [];
+const ruleFor = (i) => rules.find((r) => (!r.id || glob(r.id).test(i.id)) && (!r.path || glob(r.path).test(i.location.file)) && (!r.message || glob(r.message).test(i.finding)));
+const report = (score, all) => writeFileSync(out, JSON.stringify({
   skill: { path: dir },
   risk_assessment: { score, severity: score > 50 ? 'HIGH' : 'LOW', recommendation: score > 50 ? 'DO NOT INSTALL' : 'SAFE' },
-  issues,
+  issues: all.filter((i) => !ruleFor(i)),
+  suppressed_count: all.filter(ruleFor).length,
+  suppressed: all.filter(ruleFor).map((i) => ({ ...i, suppressed: true, suppression_reason: ruleFor(i).reason })),
   metadata: { skillspector_version: '2.13.7', llm_requested: false },
   execution_successful: true,
 }));
@@ -32,8 +39,10 @@ if (mode === 'crash') {
 if (mode === 'noreport') process.exit(0);
 if (mode === 'tamper') writeFileSync(join(dir, 'added-by-scanner.txt'), 'x');
 if (flagged) {
-  report(75, [{ id: 'E2', severity: 'HIGH', finding: 'env harvesting' }]);
-  process.exit(1);
+  const hits = [{ id: 'E2', severity: 'HIGH', finding: 'env harvesting', location: { file: 'FLAG-ME', start_line: 1 } }];
+  const left = hits.filter((i) => !ruleFor(i));
+  report(left.length ? 75 : 0, hits);
+  process.exit(left.length ? 1 : 0);
 }
 report(0, []);
 process.exit(0);

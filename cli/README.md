@@ -94,15 +94,40 @@ the kit's own pack. The loader is strict: a key it does not know is an error.
 | --- | --- |
 | `name` | a short name, used in messages and in the bundle's file name (`<name>-<version>.tar`), so two packs can share an output folder |
 | `uses` | other packs to take skills from: each entry has `source`, a full `commit` and the `path` of the pack file, and `skills`, the names to take (left out: all). Each named skill brings what it `requires`. Used packs may use others; a pack that comes back into its own chain is refused. Only skills cross: a used pack's `prerequisites` never do. `skills` may be empty when `uses` is not. |
-| `prerequisites` | the tools the project needs: `name`, `command` (a bare program name), `args`, `minVersion`, and optional `install` text; or `name` and `anyOf`, a list of such tools of which one must be ready |
+| `prerequisites` | the tools the project needs: `name`, `command` (a bare program name), `args` (exactly one of `--version`, `-version`, `version`, `-V`, `-v`), `minVersion`, and optional `install` text; or `name` and `anyOf`, a list of such tools of which one must be ready |
+
+### Format versions
+
+`version` is the format's version, not the pack's: a pack's own version is the
+commit it is read at. Version 1 is the format as packs first shipped. Version 2
+adds two keys:
+
+| Key | What |
+| --- | --- |
+| `skills[].accepted` | scanner hits a person reviewed and accepted as correct: each entry has `rule` (the scanner's rule id, such as `PE3`), `file` (inside the skill folder), optional `message` (text the hit must contain) and `reason` (why the hit is correct as written, so a reviewer can check it against the file) |
+| `prerequisites[].versionPattern` | a regular expression with one capturing group around the tool's version, for a tool whose first number is not its own: govulncheck prints Go's version first, so `govulncheck@v(\d+\.\d+\.\d+)` |
+
+A version 1 file that uses either key is refused, naming the key. Raise the
+format version with any change that a reader of the older format would get
+wrong.
+
+### Accepted hits
+
+The bundler hands a skill's `accepted` list to the scanner as its baseline:
+matching hits are dropped before the scanner scores the skill. The list travels
+with the skill, so a used pack's accepted hits apply to its skills wherever they
+are bundled. An entry that matches no hit stops the bundle: it is stale or
+wrong, and would hide a later hit nobody reviewed. The snapshot records how many
+entries matched. Accepting a hit does not make an incomplete analysis pass: a
+skill the scanner could not fully read still fails.
 
 `aikit skills bundle --pack <file>` resolves `uses` before bundling. The
 snapshot in the bundle records, for each skill, the pack it came from, and
 carries the root pack's `prerequisites`.
 
 `aikit check --pack <file> [--json]` runs the root pack's tools, each by its
-bare name with its `args`, no shell, 5 seconds each, and reads the first `N.N`
-or `N.N.N` in its output. It prints what needs doing, with the next step, or
+bare name with its `args`, no shell, from an empty folder, 5 seconds each, and
+reads the first `N.N` or `N.N.N` in its output, or the tool's `versionPattern`. It prints what needs doing, with the next step, or
 every row with `--json`; it exits 1 when anything needs doing. It never reads
 `uses` and never runs the `install` text.
 

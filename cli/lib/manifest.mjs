@@ -12,19 +12,29 @@ export const NAME = /^[a-z0-9][a-z0-9._-]*$/;
 const REGISTRY = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\.git$/;
 // A bare program name: no path, no space, nothing a shell would read.
 export const COMMAND = /^[A-Za-z0-9._+-]+$/;
-const MIN_VERSION = /^\d+\.\d+(\.\d+)?$/;
+export const MIN_VERSION = /^\d+\.\d+(\.\d+)?$/;
 // The one argument a tool is run with: a version question, nothing else. A bare
 // program name alone would still let a pack run `python3 -c <code>`, `node -e`,
 // or `make` with no argument (its default target).
 export const VERSION_ARGS = ['--version', '-version', 'version', '-V', '-v'];
 
+// The format's version is `version`, not the pack's. Version 1 is the format
+// as packs first shipped; version 2 adds a skill's `accepted` scanner hits and a
+// tool's `versionPattern`. A key from a later version in an earlier file is
+// refused, so a reader can tell from `version` alone what a file may hold.
+export const FORMATS = [1, 2];
 const KEYS = {
   pack: ['version', 'name', 'registry', 'uses', 'skills', 'prerequisites'],
   skill: ['name', 'kind', 'source', 'commit', 'path', 'licence', 'hash', 'requires'],
   use: ['source', 'commit', 'path', 'skills'],
   tool: ['name', 'command', 'args', 'minVersion', 'install'],
   group: ['name', 'anyOf'],
+  accepted: ['rule', 'file', 'message', 'reason'],
 };
+const SINCE_2 = { skill: ['accepted'], tool: ['versionPattern'] };
+// A scanner rule id, such as PE3 or AST5.
+const RULE = /^[A-Z]{1,6}[0-9]{0,3}$/;
+const MAX_PATTERN = 200;
 // What a bundle's snapshot adds: where the bundle's commit is, and per skill its
 // folder in the bundle, its scan result and the pack it came from.
 const SNAPSHOT_KEYS = { pack: ['tag', 'commit', 'builtBy'], skill: ['at', 'scan', 'pack'] };
@@ -33,8 +43,44 @@ const fail = (where, message) => {
   throw new Error(`manifest: ${where}: ${message}`);
 };
 
-function onlyKeys(object, allowed, where) {
-  for (const key of Object.keys(object)) if (!allowed.includes(key)) fail(where, `unknown key "${key}"`);
+function onlyKeys(object, allowed, where, later = []) {
+  for (const key of Object.keys(object)) {
+    if (allowed.includes(key)) continue;
+    fail(where, later.includes(key) ? `"${key}" needs format version 2 ("version": 2)` : `unknown key "${key}"`);
+  }
+}
+
+const keysFor = (kind, format) => (format >= 2 ? [...KEYS[kind], ...(SINCE_2[kind] ?? [])] : KEYS[kind]);
+
+// One scanner hit a person reviewed and accepted: the rule, the file inside the
+// skill folder, optionally text the hit must contain, and the reason.
+function checkAccepted(list, where) {
+  if (!Array.isArray(list) || list.length === 0) fail(where, 'accepted must be a non-empty list');
+  const seen = new Set();
+  list.forEach((a, j) => {
+    const at = `${where}.accepted[${j}]`;
+    if (!isObject(a)) fail(at, 'must be an object');
+    onlyKeys(a, KEYS.accepted, at);
+    if (typeof a.rule !== 'string' || !RULE.test(a.rule)) fail(at, 'rule must be a scanner rule id, such as PE3');
+    if (!isInsidePath(a.file)) fail(at, 'file must be a path inside the skill folder');
+    if (a.message !== undefined && (typeof a.message !== 'string' || a.message.trim() === '' || a.message.length > 200 || /[\r\n]/.test(a.message))) fail(at, 'message must be one line of text, at most 200 characters');
+    if (typeof a.reason !== 'string' || a.reason.trim() === '' || a.reason.length > 300) fail(at, 'reason must say, in at most 300 characters, why the hit is correct as written');
+    const key = `${a.rule} ${a.file} ${a.message ?? ''}`;
+    if (seen.has(key)) fail(at, `accepts ${a.rule} in ${a.file} twice`);
+    seen.add(key);
+  });
+}
+
+// A JavaScript regular expression with exactly one capturing group: the version.
+function checkPattern(p, where) {
+  if (typeof p !== 'string' || p === '' || p.length > MAX_PATTERN) fail(where, `versionPattern must be a regular expression of at most ${MAX_PATTERN} characters`);
+  let groups;
+  try {
+    groups = new RegExp(`${p}|`).exec('').length - 1;
+  } catch (error) {
+    fail(where, `versionPattern is not a valid regular expression: ${error.message}`);
+  }
+  if (groups !== 1) fail(where, 'versionPattern must have exactly one capturing group, around the version');
 }
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -51,10 +97,11 @@ function checkNames(list, where, what) {
   if (new Set(list).size !== list.length) fail(where, `${what} names a skill twice`);
 }
 
-function checkEntry(s, i, snapshot) {
+function checkEntry(s, i, snapshot, format) {
   const where = `skills[${i}]${typeof s?.name === 'string' ? ` (${s.name})` : ''}`;
   if (!isObject(s)) fail(where, 'must be an object');
-  onlyKeys(s, snapshot ? [...KEYS.skill, ...SNAPSHOT_KEYS.skill] : KEYS.skill, where);
+  const keys = keysFor('skill', format);
+  onlyKeys(s, snapshot ? [...keys, ...SNAPSHOT_KEYS.skill] : keys, where, SINCE_2.skill);
   if (typeof s.name !== 'string' || !NAME.test(s.name)) fail(where, 'name must be lowercase letters, digits, ".", "_" or "-"');
   if (!KINDS.includes(s.kind)) fail(where, `kind must be one of ${KINDS.join(', ')}`);
   // An own skill may leave out both: it is then this pack's repository, at the
@@ -69,6 +116,7 @@ function checkEntry(s, i, snapshot) {
   if (typeof s.licence !== 'string' || s.licence.trim() === '') fail(where, 'licence is required');
   if (s.hash !== undefined && (typeof s.hash !== 'string' || !HASH.test(s.hash))) fail(where, 'hash must be empty or 64 lowercase hex characters');
   if (s.requires !== undefined) checkNames(s.requires, where, 'requires');
+  if (s.accepted !== undefined) checkAccepted(s.accepted, where);
 }
 
 function checkUse(u, i) {
@@ -84,25 +132,26 @@ function checkUse(u, i) {
   }
 }
 
-function checkTool(p, where) {
+function checkTool(p, where, format) {
   if (!isObject(p)) fail(where, 'must be an object');
-  onlyKeys(p, KEYS.tool, where);
+  onlyKeys(p, keysFor('tool', format), where, SINCE_2.tool);
   if (typeof p.name !== 'string' || p.name.trim() === '') fail(where, 'name is required');
   if (typeof p.command !== 'string' || !COMMAND.test(p.command)) fail(where, 'command must be a bare program name: letters, digits, ".", "_", "+" or "-"');
   if (!Array.isArray(p.args) || p.args.length !== 1 || !VERSION_ARGS.includes(p.args[0])) fail(where, `args must be exactly one of ${VERSION_ARGS.map((a) => JSON.stringify(a)).join(', ')}`);
   if (typeof p.minVersion !== 'string' || !MIN_VERSION.test(p.minVersion)) fail(where, 'minVersion must look like 1.2 or 1.2.3');
   if (p.install !== undefined && (typeof p.install !== 'string' || p.install.trim() === '')) fail(where, 'install must be text');
+  if (p.versionPattern !== undefined) checkPattern(p.versionPattern, where);
 }
 
-function checkPrerequisite(p, i) {
+function checkPrerequisite(p, i, format) {
   const where = `prerequisites[${i}]${typeof p?.name === 'string' ? ` (${p.name})` : ''}`;
   if (isObject(p) && p.anyOf !== undefined) {
     onlyKeys(p, KEYS.group, where);
     if (typeof p.name !== 'string' || p.name.trim() === '') fail(where, 'name is required');
     if (!Array.isArray(p.anyOf) || p.anyOf.length === 0) fail(where, 'anyOf must be a non-empty list');
-    p.anyOf.forEach((m, j) => checkTool(m, `${where}.anyOf[${j}]`));
+    p.anyOf.forEach((m, j) => checkTool(m, `${where}.anyOf[${j}]`, format));
   } else {
-    checkTool(p, where);
+    checkTool(p, where, format);
   }
 }
 
@@ -144,9 +193,9 @@ export function selectSkills(manifest, names = []) {
 
 // `snapshot`: the manifest a bundle carries, which holds resolved skills only.
 export function parseManifest(data, { snapshot = false } = {}) {
-  if (!isObject(data)) fail('version', 'must be 1');
+  if (!isObject(data) || !FORMATS.includes(data.version)) fail('version', `must be one of ${FORMATS.join(', ')}: the format's version, not the pack's`);
   onlyKeys(data, snapshot ? [...KEYS.pack, ...SNAPSHOT_KEYS.pack] : KEYS.pack, 'top level');
-  if (data.version !== 1) fail('version', 'must be 1');
+  const format = data.version;
   if (data.name !== undefined && (typeof data.name !== 'string' || !NAME.test(data.name))) fail('name', 'must be lowercase letters, digits, ".", "_" or "-"');
   if (typeof data.registry !== 'string' || !REGISTRY.test(data.registry)) {
     fail('registry', 'must be the https GitHub address (ending .git) that the bundle stands in for');
@@ -160,14 +209,14 @@ export function parseManifest(data, { snapshot = false } = {}) {
   if (data.skills.length === 0 && !(data.uses?.length > 0)) fail('skills', 'must be a non-empty list, unless uses takes skills from another pack');
   const seen = new Set();
   data.skills.forEach((s, i) => {
-    checkEntry(s, i, snapshot);
+    checkEntry(s, i, snapshot, format);
     if (seen.has(s.name)) fail(`skills[${i}]`, `duplicate name "${s.name}"`);
     seen.add(s.name);
   });
   checkRequires(data.skills);
   if (data.prerequisites !== undefined) {
     if (!Array.isArray(data.prerequisites)) fail('prerequisites', 'must be a list');
-    data.prerequisites.forEach(checkPrerequisite);
+    data.prerequisites.forEach((p, i) => checkPrerequisite(p, i, format));
   }
   return data;
 }
