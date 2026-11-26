@@ -15,7 +15,7 @@ export default function NextStop() {
   const next = pages[at + 1];
   const nextStop = next && 'stop' in next ? stops.find((s) => s.id === next.stop) : undefined;
   return (
-    <nav className={clsx('onward', nextStop && stopClasses(nextStop))} aria-label="Previous and next page">
+    <nav className={clsx('onward', nextStop && stopClasses(nextStop), !next && 'is-end')} aria-label="Previous and next page">
       {back && (
         <Link className="onward-back" to={back.path}>
           <small>Back</small>

@@ -3,7 +3,6 @@
 import React from 'react';
 import Link from '@docusaurus/Link';
 import { useLocation } from '@docusaurus/router';
-import clsx from 'clsx';
 import { kitUrl, stops, type Stop } from '../data/stages';
 import { Mark, StageWords, stopClasses } from './Line';
 
@@ -32,7 +31,7 @@ function Item({ stop, here, compact }: { stop: Stop; here: boolean; compact?: bo
     );
   }
   return (
-    <Link to={stop.href} aria-current={here ? 'page' : undefined} className={clsx(here && 'is-here')}>
+    <Link to={stop.href} aria-current={here ? 'page' : undefined} className={here ? 'is-here' : undefined}>
       {label}
     </Link>
   );

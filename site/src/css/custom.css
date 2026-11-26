@@ -345,7 +345,8 @@ html:not(.docs-doc-id-index) .onward { max-width: var(--measure); }
 /* The contents list */
 .toc { position: sticky; top: calc(var(--ifm-navbar-height) + 2.75rem); font-family: var(--frame); }
 .toc-title { font: 700 0.75rem var(--frame); letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 0.6rem; }
-.toc > div { position: static; max-height: none; overflow: visible; }
+/* The list scrolls on its own when it is taller than the screen */
+.toc > div { position: static; max-height: calc(100vh - var(--ifm-navbar-height) - 6rem); overflow-y: auto; }
 .toc .table-of-contents { border-left: 2px solid var(--rule); padding: 0; font-size: 0.9375rem; }
 .toc .table-of-contents li { margin: 0; }
 .toc .table-of-contents__link { display: block; padding: 0.3rem 0 0.3rem 0.9rem; margin-left: -2px; border-left: 2px solid transparent;
@@ -395,6 +396,9 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--rule); }
 .onward { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 4.5rem; padding-top: 3rem; font-family: var(--frame); }
 .onward::before { content: ''; position: absolute; left: 0; right: 1.1rem; top: 0.75rem; height: 0.7rem;
   background: var(--stretch, var(--ink)); border-block: 2px solid var(--ink); }
+/* The last page: the line has nowhere to run, so it is not drawn */
+.onward.is-end::before { display: none; }
+.onward.is-end { padding-top: 0; border-top: 1px solid var(--rule); }
 .onward.is-assessment::before { height: 0; background: none; border: 0; border-top: 0.25rem dotted var(--ink); top: 0.95rem; }
 .onward a { text-decoration: none; display: block; padding: 0.4rem 0.25rem; }
 .onward a:hover { color: var(--ink); }
@@ -413,7 +417,8 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--rule); }
 /* ---------- Narrower screens ---------- */
 @media (max-width: 1180px) {
   :root { --doc-sidebar-width: 15rem; }
-  .theme-doc-toc-desktop { display: none; }
+  /* Docusaurus still renders the desktop list up to 997px: hide it and its column */
+  .theme-doc-toc-desktop, .row > .col--3:has(.theme-doc-toc-desktop) { display: none; }
   [class*='docItemCol'] { max-width: 100% !important; }
 }
 /* Docusaurus switches to its phone layout below 997px: the band keeps the name, the theme switch

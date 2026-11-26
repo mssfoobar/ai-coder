@@ -52,14 +52,17 @@ for (const [file, here] of [['assess.html', 'Assess'], ['set-up.html', 'Set up']
         at = found;
       }
     }
-    const current = [...html.matchAll(/<a [^>]*aria-current="page"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => text(m[1]));
-    assert.ok(current.some((c) => c.endsWith(here)), `no current link for ${here}: ${current.join(' / ')}`);
+    // Only the rail's and the strip's own links: the band's link is marked current too.
+    for (const [open, tag] of [['<nav class="rail"', 'nav'], ['<nav class="strip"', 'nav']]) {
+      const current = [...between(html, open, tag).matchAll(/<a [^>]*aria-current="page"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => text(m[1]));
+      assert.deepEqual(current.map((c) => c.replace(/^Stage \d: /, '')), [here], `${open}: the current link`);
+    }
     assert.match(text(between(html, '<nav class="rail"', 'nav')), new RegExp(`${here} You are here`));
   });
 }
 
 test('the yellow of the first mock is gone (D453: ST Engineering colours, no yellow)', () => {
-  const found = builtFiles('.css').filter((f) => /#ffc60a|#a87b00/i.test(read(f)));
+  const found = [...builtFiles('.css'), ...builtFiles('.js')].filter((f) => /#ffc60a|#a87b00/i.test(read(f)));
   assert.deepEqual(found, []);
 });
 
@@ -71,4 +74,15 @@ test('the three font families are served from the site itself', () => {
     // The bundler inlines the smallest subsets as data: URLs; the host's policy allows those for fonts.
     for (const face of own) assert.match(face, /src:\s*url\(["']?(\/assets\/fonts\/|data:font\/)/, `${family} is not loaded from the site`);
   }
+});
+
+test('the line\'s pages are the sidebar\'s pages, in the same order', async () => {
+  // The rail and the foot line take their order from src/data/stages.ts; the phone menu from
+  // sidebars.ts. They must agree. (Node 22.18+ strips the types from sidebars.ts on import.)
+  const { default: sidebars } = await import(join(build, '..', 'sidebars.ts'));
+  const slugs = { index: '/', assess: '/assess', 'set-up': '/set-up' };
+  const stages = read(join(build, '..', 'src/data/stages.ts'));
+  const block = /export const pages = \[([\s\S]*?)\] as const;/.exec(stages)?.[1] ?? '';
+  const paths = [...block.matchAll(/path: '([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual(paths, sidebars.site.map((id) => slugs[id] ?? `unknown doc ${id}`));
 });
