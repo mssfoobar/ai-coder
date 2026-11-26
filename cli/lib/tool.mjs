@@ -24,6 +24,7 @@ export const toolFileName = () => `${TOOL}-tool-${TOOL_VERSION}.tar`;
 export const MARKER = `${NAME}-tool.json`;
 const CACHE = '_cacache';
 const ENTRY = /^(index\.json|SHA256SUMS|files\/[1-9][0-9]*)$/;
+const KEY_PREFIX = 'make-fetch-happen:request-cache:';
 const CONTENT = /^_cacache\/content-v2\/sha512\/([0-9a-f]{2})\/([0-9a-f]{2})\/([0-9a-f]{124})$/;
 
 // Where npm's content cache keeps the bytes whose integrity is `integrity`.
@@ -73,7 +74,7 @@ function checkContent(index, byName, integrity) {
   }
   if (!content.has(contentPath(integrity))) throw new Error(`tool file: holds no ${OPEN_CLI} tarball with the pinned integrity ${integrity}`);
   const entries = indexEntries(index, byName);
-  const metadata = entries.filter((e) => e.key.endsWith(`/${TOOL}`));
+  const metadata = entries.filter((e) => e.key.startsWith(KEY_PREFIX) && e.key.endsWith(`/${TOOL}`));
   const tarballs = entries.filter((e) => e.key.endsWith(`/${TOOL}/-/${TOOL}-${TOOL_VERSION}.tgz`));
   if (!metadata.length) throw new Error(`tool file: holds no package metadata for ${TOOL}`);
   for (const e of metadata) {
@@ -86,6 +87,11 @@ function checkContent(index, byName, integrity) {
     if (named !== integrity) throw new Error(`tool file: cached metadata for ${TOOL} does not name the pinned integrity for ${TOOL_VERSION}`);
   }
   if (tarballs.some((e) => e.integrity !== integrity)) throw new Error(`tool file: an index entry for the ${OPEN_CLI} tarball points elsewhere`);
+  // npm keys its cache by the full request address, so the site must ask the
+  // registry the cache was filled from.
+  const registries = [...new Set(metadata.map((e) => e.key.slice(KEY_PREFIX.length, -TOOL.length)))];
+  if (registries.length !== 1 || !/^https?:\/\/[^\s]+\/$/.test(registries[0])) throw new Error(`tool file: the metadata for ${TOOL} comes from ${registries.length} registries; expected one`);
+  return registries[0];
 }
 
 // Every regular file under `dir`, as paths relative to `root`. A link or any
@@ -175,8 +181,8 @@ export function verifyTool(buffer, { integrity = OPEN_CLI_INTEGRITY } = {}) {
   }
   if (used.size !== byName.size - 2) throw new Error('tool file: holds entries its index does not name');
   if (new Set(index.files.map((f) => f.path)).size !== index.files.length) throw new Error('tool file: a path is listed twice');
-  checkContent(index, byName, integrity);
-  return { index, byName };
+  const registry = checkContent(index, byName, integrity);
+  return { index, byName, registry };
 }
 
 const readMarker = (dir) => {
@@ -208,12 +214,12 @@ function place(dir, path, data) {
 export function importTool({ file, to, integrity = OPEN_CLI_INTEGRITY }) {
   if (typeof to !== 'string' || to === '') throw new Error('--to must name the folder for the npm cache');
   const dir = resolve(to);
-  const { index, byName } = verifyTool(readFileSync(file), { integrity });
+  const { index, byName, registry } = verifyTool(readFileSync(file), { integrity });
   if (existsSync(dir) && !lstatSync(dir).isDirectory()) throw new Error(`${dir} is not a folder`);
   mkdirSync(dir, { recursive: true });
   const marker = readMarker(dir);
   if (!marker && readdirSync(dir).length) throw new Error(`${dir} is not empty and no earlier ${NAME} tool import filled it`);
-  const settings = [`export npm_config_cache=${shellWord(dir)}`, 'export npm_config_offline=true'];
+  const settings = [`export npm_config_cache=${shellWord(dir)}`, 'export npm_config_offline=true', `export npm_config_registry=${shellWord(registry)}`];
   const have = marker?.versions ?? [];
   if (have.includes(OPEN_CLI)) {
     return { changed: false, lines: [`${dir} already holds ${OPEN_CLI}: nothing to do.`, 'Run the install lines with npm reading it:', ...settings] };

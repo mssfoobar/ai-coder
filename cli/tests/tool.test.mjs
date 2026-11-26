@@ -110,6 +110,8 @@ test('import: the cache comes back byte for byte, with a marker, and the printed
   assert.equal(Object.keys(got).length, index.files.length + 1);
   assert.ok(out.lines.includes(`export npm_config_cache=${to}`), out.lines.join('\n'));
   assert.ok(out.lines.includes('export npm_config_offline=true'), out.lines.join('\n'));
+  // npm keys the cache by the registry it was filled from, so the site must ask that one.
+  assert.ok(out.lines.includes('export npm_config_registry=https://registry.npmjs.org/'), out.lines.join('\n'));
 });
 
 test('import prints the cache folder as one shell word, whatever it is called', (t) => {
@@ -197,6 +199,12 @@ const tampered = [
     const i = JSON.parse(es.find((e) => e.name === 'index.json').data);
     es.find((e) => e.name === i.files.find((f) => f.path === INDEX).entry).data = Buffer.from('');
   }, /holds no package metadata for skills/, true],
+  ['the CLI\'s metadata from two registries', (es) => {
+    const i = JSON.parse(es.find((e) => e.name === 'index.json').data);
+    const entry = es.find((e) => e.name === i.files.find((f) => f.path === INDEX).entry);
+    const line = entry.data.toString().trim();
+    entry.data = Buffer.from(`${line}\n${line.replace('https://registry.npmjs.org/', 'https://mirror.example/npm/')}\n`);
+  }, /comes from 2 registries; expected one/, true],
   ['an index line that is not an entry', (es) => {
     const i = JSON.parse(es.find((e) => e.name === 'index.json').data);
     es.find((e) => e.name === i.files.find((f) => f.path === INDEX).entry).data = Buffer.from('garbage\n');

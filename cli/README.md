@@ -49,8 +49,11 @@ Carry both files to the site.
    ```
 
    It prints the npm settings to use, for example
-   `export npm_config_cache=/home/me/.aikit/npm-cache` and
-   `export npm_config_offline=true`.
+   `export npm_config_cache=/home/me/.aikit/npm-cache`,
+   `export npm_config_offline=true` and
+   `export npm_config_registry=https://registry.npmjs.org/`. npm finds the
+   cache only under the registry it was filled from, so keep that setting even
+   where the site's `.npmrc` names another registry.
    Importing the same version again changes nothing. It runs the same checks as
    `tool pack` before it writes anything.
 
