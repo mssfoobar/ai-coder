@@ -39,7 +39,7 @@
   --ink-2: #525252;           /* site: secondary text, 7.8:1 on paper, 7.1:1 on panel */
   --rule: #e5e7eb;            /* site: rules, decorative only */
   --link-rule: var(--ste-red);        /* 4.1:1 on paper, a 2px underline (non-text, needs 3:1) */
-  --link-hover: var(--red-deep);      /* 4.6:1 on paper */
+  --link-hover: #cc1f33;      /* derived deeper red: 5.5:1 on paper, 5.0:1 on panel, 4.7:1 on --first */
   --sign: var(--ste-black);   /* code panels */
   --on-sign: #f3f4f6;         /* 16.1:1 on the panel */
   --sign-2: #a3a3a3;          /* site grey: comments and labels on the panel, 7.0:1 */
@@ -178,11 +178,11 @@ code { font-family: var(--code); background: var(--panel); border: 1px solid var
   padding: 0 0.9rem; font-weight: 600; font-size: 1rem; text-decoration: none;
   border-block: 5px solid transparent;
 }
-.navbar__items:not(.navbar__items--right) > .navbar__link:hover { color: var(--on-band); border-bottom-color: rgb(255 255 255 / 0.45); }
+.navbar__items:not(.navbar__items--right) > .navbar__link:hover { color: var(--on-band); border-bottom-color: rgb(255 255 255 / 0.75); }
 .navbar__items:not(.navbar__items--right) > .navbar__link--active { color: var(--on-band); border-bottom-color: var(--on-band); font-weight: 800; }
 .navbar__items--right { gap: 1rem; }
 .navbar__item.band-kit { color: var(--on-band); font-weight: 600; font-size: 0.9375rem; padding: 0;
-  text-decoration: underline; text-decoration-color: rgb(255 255 255 / 0.6); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  text-decoration: underline; text-decoration-color: rgb(255 255 255 / 0.75); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .navbar__item.band-kit:hover { color: var(--on-band); text-decoration-color: var(--on-band); text-decoration-thickness: 3px; }
 .navbar__item.band-kit svg { display: none; }
 .navbar__item.band-plate { padding: 0; }
@@ -368,7 +368,8 @@ html:not(.docs-doc-id-index) .onward { max-width: var(--measure); }
 
 /* Code: a dark sign panel in both themes */
 .theme-code-block { border-radius: 0; box-shadow: none; border: 1px solid var(--sign); margin-top: 1.25rem; }
-html[data-theme='dark'] .theme-code-block { border-color: var(--rule); }
+/* In dark the panel is close to the page, so a light hairline marks it off (7.4:1) */
+html[data-theme='dark'] .theme-code-block { border-color: var(--ink-2); }
 .theme-code-block pre { border-radius: 0; font: 400 0.9rem/1.6 var(--code); }
 .theme-code-block [class*='codeBlockTitle'] { background: var(--sign); color: var(--sign-2); border-bottom: 1px solid var(--sign-edge);
   font: 700 0.6875rem var(--frame); letter-spacing: 0.07em; text-transform: uppercase; }
