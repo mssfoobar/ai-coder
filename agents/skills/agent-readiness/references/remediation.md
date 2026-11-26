@@ -74,6 +74,17 @@ satisfy that part for all of them:
 report adds `"reach": {"entries": 9, "applications": {"moved": 9, "failing":
 9}}`.
 
+**An honest fix.** A proposal does what the criterion is for, not only what
+the assessment looks for. Tests that run with one command means tests that
+exercise the code, not an empty test file or a suite that always passes. A lint
+gate means a configuration with the rules the team wants, not one that turns
+every rule off. A coverage threshold means a number the code meets today and
+the team means to keep, not `0`. A reviewer workflow means one whose review
+reaches the pull request. Such a change can turn a verdict to PASS while
+leaving the team where it was, and it hides the gap from the next assessment.
+Propose no change of that kind; where the honest fix is too large for now,
+say so and leave the criterion open.
+
 The default audit never edits the assessed repository, runs project commands,
 installs dependencies, contacts a network, reads secrets or dispatches work. A
 selected proposal proceeds through the repository's existing work item,
