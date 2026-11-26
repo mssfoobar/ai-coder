@@ -10,7 +10,7 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EMBEDDED_ID, INDEX_FILES, SCHEMA_VERSION, TABLE, createReport, finishReport, gitTree, redactReport, redactSecrets, renderHtml } from '../scripts/readiness.mjs';
 import { main } from '../scripts/lib/cli.mjs';
-import { indexHtml } from '../scripts/lib/history-index.mjs';
+import { INDEX_GENERATOR, indexHtml } from '../scripts/lib/history-index.mjs';
 import { AUDIT, FORGE, REPO_FILES, TRACKER, asFinished, committedRepo, complete, crit, embeddedRecord, fail, find, pass, reachable, reportFor, rescore, scenario, skip, withoutRecord } from './helpers.mjs';
 
 const { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } = nodeFs;
@@ -534,6 +534,18 @@ scenario('Existing index kept', (t) => {
     assert.deepEqual(result.warnings, [`${file} in the output directory was not written by this tool; the history index was not rewritten; the report itself was written`]);
     assert.ok(existsSync(result.paths.json));
   }
+});
+
+test('an index.html written under the skill\'s earlier name is still this tool\'s, and is rewritten with the new marker', (t) => {
+  const ctx = setup(t);
+  const old = '<!doctype html><meta name="generator" content="ai-coder-readiness history index"><title>old</title>\n';
+  writeFileSync(join(ctx.out, 'index.html'), old);
+  const result = finish(ctx, ctx.draft, '2026-10-12T08:00:00.000Z');
+  assert.equal(result.ok, true, JSON.stringify(result.errors));
+  assert.deepEqual(result.warnings, []);
+  const html = readFileSync(join(ctx.out, 'index.html'), 'utf8');
+  assert.ok(html.includes(INDEX_GENERATOR) && INDEX_GENERATOR.includes('agent-readiness'), 'rewritten under the new name');
+  assert.equal(html.includes('<title>old</title>'), false);
 });
 
 test('index links cannot become a scheme, and its text is escaped', () => {

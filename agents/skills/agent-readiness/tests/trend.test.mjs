@@ -102,7 +102,8 @@ scenario('Hash missing on one side', () => {
   }
   // Control: with no hash on one side, a version difference still counts.
   const older = structuredClone(none);
-  older.tableVersion = '1.1';
+  older.tableVersion = '9.9';
+  assert.notEqual(older.tableVersion, hashed.tableVersion, 'fixture: another version');
   assert.deepEqual(compareReports(hashed, older).differences.map((d) => d.facet), ['table version']);
 });
 

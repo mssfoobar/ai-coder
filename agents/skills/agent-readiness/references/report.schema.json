@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/mssfoobar/ai-coder/agents/skills/ai-coder-readiness/references/report.schema.json",
+  "$id": "https://github.com/mssfoobar/ai-coder/agents/skills/agent-readiness/references/report.schema.json",
   "title": "Agentic readiness report 4.0 (finished)",
   "description": "The shape of readiness.json as finishReport writes it. Structure only: validateReport, which needs the assessed checkout and the criteria table, is what checks verdicts, selection and arithmetic. Objects the helper builds whole (provenance, repository, history, scores, earlier reports, changes, bridge, spot-check, outcomes) allow no other property; objects a draft supplies may carry more, because validation does not reject them. See report-format.md.",
   "type": "object",
@@ -976,6 +976,14 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/finding"
+          }
+        },
+        "missing": {
+          "description": "On a PASS of a criterion with parts, the ids of its parts that are missing; an empty list when none is. Absent otherwise.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+\\.p[0-9]+$"
           }
         }
       }

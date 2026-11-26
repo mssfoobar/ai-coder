@@ -100,9 +100,9 @@ scenario('Bundled table counts', () => {
   }
 });
 
-test('the bundled start-here list is the seven agreed criteria, in order, still a proposal', () => {
+test('the bundled start-here list is the seven agreed criteria, in order, confirmed', () => {
   assert.deepEqual(TABLE.startHere, {
-    status: 'proposed',
+    status: 'confirmed',
     criteria: ['agents_md', 'tests_runnable', 'ci_checks_on_change', 'one_command_setup', 'independent_review', 'secrets_kept_out', 'agent_sandboxing'],
   });
 });
@@ -135,6 +135,30 @@ test('checkTable rejects an empty title, and accepts a criterion without one', (
   assert.doesNotThrow(() => checkTable(START_BASE()), 'no title');
   assert.doesNotThrow(() => checkTable(titled('A title')));
   for (const bad of ['', '   ', 3, null]) assert.throws(() => checkTable(titled(bad)), /criteria table: a: title must be a non-empty string/, JSON.stringify(bad));
+});
+
+test('checkTable rejects parts with a bad or repeated id, an empty text, or fewer than two, and accepts a criterion without parts', () => {
+  const withParts = (parts) => { const t = START_BASE(); t.criteria[0].parts = parts; return t; };
+  const good = [{ id: 'a.p1', text: 'one' }, { id: 'a.p2', text: 'two' }];
+  assert.doesNotThrow(() => checkTable(START_BASE()), 'no parts');
+  assert.doesNotThrow(() => checkTable(withParts(good)));
+  for (const bad of [[], [good[0]], 'a.p1', null]) assert.throws(() => checkTable(withParts(bad)), /criteria table: a: parts must list at least two parts/, JSON.stringify(bad));
+  for (const bad of [[good[0], { id: 'b.p2', text: 'x' }], [good[0], { id: 'a.p1', text: 'again' }], [good[0], { text: 'no id' }]]) assert.throws(() => checkTable(withParts(bad)), /criteria table: a: bad or repeated part id/, JSON.stringify(bad));
+  for (const text of ['', '  ', 3]) assert.throws(() => checkTable(withParts([good[0], { id: 'a.p2', text }])), /criteria table: a\.p2: text must be a non-empty string/, JSON.stringify(text));
+});
+
+test('table 1.1 gives parts to the seven merged criteria with several parts, and to no other', () => {
+  assert.equal(TABLE.tableVersion, '1.1');
+  const counts = Object.fromEntries(TABLE.criteria.filter((c) => c.parts).map((c) => [c.id, c.parts.length]));
+  assert.deepEqual(counts, { lint_format: 2, monorepo_workspace: 2, one_command_setup: 3, reproducible_install: 2, production_signals: 5, secrets_kept_out: 3, merge_bar_documented: 2 });
+  assert.equal(TABLE.criteria.find((c) => c.id === 'tests_runnable').parts, undefined, 'a test command with a matching test file is one condition, not parts');
+  // Each way of a criterion with parts says how the parts count; no way still asks for every part.
+  for (const c of TABLE.criteria.filter((x) => x.parts)) {
+    for (const d of c.disjuncts) {
+      assert.match(d.text, /at least one of the parts|Part 1 holds|meets part \d/i, d.id);
+      assert.doesNotMatch(d.text, /all three|both parts|all of these|The FAIL names/i, d.id);
+    }
+  }
 });
 
 scenario('SKILL.md cites nothing it does not ship', () => {

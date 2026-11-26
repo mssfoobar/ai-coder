@@ -256,10 +256,11 @@ test('both renderings list the start-here criteria in the table\'s order with th
 });
 
 test('the "proposal, not confirmed" sentence shows only while the start-here order is proposed', () => {
-  assert.equal(TABLE.startHere.status, 'proposed', 'fixture: the bundled order is a proposal');
-  const proposed = render(complete());
-  const confirmedTable = checkTable({ ...TABLE, startHere: { ...TABLE.startHere, status: 'confirmed' } });
-  const confirmed = render(complete({ table: confirmedTable }));
+  assert.equal(TABLE.startHere.status, 'confirmed', 'fixture: the bundled order is confirmed');
+  // A table whose order is still a proposal, as table 1.0's was: its reports render against it.
+  const proposedTable = checkTable({ ...TABLE, startHere: { ...TABLE.startHere, status: 'proposed' } });
+  const proposed = render(complete({ table: proposedTable }));
+  const confirmed = render(complete());
   for (const name of ['md', 'html']) {
     assert.equal(decode(proposed[name]).split(START_HERE_PROPOSED).length - 1, 1, `${name}: said once while proposed`);
     assert.equal(decode(confirmed[name]).includes(START_HERE_PROPOSED), false, `${name}: not said once confirmed`);
@@ -286,7 +287,7 @@ test('a report on another table version gets no to-do list, and its criteria are
   const html = renderHtml(other, { table: ctx.table });
   for (const [name, out] of [['markdown', md], ['html', withoutRecord(html)]]) {
     assert.equal(/Start here|To do/.test(out), false, `${name}: no to-do list`);
-    assert.ok(decode(out).includes('This report used criteria table 0.9, not 1.0, so its criteria and ways are shown by identifier only.'), `${name}: the note`);
+    assert.ok(decode(out).includes(`This report used criteria table 0.9, not ${TABLE.tableVersion}, so its criteria and ways are shown by identifier only.`), `${name}: the note`);
     assert.equal(out.includes(crit('pr_templates').title) || out.includes(crit('pr_templates').reason.slice(0, 40)), false, `${name}: no wording from this table`);
   }
   assert.ok(html.includes('<h2 id="score">Score</h2>'), 'control: the score is still shown');
@@ -448,7 +449,7 @@ test('a criterion the table lacks, or whose id is not a plain identifier, is lis
   assert.ok(results.indexOf('<h3>Criteria</h3>') > 0, 'criteria the table lacks are under their own heading');
   assert.deepEqual(elementsOf(unknown, '<summary').map((s) => [/^<summary>/.test(s), textOf(elementWith(s, '<b>')).trim()]), [[true, 'no_such_thing'], [true, 'x" id="results'], [true, 'constructor']]);
   assert.equal((withoutRecord(html).match(/\sid="results"/g) ?? []).length, 1, 'a hostile id adds no attribute');
-  assert.ok(textOf(html).includes("Note: Criteria table 1.0 doesn't have no_such_thing"), 'and the note says the table lacks them');
+  assert.ok(textOf(html).includes(`Note: Criteria table ${TABLE.tableVersion} doesn't have no_such_thing`), 'and the note says the table lacks them');
 });
 
 scenario('Sections shown with their data', (t) => {
@@ -624,9 +625,9 @@ test('an earlier report on another table, or not comparable, is listed and marke
   const { html } = render(ctx);
   const rows = elementsOf(sectionOf(html, 'history'), '<tr').slice(1).map((r) => textOf(r).trim());
   assert.deepEqual(rows, [
-    `2026-09-01T00:00:00.000Z r-a ${'a'.repeat(12)} 1.0 level 3, 50.0%`,
+    `2026-09-01T00:00:00.000Z r-a ${'a'.repeat(12)} ${ctx.table.tableVersion} level 3, 50.0%`,
     `2026-09-02T00:00:00.000Z r-b ${'b'.repeat(12)} 0.9 level 2, 30.0% (another criteria table)`,
-    `2026-09-03T00:00:00.000Z r-c ${'c'.repeat(12)} 1.0 level 2, 31.0% (not comparable)`,
+    `2026-09-03T00:00:00.000Z r-c ${'c'.repeat(12)} ${ctx.table.tableVersion} level 2, 31.0% (not comparable)`,
     'unknown time unknown unknown ? unreadable',
   ]);
   assert.equal(ctx.report.finishedAt, null, 'fixture: not finished');

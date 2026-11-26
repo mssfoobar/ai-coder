@@ -37,7 +37,7 @@ test('stateOf: pass, fail, partial, not checked and does not apply, from a crite
     ['none', []],
   ];
   for (const [state, rows] of cases) assert.equal(stateOf(entries(rows)), state, JSON.stringify(rows));
-  assert.deepEqual(STATE_WORD, { pass: 'Done', fail: 'To do', partial: 'Partly done', nc: 'Not checked', na: 'Does not apply', none: 'Not assessed' });
+  assert.deepEqual(STATE_WORD, { pass: 'Done', gaps: 'Done, parts missing', fail: 'To do', partial: 'Partly done', nc: 'Not checked', na: 'Does not apply', none: 'Not assessed' });
 });
 
 test('start-here items come first, in the table\'s start-here order, and include the ones that are done', () => {
@@ -145,6 +145,6 @@ test('on the bundled table: seven start-here items in the agreed order, then the
   ]);
   assert.ok(!ids(todo.groups.flatMap((g) => g.items)).includes('monorepo_workspace'), 'a criterion that does not apply is not something to do');
   assert.deepEqual(todo.groups[1].items[0].proposals.map((p) => p.summary), ['Add a template']);
-  assert.deepEqual([todo.open, todo.total, todo.startHere.status], [4, 43, 'proposed']);
+  assert.deepEqual([todo.open, todo.total, todo.startHere.status], [4, 43, 'confirmed']);
   assert.equal(todoSummary(todo), '1 of 7 start-here items is open; 3 other criteria are open.');
 });

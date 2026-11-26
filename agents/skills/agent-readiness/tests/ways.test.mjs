@@ -5,7 +5,7 @@
 // word carries the result: a sentence says only what it can't.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkTable, renderHtml, renderMarkdown } from '../scripts/readiness.mjs';
+import { TABLE, checkTable, renderHtml, renderMarkdown } from '../scripts/readiness.mjs';
 import { explain, plainSentence } from '../scripts/lib/ways.mjs';
 import { AUDIT, WIDE, asFinished, complete, crit, decode, elementAt, elementsOf, elementWith, fail, find, miniTable, pageOf, rescore, scenario, skip, textOf, withoutRecord } from './helpers.mjs';
 
@@ -65,7 +65,8 @@ function assertLinksResolve(markup, name) {
   return hrefs.length;
 }
 
-const set = (v, patch) => Object.assign(v, { overrides: [], skip: null, checked: [], ...patch });
+// A verdict rewritten by hand; `missing` belongs to a PASS of a criterion with parts, so any other result drops it.
+const set = (v, patch) => { Object.assign(v, { overrides: [], skip: null, checked: [], ...patch }); if (v.result !== 'PASS') delete v.missing; return v; };
 const OLD_WORDS = [/Disjunct \d/, /\bHOLDS\b|\bNOT MET\b/, /Way \d+ of \d+/, /Not assessed/, /Summary of evidence/, /Evidence found/, /Reason not checked/, /Override applies/, /criterion passed because|criterion failed because|criterion was not checked because/];
 
 /**
@@ -326,7 +327,7 @@ scenario('Report on another table version', () => {
   const other = { ...asFinished(ctx.report, ctx.table), tableVersion: '0.9' };
   const md = renderMarkdown(other, { table: ctx.table });
   const html = renderHtml(other, { table: ctx.table });
-  const NOTE = 'Note: This report used criteria table 0.9, not 1.0, so its criteria and ways are shown by identifier only.';
+  const NOTE = `Note: This report used criteria table 0.9, not ${TABLE.tableVersion}, so its criteria and ways are shown by identifier only.`;
   const wording = [crit('pr_templates').disjuncts[0].text, crit('pr_templates').reason, crit('pr_templates').title, crit('ownership_documented').overrides[0].text, crit('work_item_defined').skip.condition];
   for (const [name, out] of [['markdown', unmd(md)], ['html', textOf(withoutRecord(html))]]) {
     assert.equal(out.split(NOTE).length - 1, 1, `${name}: the note, once`);
@@ -343,7 +344,7 @@ scenario('Report on another table version', () => {
   set(find(odd.report, 'pr_templates'), { result: 'FAIL', summary: 'x', disjuncts: [{ id: 'pr_templates.d1', holds: false, found: 'absent' }, { id: 'pr_templates.d9', holds: false, found: 'absent' }] });
   rescore(odd);
   const rendered = render(odd);
-  const ODD_NOTE = "Note: Criteria table 1.0 doesn't have pr_templates.d9, so it is shown by identifier only.";
+  const ODD_NOTE = `Note: Criteria table ${TABLE.tableVersion} doesn't have pr_templates.d9, so it is shown by identifier only.`;
   for (const [name, out] of [['markdown', unmd(rendered.md)], ['html', textOf(withoutRecord(rendered.html))]]) assert.equal(out.split(ODD_NOTE).length - 1, 1, `${name}: the note, once`);
   const items = wayItems(htmlEntry(rendered.html, 'pr_templates'));
   assert.match(items[0], /^Not met · in the repository pr_templates\.d1 /);

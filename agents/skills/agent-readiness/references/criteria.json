@@ -1,7 +1,7 @@
 {
-  "tableVersion": "1.0",
+  "tableVersion": "1.1",
   "startHere": {
-    "status": "proposed",
+    "status": "confirmed",
     "criteria": [
       "agents_md",
       "tests_runnable",
@@ -24,9 +24,19 @@
       "disjuncts": [
         {
           "id": "lint_format.d1",
-          "text": "A linter and a formatter are both configured for the unit's stack. One tool that does both counts (for example Biome, Ruff, or `gofmt` with `go vet` or golangci-lint). A linter with no formatter, or a formatter with no linter, does not count, and the FAIL names the missing one.",
+          "text": "At least one of the parts holds. One tool that does both counts for both (for example Biome, Ruff, or `gofmt` with `go vet` or golangci-lint).",
           "where": "in-tree",
           "system": null
+        }
+      ],
+      "parts": [
+        {
+          "id": "lint_format.p1",
+          "text": "A linter is configured for the unit's stack."
+        },
+        {
+          "id": "lint_format.p2",
+          "text": "A formatter is configured for the unit's stack."
         }
       ],
       "overrides": [],
@@ -183,9 +193,19 @@
       "disjuncts": [
         {
           "id": "monorepo_workspace.d1",
-          "text": "Workspace configuration defines package boundaries, and tooling keeps each shared library at one version across packages: a check that fails on a mismatch (for example syncpack or a custom CI check), or a mechanism that declares each version once (for example a pnpm catalog, a Gradle version catalog, Maven `dependencyManagement`, a Cargo workspace's `[workspace.dependencies]` or a Go workspace with one `go.mod`). Workspace configuration without either does not count, and the FAIL says which part is missing.",
+          "text": "At least one of the parts holds.",
           "where": "in-tree",
           "system": null
+        }
+      ],
+      "parts": [
+        {
+          "id": "monorepo_workspace.p1",
+          "text": "Workspace configuration defines package boundaries."
+        },
+        {
+          "id": "monorepo_workspace.p2",
+          "text": "Tooling keeps each shared library at one version across packages: a check that fails on a mismatch (for example syncpack or a custom CI check), or a mechanism that declares each version once (for example a pnpm catalog, a Gradle version catalog, Maven `dependencyManagement`, a Cargo workspace's `[workspace.dependencies]` or a Go workspace with one `go.mod`)."
         }
       ],
       "overrides": [],
@@ -507,9 +527,23 @@
       "disjuncts": [
         {
           "id": "one_command_setup.d1",
-          "text": "Documentation gives a single command or short sequence from a fresh clone to a running development state, and all three parts hold. In a repository with several applications, a sequence that brings up at least one of them counts, and parts 2 and 3 are read for what that sequence starts. (1) Each command in the sequence resolves to a declared script, task-runner target or ecosystem tool (for example `go run` or `docker compose up`), or is a shell or git command such as `cd`, `cp` or `git clone`; a command that resolves to nothing, such as `pnpm dev` with no `dev` script, does not count. (2) Where tracked application source or runtime configuration reads an environment variable, an environment template (`.env.example` or equivalent) is tracked, or the required variables are documented in the README or the root entry document. (3) Where what the sequence starts declares a service dependency in a manifest (a database, a broker, a cache), the sequence starts that service too, through a compose file or an equivalent. A part whose \"where\" does not hold is met. The FAIL names each part that is missing.",
+          "text": "Documentation gives a single command or short sequence from a fresh clone to a running development state, and at least one of the parts that apply holds. In a repository with several applications, a sequence that brings up at least one of them counts, and parts 2 and 3 are read for what that sequence starts. A part whose \"where\" does not hold does not apply.",
           "where": "in-tree",
           "system": null
+        }
+      ],
+      "parts": [
+        {
+          "id": "one_command_setup.p1",
+          "text": "Each command in the sequence resolves to a declared script, task-runner target or ecosystem tool (for example `go run` or `docker compose up`), or is a shell or git command such as `cd`, `cp` or `git clone`; a command that resolves to nothing, such as `pnpm dev` with no `dev` script, does not count."
+        },
+        {
+          "id": "one_command_setup.p2",
+          "text": "Where tracked application source or runtime configuration reads an environment variable, an environment template (`.env.example` or equivalent) is tracked, or the required variables are documented in the README or the root entry document."
+        },
+        {
+          "id": "one_command_setup.p3",
+          "text": "Where what the sequence starts declares a service dependency in a manifest (a database, a broker, a cache), the sequence starts that service too, through a compose file or an equivalent."
         }
       ],
       "overrides": [],
@@ -526,9 +560,19 @@
       "disjuncts": [
         {
           "id": "reproducible_install.d1",
-          "text": "Both parts hold. (1) Every dependency manifest in the repository, deploy and auxiliary components included, is pinned: covered by a committed lockfile (such as `pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `bun.lock`, `poetry.lock`, `uv.lock`, `Pipfile.lock`, `go.sum`, `Cargo.lock`, `Gemfile.lock` or `gradle.lockfile`), a `requirements.txt` with `==` on every requirement line, or, for Maven, a `pom.xml` whose every declared dependency and plugin version is explicit (no ranges, no `SNAPSHOT`, no `LATEST`/`RELEASE`); a version managed by a parent or imported BOM counts as explicit when that parent or BOM version is itself explicit. Manifests in the inventory's excluded directories (fixtures, templates, examples, tests) are not counted. (2) The toolchain is pinned by one of: a `.devcontainer/devcontainer.json` naming an image; a Nix flake or shell; or exact runtime version pins covering every declared ecosystem (`.tool-versions` or `mise.toml` for any runtime, `.nvmrc`/`.node-version` for Node, the `toolchain` line of `go.mod` for Go, or its `go` line where there is none, `.java-version`/`.sdkmanrc` for Java, `.python-version` for Python, `rust-toolchain.toml` for Rust). Ranges and minimums do not count, and neither does a `packageManager` field. A repository that tracks no dependency manifest meets part 1. The FAIL names the unpinned manifest or the unpinned runtime.",
+          "text": "At least one of the parts that apply holds.",
           "where": "in-tree",
           "system": null
+        }
+      ],
+      "parts": [
+        {
+          "id": "reproducible_install.p1",
+          "text": "Every dependency manifest in the repository, deploy and auxiliary components included, is pinned: covered by a committed lockfile (such as `pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `bun.lock`, `poetry.lock`, `uv.lock`, `Pipfile.lock`, `go.sum`, `Cargo.lock`, `Gemfile.lock` or `gradle.lockfile`), a `requirements.txt` with `==` on every requirement line, or, for Maven, a `pom.xml` whose every declared dependency and plugin version is explicit (no ranges, no `SNAPSHOT`, no `LATEST`/`RELEASE`); a version managed by a parent or imported BOM counts as explicit when that parent or BOM version is itself explicit. Manifests in the inventory's excluded directories (fixtures, templates, examples, tests) are not counted. In a repository that tracks no dependency manifest, this part does not apply."
+        },
+        {
+          "id": "reproducible_install.p2",
+          "text": "The toolchain is pinned by one of: a `.devcontainer/devcontainer.json` naming an image; a Nix flake or shell; or exact runtime version pins covering every declared ecosystem (`.tool-versions` or `mise.toml` for any runtime, `.nvmrc`/`.node-version` for Node, the `toolchain` line of `go.mod` for Go, or its `go` line where there is none, `.java-version`/`.sdkmanrc` for Java, `.python-version` for Python, `rust-toolchain.toml` for Rust). Ranges and minimums do not count, and neither does a `packageManager` field."
         }
       ],
       "overrides": [],
@@ -545,9 +589,31 @@
       "disjuncts": [
         {
           "id": "production_signals.d1",
-          "text": "All of these hold for the unit. (1) Logs: it writes logs through a logging library or a dedicated logger module rather than bare printing. (2) Errors: errors are recorded with their type, message and stack trace, by an error tracker or by the logger. (3) Metrics: metrics are instrumented. (4) Traces: where the unit handles inbound requests, trace or request-id propagation is instrumented. (5) Scrubbing: redaction is configured in every logger the unit writes through or in a layer they all pass through, or a document that applies to the unit names the values logs must not carry or must mask (tokens, passwords, personal data). The FAIL names each part that is missing.",
+          "text": "At least one of the parts that apply holds for the unit. A part whose \"where\" does not hold does not apply.",
           "where": "in-tree",
           "system": null
+        }
+      ],
+      "parts": [
+        {
+          "id": "production_signals.p1",
+          "text": "Logs: the unit writes logs through a logging library or a dedicated logger module rather than bare printing."
+        },
+        {
+          "id": "production_signals.p2",
+          "text": "Errors: errors are recorded with their type, message and stack trace, by an error tracker or by the logger."
+        },
+        {
+          "id": "production_signals.p3",
+          "text": "Metrics: metrics are instrumented."
+        },
+        {
+          "id": "production_signals.p4",
+          "text": "Traces: where the unit handles inbound requests, trace or request-id propagation is instrumented."
+        },
+        {
+          "id": "production_signals.p5",
+          "text": "Scrubbing: redaction is configured in every logger the unit writes through or in a layer they all pass through, or a document that applies to the unit names the values logs must not carry or must mask (tokens, passwords, personal data)."
         }
       ],
       "overrides": [],
@@ -632,15 +698,29 @@
       "disjuncts": [
         {
           "id": "secrets_kept_out.d1",
-          "text": "All three hold. (1) `.gitignore` excludes local environment files (such as `.env`), and keeps the template where there is one. (2) A secret scanner runs over tracked content in CI or a pre-commit hook, and a finding fails that check; a scanner that only reports does not count, and the assessor does not judge individual literals. (3) Secrets reach the application by reference: through a secrets manager, CI secret bindings, SOPS/age, or an ignored `.env` with a committed template. A repository whose code and configuration read no secret meets part 3. The FAIL names each part that is missing.",
+          "text": "At least one of the parts that apply holds.",
           "where": "in-tree",
           "system": null
         },
         {
           "id": "secrets_kept_out.d2",
-          "text": "Where forge access was declared: parts 1 and 3 of the first way hold, and the forge's native secret scanning with push protection is enabled.",
+          "text": "Where forge access was declared: the forge's native secret scanning with push protection is enabled, which meets part 2.",
           "where": "hosted",
           "system": "forge"
+        }
+      ],
+      "parts": [
+        {
+          "id": "secrets_kept_out.p1",
+          "text": "`.gitignore` excludes local environment files (such as `.env`), and keeps the template where there is one."
+        },
+        {
+          "id": "secrets_kept_out.p2",
+          "text": "A secret scanner runs over tracked content in CI or a pre-commit hook, and a finding fails that check; a scanner that only reports does not count, and the assessor does not judge individual literals."
+        },
+        {
+          "id": "secrets_kept_out.p3",
+          "text": "Secrets reach the application by reference: through a secrets manager, CI secret bindings, SOPS/age, or an ignored `.env` with a committed template. In a repository whose code and configuration read no secret, this part does not apply."
         }
       ],
       "overrides": [],
@@ -775,15 +855,25 @@
       "disjuncts": [
         {
           "id": "merge_bar_documented.d1",
-          "text": "The root entry document or `CONTRIBUTING.md` (or a document one of them links to) lists the checks that must pass before merge and states who or what decides a merge. Review by an AI reviewer satisfies the second part where the policy says so. A statement that another active document contradicts does not count.",
+          "text": "At least one of the parts holds in the root entry document or `CONTRIBUTING.md` (or a document one of them links to). A statement that another active document contradicts does not count.",
           "where": "in-tree",
           "system": null
         },
         {
           "id": "merge_bar_documented.d2",
-          "text": "In-tree branch-protection-as-code (a ruleset or branch-protection file the repository applies) or a CI aggregator job the repository names as the merge gate lists the checks that must pass, and a tracked document states who or what decides a merge. A CI workflow on its own does not count, however its jobs are named.",
+          "text": "Part 1 holds in in-tree branch-protection-as-code (a ruleset or branch-protection file the repository applies) or in a CI aggregator job the repository names as the merge gate, or part 2 holds in any tracked document. A CI workflow on its own does not count for part 1, however its jobs are named.",
           "where": "in-tree",
           "system": null
+        }
+      ],
+      "parts": [
+        {
+          "id": "merge_bar_documented.p1",
+          "text": "The checks that must pass before merge are listed."
+        },
+        {
+          "id": "merge_bar_documented.p2",
+          "text": "Who or what decides a merge is stated. Review by an AI reviewer satisfies this part where the policy says so."
         }
       ],
       "overrides": [],

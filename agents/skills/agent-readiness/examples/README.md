@@ -16,7 +16,7 @@ cat > /tmp/scope.json <<'JSON'
 }
 JSON
 
-node /path/to/installed/ai-coder-readiness/scripts/readiness.mjs draft /tmp/scope.json \
+node /path/to/installed/agent-readiness/scripts/readiness.mjs draft /tmp/scope.json \
   --repo /path/to/repo --out /tmp/draft.json
 ```
 
@@ -35,7 +35,7 @@ The same from a script:
 
 ```js
 import { writeFileSync } from 'node:fs';
-import { TABLE, createReport, gitTree } from '/path/to/installed/ai-coder-readiness/scripts/readiness.mjs';
+import { TABLE, createReport, gitTree } from '/path/to/installed/agent-readiness/scripts/readiness.mjs';
 
 const tree = gitTree('/path/to/repo');
 const audit = { roots: ['.'], exclusions: [], hosted: [], verification: null, developerAdded: [] };
@@ -46,7 +46,7 @@ writeFileSync('/tmp/draft.json', `${JSON.stringify(draft, null, 2)}\n`);
 Then finish it with the command, which only wraps `finishReport`:
 
 ```bash
-node /path/to/installed/ai-coder-readiness/scripts/readiness.mjs report /tmp/draft.json \
+node /path/to/installed/agent-readiness/scripts/readiness.mjs report /tmp/draft.json \
   --repo /path/to/repo --out ~/readiness-reports/repo
 ```
 
@@ -67,7 +67,7 @@ A finished report can be rendered again later, on another machine and without
 the repository, into a directory that does not exist yet:
 
 ```bash
-node /path/to/installed/ai-coder-readiness/scripts/readiness.mjs render \
+node /path/to/installed/agent-readiness/scripts/readiness.mjs render \
   ~/readiness-reports/repo/readiness-20261012T080000Z-0123abcd/readiness.json --out /tmp/rendered
 ```
 
