@@ -127,7 +127,7 @@ export function buildBundle({ packFile, manifestFile, version, outDir, skills = 
       log(`${entry.name} (${entry.pack}): fetching ${entry.source} at ${entry.commit}`);
       try {
         const result = processEntry(entry, { work, repo, scanner, env });
-        log(`${entry.name}: hash ${result.snapshot.hash}; ${result.snapshot.scan.tool} ${result.snapshot.scan.version} ${result.snapshot.scan.result} (score ${result.snapshot.scan.score}, ${result.snapshot.scan.findings} findings, ${result.snapshot.scan.seconds}s)`);
+        log(`${entry.name}: hash ${result.snapshot.hash}; ${result.snapshot.scan.tool} ${result.snapshot.scan.version} ${result.snapshot.scan.result} (score ${result.snapshot.scan.score}, ${result.snapshot.scan.findings} findings, ${result.snapshot.scan.accepted} accepted, ${result.snapshot.scan.seconds}s)`);
         return result;
       } catch (error) {
         throw new Error(`${entry.name}: ${error.message} (a skill of pack ${entry.pack})`);

@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readTar } from '../lib/tar.mjs';
 import { baselineFor } from '../lib/scan.mjs';
+import { NAME } from '../lib/name.mjs';
 import { FAKE_SCANNER, fakePackBundle, packRepos } from './fixtures/registry.mjs';
 import { buildBundle } from '../lib/bundle.mjs';
 import { scratch } from './fixtures/scratch.mjs';
@@ -90,7 +91,7 @@ test('a used pack\'s accepted entries travel with its skill', LIMIT, (t) => {
 
 test('the baseline escapes glob characters, so an entry means exactly its file and text', () => {
   const b = baselineFor([{ rule: 'P2', file: 'a/[x]*.md', message: 'why? *', reason: 'r' }]);
-  assert.deepEqual(b.rules, [{ id: 'P2', path: 'a/[[]x][*].md', message: '*why[?] [*]*', reason: 'aikit-accepted-0: r' }]);
+  assert.deepEqual(b.rules, [{ id: 'P2', path: 'a/[[]x][*].md', message: '*why[?] [*]*', reason: `${NAME}-accepted-0: r` }]);
   assert.equal(b.version, 2);
 });
 

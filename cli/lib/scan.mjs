@@ -4,6 +4,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { NAME } from './name.mjs';
 
 export const SCANNER = {
   tool: 'skillspector',
@@ -22,7 +23,7 @@ const scanArgs = (dir, report) => ['scan', dir, '--no-llm', '--format', 'json', 
 // must contain. Matching hits are dropped before scoring. The file is written in
 // the bundler's work folder, never in the skill, and each reason starts with the
 // entry's index, so the report says which entry matched which hit.
-const TAG = 'aikit-accepted-';
+const TAG = `${NAME}-accepted-`;
 const globText = (text) => text.replace(/[*?[]/g, (c) => `[${c}]`);
 export function baselineFor(accepted) {
   return {
