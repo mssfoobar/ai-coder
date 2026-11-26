@@ -337,7 +337,7 @@ scenario('Shown beside the level', (t) => {
   assert.ok(r.md.indexOf('**Readiness:**') > 0 && r.md.indexOf('## Outcome signals') > r.md.indexOf('**Readiness:**') && r.md.indexOf('## Outcome signals') < r.md.indexOf('## Application coverage'));
   const page = pageOf(r.html);
   assert.ok(page.indexOf('<h2 id="score">') > 0 && page.indexOf('<h2 id="outcomes">') > page.indexOf('<h2 id="score">'), 'the HTML shows them after the score');
-  const scoreText = textOf(page.slice(page.indexOf('<h2 id="score">'), page.indexOf('<h2 id="results">')));
+  const scoreText = textOf(page.slice(page.indexOf('<h2 id="score">'), page.indexOf('<h2 ', page.indexOf('<h2 id="score">') + 1)));
   assert.equal(/revert|pull request/i.test(scoreText), false, 'and the score section states no signal');
   const off = finish(ctx, { forge: false, iso: '2026-10-15T10:00:00.000Z' });
   for (const [name, text] of [['markdown', outcomesSection(off.md)], ['html', htmlOutcomes(off.html)]]) assert.match(text, /not checked \(forge: no forge was declared\)/, `${name}: a not-checked signal's system`);

@@ -96,7 +96,7 @@ scenario('Empty category', () => {
   assert.equal(ctx.report.scores.general.categories[GROUP], null);
   assert.match(renderMarkdown(asFinished(ctx.report, ctx.table), { table: ctx.table }), new RegExp(`${GROUP} no scored criteria`));
   const page = pageOf(renderHtml(asFinished(ctx.report, ctx.table), { table: ctx.table }));
-  const rows = elementsOf(page.slice(page.indexOf('<h2 id="score">'), page.indexOf('<h2 id="results">')), '<tr').map(textOf).map((r) => r.trim());
+  const rows = elementsOf(page.slice(page.indexOf('<h2 id="score">'), page.indexOf('<h2 ', page.indexOf('<h2 id="score">') + 1)), '<tr').map(textOf).map((r) => r.trim());
   const groups = [...new Set(TABLE.criteria.map((c) => c.group))];
   assert.deepEqual(rows.slice(1).map((r) => groups.find((g) => r.startsWith(g))), groups, 'one row per category, in table order');
   assert.equal(rows.find((r) => r.startsWith(GROUP)), `${GROUP} not scored`, 'the HTML says the empty category is not scored');

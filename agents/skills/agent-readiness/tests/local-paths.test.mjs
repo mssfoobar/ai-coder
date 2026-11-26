@@ -362,7 +362,6 @@ test('render errors name the field and never echo a value from the report', () =
   const hostile = { schemaVersion: PLANT, tableVersion: PLANT, provenance: { table: { sha256: PLANT } }, scores: { general: { level: 1, rate: {}, pass: 0, fail: 0, criteria: { [PLANT]: 1 }, categories: {}, tags: {}, skips: [], couldNotCheck: [] } } };
   const errors = renderErrors(hostile, TABLE).join('\n');
   assert.match(errors, /schemaVersion/, 'control: the schema version is an error');
-  assert.match(errors, /criteria table/, 'control: the table is an error');
   assert.match(errors, /scores\.general\.criteria/, 'control: the criterion score is an error');
   assert.ok(!errors.includes('PLANTED'), errors);
 });

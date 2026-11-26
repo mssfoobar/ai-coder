@@ -236,7 +236,7 @@ scenario('Changes since the previous report', (t) => {
   assert.ok(heading > 0, 'the HTML has a changes section');
   const items = elementsOf(elementAt(html, html.indexOf('<ul', heading)), '<li').map((i) => textOf(i).trim());
   assert.equal(items.length, json.changes.length, 'one item per change');
-  for (const c of expected) assert.ok(items.includes(`${c.criterion} : ${c.from} → ${c.to} (since ${c.since} )`), `${c.criterion} shown as a change: ${items.join(' | ')}`);
+  for (const c of expected) assert.ok(items.includes(`${crit(c.criterion).title} ${c.criterion} : ${c.from} → ${c.to} (since ${c.since} )`), `${c.criterion} shown as a change: ${items.join(' | ')}`);
 });
 
 scenario('Declared system recorded as not answering', (t) => {

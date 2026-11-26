@@ -24,6 +24,8 @@ export function stateOf(entries) {
 
 export const STATE_WORD = { pass: 'Done', gaps: 'Done, parts missing', fail: 'To do', partial: 'Partly done', nc: 'Not checked', na: 'Does not apply', none: 'Not assessed' };
 const OPEN = new Set(['gaps', 'fail', 'partial', 'nc', 'none']);
+/** Whether a state is open: anything but Done and Does not apply. */
+export const isOpen = (state) => OPEN.has(state);
 export const NOT_ASSESSED = 'No application was assessed, so this was not looked at. Name the directories to assess as applications when the scope is set, and run again.';
 
 /** The systems an unchecked entry needed, for the "run again" advice. */

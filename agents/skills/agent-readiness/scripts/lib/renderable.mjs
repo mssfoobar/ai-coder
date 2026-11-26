@@ -1,11 +1,11 @@
 // What a renderer checks before it renders. Rendering does not re-run
 // validation: that needs the assessed checkout, and finishReport ran it once
 // before the report was written. A renderer only makes sure it holds a finished
-// report of this schema major, finished against the very table it was given, so
-// a report is never rendered against another table's text. An error names the
-// field, never the value the report holds there.
+// report of this schema major whose shape it can read. A report finished against
+// another criteria table (an older version, or another copy) still renders, by
+// identifier only (`sameTable` in ways.mjs), so it is never shown with another
+// table's text. An error names the field, never the value the report holds there.
 import { SCHEMA_VERSION } from './report.mjs';
-import { tableSha256 } from './table.mjs';
 import { shapeErrors } from './validate.mjs';
 
 const major = (version) => String(version ?? '').split('.')[0];
@@ -70,8 +70,8 @@ function partsErrors(parts, at) {
   });
 }
 
-/** Why `report` cannot be rendered with `table`; empty when it can. */
-export function renderErrors(report, table) {
+/** Why `report` cannot be rendered; empty when it can. The table is not consulted: any table's report renders. */
+export function renderErrors(report, _table) {
   if (!isObj(report)) return ['the report is not a JSON object'];
   const errors = [];
   if (major(report.schemaVersion) !== major(SCHEMA_VERSION)) errors.push(`schemaVersion is not ${major(SCHEMA_VERSION)}.x, which this helper renders`);
@@ -81,11 +81,6 @@ export function renderErrors(report, table) {
   if (!isObj(report.revision)) errors.push('the report records no revision');
   errors.push(...observationErrors(report.observations));
   errors.push(...skipErrors(report.verdicts));
-  const stated = report.provenance?.table?.sha256;
-  const actual = tableSha256(table);
-  if (stated !== actual) {
-    errors.push(`the report was finished against another criteria table than this one (${table.tableVersion}, sha256 ${actual}): render it with the skill release that finished it`);
-  }
   if (errors.length) return errors;
   return shapeErrors(report);
 }
