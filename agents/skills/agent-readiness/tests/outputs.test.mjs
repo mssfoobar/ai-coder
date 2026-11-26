@@ -8,10 +8,10 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EMBEDDED_ID, INDEX_FILES, SCHEMA_VERSION, TABLE, createReport, finishReport, gitTree, redactReport, redactSecrets, renderHtml } from '../scripts/readiness.mjs';
+import { INDEX_FILES, SCHEMA_VERSION, TABLE, createReport, finishReport, gitTree, redactReport, redactSecrets, renderHtml } from '../scripts/readiness.mjs';
 import { main } from '../scripts/lib/cli.mjs';
 import { INDEX_GENERATOR, indexHtml } from '../scripts/lib/history-index.mjs';
-import { AUDIT, FORGE, REPO_FILES, TRACKER, asFinished, committedRepo, complete, crit, embeddedRecord, fail, find, pass, reachable, reportFor, rescore, scenario, skip, withoutRecord } from './helpers.mjs';
+import { AUDIT, FORGE, REPO_FILES, TRACKER, asFinished, committedRepo, complete, crit, fail, find, pass, reachable, reportFor, rescore, scenario, skip } from './helpers.mjs';
 
 const { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } = nodeFs;
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -81,16 +81,13 @@ scenario('Rendering into an existing directory', (t) => {
   }
   assert.deepEqual(Object.fromEntries(readdirSync(result.dir).map((f) => [f, readFileSync(join(result.dir, f), 'utf8')])), before, "the report's own directory is untouched");
   assert.deepEqual(readdirSync(empty), [], 'nothing written into an existing empty directory');
-  // A draft, a report of another table, or a file that does not parse: exit 1, nothing created.
+  // A draft or a file that does not parse: exit 1, nothing created.
   const drafts = tempDir(t, 'readiness-drafts-');
   const draftPath = join(drafts, 'draft.json');
   writeFileSync(draftPath, JSON.stringify(ctx.draft));
-  const otherTable = join(drafts, 'other.json');
-  const json = readJson(result.paths.json);
-  writeFileSync(otherTable, JSON.stringify({ ...json, provenance: { ...json.provenance, table: { sha256: '0'.repeat(64) } } }));
   const broken = join(drafts, 'broken.json');
   writeFileSync(broken, '{ not json');
-  for (const [path, message] of [[draftPath, /no reportId, so it is not a finished report/], [otherTable, /finished against another criteria table than this one/], [broken, /cannot read .*broken\.json/], [join(drafts, 'missing.json'), /cannot read/]]) {
+  for (const [path, message] of [[draftPath, /no reportId, so it is not a finished report/], [broken, /cannot read .*broken\.json/], [join(drafts, 'missing.json'), /cannot read/]]) {
     const target = join(drafts, `out-${basename(path)}`);
     const errs = [];
     assert.equal(main(['render', path, '--out', target], { out: () => {}, err: (l) => errs.push(l) }), 1, path);
@@ -98,7 +95,7 @@ scenario('Rendering into an existing directory', (t) => {
     assert.ok(errs.every((l) => !l.includes('\n')), 'one error per line');
     assert.equal(existsSync(target), false, `${target} must not be created`);
   }
-  assert.deepEqual(readdirSync(drafts).sort(), ['broken.json', 'draft.json', 'other.json'], 'no temporary entry left');
+  assert.deepEqual(readdirSync(drafts).sort(), ['broken.json', 'draft.json'], 'no temporary entry left');
   // Usage errors exit 2.
   // `publish` is no longer a command: it is a usage error like any other unknown word.
   for (const args of [['render', result.paths.json], ['render'], ['upload', result.paths.json, '--out', 'x'], ['publish', result.paths.json], []]) {
@@ -196,37 +193,19 @@ test('a failed write of a rendering exits 1 and leaves nothing behind', (t) => {
   }
 });
 
-// ── the embedded record ─────────────────────────────────────────────────────
+// ── no script in the written page ───────────────────────────────────────────
 
-scenario('Embedded report record', (t) => {
+scenario('Written page holds no script', (t) => {
   const ctx = setup(t);
   const draft = structuredClone(ctx.draft);
   find(draft, 'pr_templates').summary = 'ends </script><script>alert(1)</script> and <!-- & "quotes"';
-  find(draft, 'pr_templates').disjuncts[0].found = '</SCRIPT > line para bidi‮';
+  find(draft, 'pr_templates').disjuncts[0].found = '</SCRIPT > line para bidi\u202e';
   const result = finish(ctx, draft, '2026-10-12T08:00:00.000Z');
   assert.equal(result.ok, true, JSON.stringify(result.errors));
   const html = readFileSync(result.paths.html, 'utf8');
-  const blocks = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
-  assert.deepEqual(blocks.map((m) => m[1].trim()), [`type="application/json" id="${EMBEDDED_ID}"`], 'exactly one script element: the record, which nothing executes');
-  const [, , text] = blocks[0];
-  for (const raw of ['<', '>', '&', ' ', ' ', '‮']) assert.equal(text.includes(raw), false, `raw ${JSON.stringify(raw)} in the record`);
-  const json = readJson(result.paths.json);
-  assert.deepEqual(JSON.parse(text), json, 'the record round-trips to readiness.json');
-  assert.deepEqual(embeddedRecord(html), json);
-  assert.ok(html.trimEnd().endsWith(`${text}</script>\n</body>\n</html>`), 'the record is the last thing in the body, after everything a reader sees');
-  // The payload cannot close the element or open another: outside the record there is no script element at all.
-  const markup = withoutRecord(html);
-  assert.equal(/<script\b|<\/script>/i.test(markup), false, 'the payload never becomes a script element');
-  assert.ok(markup.includes('&lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt; and &lt;!-- &amp; &quot;quotes&quot;'), 'control: it is shown as text');
-});
-
-test('the embedded record is redacted even when the report given to the renderer is not', () => {
-  const ctx = rich();
-  const token = `ghp${'_'}${'Ab1'.repeat(12)}`; // built at run time so no scanner reads a literal token
-  find(ctx.report, 'pr_templates').summary = `leaks ${token} and password=hunter2correct`;
-  const html = renderHtml(asFinished(ctx.report, ctx.table), { table: ctx.table });
-  assert.ok(!html.includes('hunter2correct') && !html.includes(token.slice(0, 10)));
-  assert.equal(embeddedRecord(html).verdicts.find((v) => v.criterion === 'pr_templates').summary, redactSecrets(`leaks ${token} and password=hunter2correct`));
+  assert.equal(/<script\b|<\/script>/i.test(html), false, 'the written page has no script element, and the payload never becomes one');
+  assert.ok(html.includes('&lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt; and &lt;!-- &amp; &quot;quotes&quot;'), 'control: it is shown as text');
+  assert.ok(html.trimEnd().endsWith('</main>\n</body>\n</html>'), 'the page ends with what a reader sees');
 });
 
 // ── redaction of every written file ─────────────────────────────────────────

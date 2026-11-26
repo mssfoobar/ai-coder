@@ -72,7 +72,7 @@ const mdProposals = (md) => md.slice(md.indexOf('## Proposals')).split('\n').fil
 /** The visible text of each proposal the HTML shows on a criterion's to-do item, in order. */
 function htmlProposals(html, criterion) {
   const at = html.indexOf(`<a href="#c-${criterion}">`);
-  assert.ok(at >= 0 && at < html.indexOf('<h2 id="score">'), `a to-do item for ${criterion}`);
+  assert.ok(at > html.indexOf('<h2 id="score">') && at < html.indexOf('<h2 id="results">'), `a to-do item for ${criterion}`);
   return elementsOf(elementAt(html, html.lastIndexOf('<li>', at)), '<p').filter((p) => p.startsWith('<p><b>Proposed:</b>')).map((p) => textOf(p).replace(/\s+/g, ' '));
 }
 

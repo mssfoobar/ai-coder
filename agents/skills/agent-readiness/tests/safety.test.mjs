@@ -112,11 +112,13 @@ test('scoped trees drop paths outside every root', () => {
   assert.equal(tree.read('b/y.go'), null);
 });
 
-test('rendering refuses a report finished against another criteria table', () => {
+test('rendering a report finished against another criteria table shows it by identifier only', () => {
   const ctx = complete();
   const report = asFinished(ctx.report, ctx.table);
   report.provenance.table.sha256 = '0'.repeat(64);
-  assert.throws(() => renderMarkdown(report, { table: ctx.table }), /Cannot render this report:[\s\S]*finished against another criteria table than this one/);
+  const md = renderMarkdown(report, { table: ctx.table });
+  assert.ok(md.includes('shown by identifier only'), 'the note');
+  assert.equal(md.includes(crit('pr_templates').title), false, 'no wording from this table');
 });
 
 

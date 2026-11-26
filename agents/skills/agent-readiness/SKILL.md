@@ -3,7 +3,7 @@ name: agent-readiness
 description: Assess how ready a repository is for work with AI coding agents, and give the team a to-do list. Checks 43 criteria with binary, evidence-backed verdicts and writes an offline report that lists the "start here" items first, then everything else that is open, then a level from the overall pass rate. Use when a developer asks to assess repository readiness, agent readiness or AI readiness, asks where to start with AI coding agents, wants the best improvements for agents, or wants a readiness report.
 license: Proprietary
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   owner: AI Coder maintainers
   status: beta
 ---
@@ -21,8 +21,9 @@ Each criterion carries its category and the reason it is asked. The table also
 names seven **start-here** criteria. The bundled references are the whole
 contract; nothing outside the installed skill is needed.
 
-**The value of a run is the to-do list, not the score.** The report leads with
-the start-here items in order, then every other criterion that is not done.
+**The value of a run is the to-do list, not the score.** Under one line of level
+and score, the report gives the start-here items in order, then every other
+criterion that is not done.
 Write each entry's `summary` so that a person who reads only that line knows
 what is missing and where.
 

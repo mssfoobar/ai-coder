@@ -1,14 +1,16 @@
-// The renderings (Markdown and one self-contained HTML document): both lead
-// with the to-do list, refuse an invalid report and redact; the HTML is static,
-// with no script and nothing loaded, carries every value in its markup and no
-// markup from report text.
+// The renderings (Markdown and one self-contained HTML document): the Markdown
+// leads with the to-do list, the HTML with the level and score and then the
+// to-do list; both refuse an invalid report, render one finished on another
+// table by identifier only, and redact. The HTML is static, with no script
+// element and nothing loaded, carries every value in its markup and no markup
+// from report text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BAND_RULE, EMBEDDED_ID, renderHtml, renderMarkdown, validateReport } from '../scripts/readiness.mjs';
+import { BAND_RULE, renderHtml, renderMarkdown, validateReport } from '../scripts/readiness.mjs';
 import { contentSecurityPolicy } from '../scripts/lib/html.mjs';
-import { START_HERE_PROPOSED } from '../scripts/lib/todo.mjs';
+import { START_HERE_PROPOSED, stateOf } from '../scripts/lib/todo.mjs';
 import { RESULT, resultKind } from '../scripts/lib/ways.mjs';
-import { AUDIT, BASE, FORGE, WIDE, asFinished, complete, crit, decode, elementAt, elementsOf, elementWith, embeddedRecord, escape, fail, find, finishedReport, miniTable, pageOf, rescore, richReport, scenario, skip, textOf, withoutRecord } from './helpers.mjs';
+import { AUDIT, BASE, FORGE, WIDE, asFinished, complete, crit, decode, elementAt, elementsOf, elementWith, escape, fail, find, finishedReport, miniTable, pageOf, rescore, richReport, scenario, skip, textOf } from './helpers.mjs';
 import { TABLE, checkTable } from '../scripts/readiness.mjs';
 
 const render = (ctx) => ({ md: renderMarkdown(asFinished(ctx.report, ctx.table), { table: ctx.table }), html: renderHtml(asFinished(ctx.report, ctx.table), { table: ctx.table }) });
@@ -42,7 +44,7 @@ function entryOf(html, v) {
 /** A criterion's item in the to-do list (Start here or To do). */
 function todoItemOf(html, id) {
   const at = html.indexOf(`<a href="#c-${id}">`);
-  assert.ok(at >= 0 && at < html.indexOf('<h2 id="score">'), `a to-do item for ${id}`);
+  assert.ok(at > html.indexOf('<h2 id="score">') && at < html.indexOf('<h2 id="results">'), `a to-do item for ${id}`);
   return elementAt(html, html.lastIndexOf('<li>', at));
 }
 
@@ -130,7 +132,7 @@ scenario('Rendered report', () => {
   const score = textOf(sectionOf(html, 'score'));
   assert.ok(score.includes(`Level ${g.level} of 5`) && score.includes(`${g.rate.display} of criteria pass`), 'html: level and rate');
   assert.ok(score.includes(`${Object.keys(g.criteria).length} scored criteria · ${n.PASS} entries pass, ${n.FAIL} fail, ${n.SKIP} skipped`), `html: entry counts in ${score}`);
-  assert.ok(score.replace(/\s+/g, ' ').includes('Not checked, and counted as not passing: agent_sandboxing (forge), work_item_defined (tracker).'), `html: each criterion not checked, with its system, in ${score}`);
+  assert.ok(score.replace(/\s+/g, ' ').includes(`Not checked, and counted as not passing: ${crit('agent_sandboxing').title} agent_sandboxing (needs forge), ${crit('work_item_defined').title} work_item_defined (needs tracker).`), `html: each criterion not checked, with its system, in ${score}`);
   assert.ok(text.includes(`Revision ${REV.commit} (clean tree)`), 'html: revision');
   for (const v of r.verdicts) {
     const entry = textOf(entryOf(html, v));
@@ -180,16 +182,24 @@ test('a criterion row states Pass, Fail, Partial, Not checked or Does not apply 
   assert.equal(statusWord(html, 'monorepo_workspace'), 'Does not apply');
 });
 
-test('criteria are listed in table order within each category, and categories in table order', () => {
+test('open criteria are folded under Open items in detail, the rest under What passed, each in table order by category', () => {
   const ctx = mixed();
-  const results = sectionOf(render(ctx).html, 'results');
-  const groups = [...new Set(ctx.table.criteria.map((c) => c.group))];
-  assert.deepEqual(elementsOf(results, '<h3').map((h) => textOf(h).trim()), groups, 'one heading per category, in table order');
-  const parts = results.split(/<h3>[^<]*<\/h3>/).slice(1);
-  for (const [i, part] of parts.entries()) {
-    const ids = [...part.matchAll(/<summary id="c-([a-z0-9_]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(ids, ctx.table.criteria.filter((c) => c.group === groups[i]).map((c) => c.id), groups[i]);
+  const { html } = render(ctx);
+  const open = new Set(['pr_templates', 'lint_format', 'test_performance_tracking', 'work_item_defined', 'agent_sandboxing'].filter((id) => !['pass', 'na'].includes(stateOf(ctx.report.verdicts.filter((v) => v.criterion === id)))));
+  for (const [id, wanted] of [['results', (c) => open.has(c.id)], ['done', (c) => !open.has(c.id)]]) {
+    const section = sectionOf(html, id);
+    const listed = ctx.table.criteria.filter(wanted);
+    const groups = [...new Set(listed.map((c) => c.group))];
+    assert.deepEqual(elementsOf(section, '<h3').map((h) => textOf(h).trim()), groups, `${id}: one heading per category, in table order`);
+    const parts = section.split(/<h3>[^<]*<\/h3>/).slice(1);
+    for (const [i, part] of parts.entries()) {
+      const ids = [...part.matchAll(/<summary id="c-([a-z0-9_]+)"/g)].map((m) => m[1]);
+      assert.deepEqual(ids, listed.filter((c) => c.group === groups[i]).map((c) => c.id), `${id}: ${groups[i]}`);
+    }
   }
+  const done = sectionOf(html, 'done');
+  assert.ok(done.startsWith('<h2 id="done">What passed</h2>\n<details class="done"><summary>'), 'what passed is one fold, closed');
+  assert.equal(/<details[^>]*\sopen/.test(html), false, 'no fold is open to begin with');
 });
 
 test('no rendering carries a difficulty: no column, chip, group, filter or row key', () => {
@@ -199,7 +209,7 @@ test('no rendering carries a difficulty: no column, chip, group, filter or row k
   assert.match(md, /^\| Criterion \| Application \| Result \|/m, 'markdown verdict columns');
   assert.doesNotMatch(md, /^\s*- by difficulty:/m, 'markdown score lines');
   assert.doesNotMatch(md, /Difficulty orders the list/, 'markdown band rule');
-  assert.doesNotMatch(withoutRecord(html), /Difficulty|by difficulty|\b(?:Basic|Intermediate|Advanced)<\//, 'html markup');
+  assert.doesNotMatch((html), /Difficulty|by difficulty|\b(?:Basic|Intermediate|Advanced)<\//, 'html markup');
   assert.equal('difficulties' in ctx.report.scores.general, false, 'the score has no per-difficulty rates');
 });
 
@@ -224,17 +234,17 @@ test('a way that needs two hosted systems names both in its expanded row', () =>
 
 // ── the to-do list leads both renderings ────────────────────────────────────
 
-test('both renderings show Start here, then To do, before the score', () => {
+test('the Markdown shows Start here and To do before the score; the HTML shows the score, Start here, To do, the open items, then what passed', () => {
   const { md, html } = render(richer());
   const order = (out, marks) => marks.map((m) => out.indexOf(m));
   const inMd = order(md, ['\n## Start here\n', '\n## To do\n', '\n## Scores\n', '\n## Verdicts\n']);
-  const inHtml = order(html, ['<h2 id="start-here">Start here</h2>', '<h2 id="to-do">To do</h2>', '<h2 id="score">Score</h2>', '<h2 id="results">']);
+  const inHtml = order(html, ['<h2 id="score">Score</h2>', '<h2 id="start-here">Start here</h2>', '<h2 id="to-do">To do</h2>', '<h2 id="results">', '<h2 id="done">']);
   for (const [name, at] of [['markdown', inMd], ['html', inHtml]]) {
     assert.ok(at.every((i) => i > 0), `${name}: every heading is there (${at})`);
-    assert.deepEqual(at, [...at].sort((a, b) => a - b), `${name}: Start here, To do, the score, then every result`);
+    assert.deepEqual(at, [...at].sort((a, b) => a - b), `${name}: in order`);
   }
   assert.ok(md.indexOf(BAND_RULE) > inMd[2], 'markdown: the band rule is under the score, not above the list');
-  assert.equal(elementsOf(pageOf(html), '<h2')[0], '<h2 id="start-here">Start here</h2>', 'html: Start here is the first section');
+  assert.equal(elementsOf(pageOf(html), '<h2')[0], '<h2 id="score">Score</h2>', 'html: the level and score is the first section');
 });
 
 test('both renderings list the start-here criteria in the table\'s order with their state, done or not', () => {
@@ -285,7 +295,7 @@ test('a report on another table version gets no to-do list, and its criteria are
   const other = { ...asFinished(ctx.report, ctx.table), tableVersion: '0.9' };
   const md = renderMarkdown(other, { table: ctx.table });
   const html = renderHtml(other, { table: ctx.table });
-  for (const [name, out] of [['markdown', md], ['html', withoutRecord(html)]]) {
+  for (const [name, out] of [['markdown', md], ['html', (html)]]) {
     assert.equal(/Start here|To do/.test(out), false, `${name}: no to-do list`);
     assert.ok(decode(out).includes(`This report used criteria table 0.9, not ${TABLE.tableVersion}, so its criteria and ways are shown by identifier only.`), `${name}: the note`);
     assert.equal(out.includes(crit('pr_templates').title) || out.includes(crit('pr_templates').reason.slice(0, 40)), false, `${name}: no wording from this table`);
@@ -302,8 +312,6 @@ scenario('Unfinished or mismatched report is not rendered', () => {
     ['another schema major', { ...good, schemaVersion: '2.0' }, /schemaVersion is not 4\.x, which this helper renders/],
     ['schema 3.2, the previous major', { ...good, schemaVersion: '3.2' }, /schemaVersion is not 4\.x, which this helper renders/],
     ['no scores', { ...good, scores: null }, /no scores/],
-    ['another table', { ...good, provenance: { ...good.provenance, table: { sha256: 'f'.repeat(64) } } }, new RegExp(`another criteria table than this one \\(${good.tableVersion.replace('.', '\\.')}, sha256 ${good.provenance.table.sha256}\\)`)],
-    ['no provenance', { ...good, provenance: undefined }, /another criteria table than this one/],
     ['not an object', ['x'], /not a JSON object/],
     ['no revision', { ...good, revision: undefined }, /records no revision/],
     ['verdicts not a list', { ...good, verdicts: 'x' }, /verdicts must be a list/],
@@ -332,9 +340,24 @@ scenario('Unfinished or mismatched report is not rendered', () => {
   for (const [name, report, message] of cases) {
     for (const fn of [renderMarkdown, renderHtml]) assert.throws(() => fn(report, { table: ctx.table }), (err) => /^Cannot render this report:/.test(err.message) && message.test(err.message), `${fn.name}: ${name}`);
   }
-  // Rendered against a table other than the one it was finished with: refused, never rendered with that table's text.
-  const other = miniTable([['pr_templates']]);
-  assert.throws(() => renderHtml(good, { table: other }), /another criteria table than this one/);
+});
+
+test('a report finished against another copy or version of the table renders by identifier only, never with this table\'s text', () => {
+  const ctx = rich();
+  const good = asFinished(ctx.report, ctx.table);
+  const cases = [
+    ['another copy of the same version', { ...good, provenance: { ...good.provenance, table: { sha256: 'f'.repeat(64) } } }, ctx.table, `another copy of criteria table ${ctx.table.tableVersion} than this skill carries`],
+    ['no provenance', { ...good, provenance: undefined }, ctx.table, 'than this skill carries'],
+    ['another table given', good, miniTable([['pr_templates']]), 'shown by identifier only'],
+  ];
+  for (const [name, report, table, note] of cases) {
+    for (const fn of [renderMarkdown, renderHtml]) {
+      const out = decode(fn(report, { table }));
+      assert.ok(out.includes(note), `${fn.name}, ${name}: the note`);
+      assert.equal(/Start here|To do/.test(out), false, `${fn.name}, ${name}: no to-do list`);
+      if (table === ctx.table) assert.equal(out.includes(crit('pr_templates').title), false, `${fn.name}, ${name}: no wording from this table`);
+    }
+  }
 });
 
 test('rendering needs no checkout and does not re-run validation', () => {
@@ -403,17 +426,22 @@ scenario('No outside references', () => {
   assert.ok(textOf(html).includes('https://evil.test/a.js'), 'control: the URL is still shown, as text');
 });
 
-test('the HTML holds no script: its only script element is the embedded JSON record, which nothing executes', () => {
-  for (const ctx of [rich(), richer(), complete()]) {
+test('the HTML holds no script element and no external URL, whatever the report says', () => {
+  const hostile = rich();
+  find(hostile.report, 'pr_templates').summary = 'ends </script><script>alert(1)</script> and see https://evil.test/x.js';
+  rescore(hostile);
+  for (const ctx of [rich(), richer(), complete(), hostile]) {
     const { html } = render(ctx);
-    const opens = [...html.matchAll(/<script\b([^>]*)>/gi)].map((m) => m[1].trim());
-    assert.deepEqual(opens, [`type="application/json" id="${EMBEDDED_ID}"`], 'one script element, of a type no browser runs');
-    assert.equal((html.match(/<\/script>/gi) ?? []).length, 1, 'closed once');
-    assert.equal(/javascript:/i.test(withoutRecord(html)), false, 'no javascript: URL');
+    assert.equal(/<script\b|<\/script>/i.test(html), false, 'no script element at all');
+    assert.equal(/javascript:/i.test(html), false, 'no javascript: URL');
     assert.equal(/<noscript\b/i.test(html), false, 'nothing depends on scripting, so nothing is said about it');
-    // The embedded record is the report, redacted, and parses as JSON.
-    assert.equal(embeddedRecord(html).tableVersion, ctx.report.tableVersion);
+    // An external URL can only reach the page as text; none sits in markup, where a browser would follow it.
+    const tags = [...html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '<style>').matchAll(/<[a-z](?:[^>"']|"[^"]*"|'[^']*')*>/gi)].map((m) => m[0]);
+    assert.equal(tags.some((t) => /(?:https?:|\/\/|file:|data:)/i.test(t.replace(/^<meta http-equiv="Content-Security-Policy"[^>]*>$/, ''))), false, 'no URL in any tag');
+    const css = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('');
+    assert.equal(/https?:|url\(|@import/i.test(css), false, 'no URL in the stylesheet');
   }
+  assert.ok(textOf(render(hostile).html).includes('</script><script>alert(1)</script>'), 'control: the hostile text is shown as text');
 });
 
 test('the Content-Security-Policy meta is the first element in head, and allows no script and no request', () => {
@@ -428,7 +456,7 @@ test('the Content-Security-Policy meta is the first element in head, and allows 
 
 test('every id in the HTML is unique, and every link is a fragment that leads to one of them', (t) => {
   for (const [name, html] of [['a synthetic report', render(richer()).html], ['a finished report with history, changes and a spot-check', renderHtml(richReport(t), { table: TABLE })]]) {
-    const markup = withoutRecord(html);
+    const markup = (html);
     const ids = [...markup.matchAll(/\sid="([^"]*)"/g)].map((m) => m[1]);
     assert.ok(ids.length > TABLE.criteria.length, `${name}: fixture, the page has its ids`);
     assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], `${name}: no id twice`);
@@ -444,11 +472,11 @@ test('a criterion the table lacks, or whose id is not a plain identifier, is lis
   const v = r.verdicts.find((x) => x.app === null && x.result === 'PASS');
   r.verdicts = [...r.verdicts, { ...v, criterion: 'no_such_thing' }, { ...v, criterion: 'x" id="results' }, { ...v, criterion: 'constructor' }];
   const html = renderHtml(r, { table: ctx.table });
-  const results = sectionOf(html, 'results');
-  const unknown = results.slice(results.indexOf('<h3>Criteria</h3>'));
-  assert.ok(results.indexOf('<h3>Criteria</h3>') > 0, 'criteria the table lacks are under their own heading');
-  assert.deepEqual(elementsOf(unknown, '<summary').map((s) => [/^<summary>/.test(s), textOf(elementWith(s, '<b>')).trim()]), [[true, 'no_such_thing'], [true, 'x" id="results'], [true, 'constructor']]);
-  assert.equal((withoutRecord(html).match(/\sid="results"/g) ?? []).length, 1, 'a hostile id adds no attribute');
+  const done = sectionOf(html, 'done');
+  const unknown = done.slice(done.indexOf('<h3>Criteria</h3>'));
+  assert.ok(done.indexOf('<h3>Criteria</h3>') > 0, 'criteria the table lacks are under their own heading');
+  assert.deepEqual(elementsOf(unknown, '<summary').map((s) => [/^<summary>/.test(s), textOf(elementWith(s, '<code>')).trim()]), [[true, 'no_such_thing'], [true, 'x" id="results'], [true, 'constructor']]);
+  assert.equal(((html).match(/\sid="results"/g) ?? []).length, 1, 'a hostile id adds no attribute');
   assert.ok(textOf(html).includes(`Note: Criteria table ${TABLE.tableVersion} doesn't have no_such_thing`), 'and the note says the table lacks them');
 });
 
@@ -460,7 +488,7 @@ scenario('Sections shown with their data', (t) => {
   for (const e of json.earlierReports) assert.ok(history.includes(e.reportId), `history lists ${e.reportId}`);
   const changed = elementsOf(sectionOf(full, 'changes'), '<li').map((li) => textOf(li).replace(/\s+/g, ' ').trim());
   assert.equal(changed.length, json.changes.length, 'each change');
-  for (const c of json.changes) assert.ok(changed.includes(`${c.criterion} ${c.app ? `on ${c.app} ` : ''}: ${c.from} → ${c.to} (since ${c.since} )`), `the change of ${c.criterion}, with the revision it is since: ${changed.join(' | ')}`);
+  for (const c of json.changes) assert.ok(changed.includes(`${crit(c.criterion).title} ${c.criterion} ${c.app ? `on ${c.app} ` : ''}: ${c.from} → ${c.to} (since ${c.since} )`), `the change of ${c.criterion}, with the revision it is since: ${changed.join(' | ')}`);
   const check = sectionOf(full, 'check-by-hand');
   assert.ok(textOf(check).includes(`Base: report ${json.spotCheck.base.reportId} , revision ${json.spotCheck.base.revision} , finished ${json.spotCheck.base.finishedAt}`), textOf(check));
   assert.equal(elementsOf(check, '<li').length, json.spotCheck.entries.length, 'each spot-check entry listed');
@@ -472,7 +500,7 @@ scenario('Sections shown with their data', (t) => {
   const { spotCheck: _none, ...without } = json;
   assert.equal(renderHtml(without, { table: TABLE }).includes('id="check-by-hand"'), false, 'a report that records no spot-check has no such section');
   // Every section is in the page as written: nothing is hidden, and nothing waits for a script.
-  assert.equal(/<[a-z0-9]+\b(?:[^>"']|"[^"]*"|'[^']*')*?\s(?:hidden|aria-hidden)(?=[\s/>=])/i.test(withoutRecord(full)), false, 'nothing is hidden');
+  assert.equal(/<[a-z0-9]+\b(?:[^>"']|"[^"]*"|'[^']*')*?\s(?:hidden|aria-hidden)(?=[\s/>=])/i.test((full)), false, 'nothing is hidden');
   assert.match(full, /<meta name="color-scheme" content="light dark">/);
   assert.match(full, /@media \(prefers-color-scheme:dark\)/, 'the dark scheme is the system\'s, with no script');
 });
@@ -523,7 +551,6 @@ scenario('Strings decode to themselves', () => {
     const shown = (markup, value) => textOf(pageOf(markup)).replaceAll(dirOf(value), '').split(value).length - 1;
     assert.ok(shown(a, PLAIN) > 50, 'fixture: the plain marker is shown in many places');
     assert.equal(shown(b, s), shown(a, PLAIN), `${s} is shown wherever the plain string is`);
-    assert.deepEqual(embeddedRecord(b).verdicts[0].summary, s, 'and the embedded record holds it as written');
   }
 });
 
@@ -561,7 +588,7 @@ test('an application id that looks like a secret is redacted in both renderings'
 test("a PASS or FAIL verdict's skip object is not shown", () => {
   const ctx = complete();
   find(ctx.report, 'agents_md').skip = { kind: 'zzkindmarker', system: 'zzsystemmarker' };
-  const markup = withoutRecord(render(ctx).html);
+  const markup = (render(ctx).html);
   assert.ok(!markup.includes('zzkindmarker') && !markup.includes('zzsystemmarker'));
 });
 

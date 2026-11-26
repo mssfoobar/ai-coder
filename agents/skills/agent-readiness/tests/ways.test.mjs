@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TABLE, checkTable, renderHtml, renderMarkdown } from '../scripts/readiness.mjs';
 import { explain, plainSentence } from '../scripts/lib/ways.mjs';
-import { AUDIT, WIDE, asFinished, complete, crit, decode, elementAt, elementsOf, elementWith, fail, find, miniTable, pageOf, rescore, scenario, skip, textOf, withoutRecord } from './helpers.mjs';
+import { AUDIT, WIDE, asFinished, complete, crit, decode, elementAt, elementsOf, elementWith, fail, find, miniTable, pageOf, rescore, scenario, skip, textOf } from './helpers.mjs';
 
 const render = (ctx, table = ctx.table) => {
   const report = asFinished(ctx.report, ctx.table);
@@ -28,7 +28,8 @@ function mdDetail(md, criterion, app = null) {
 const squash = (t) => t.replace(/\s+/g, '');
 const oneSpace = (t) => t.replace(/\s+/g, ' ').trim();
 /** The Results by category section. */
-const resultsOf = (html) => { const at = html.indexOf('<h2 id="results">'); return html.slice(at, html.indexOf('<h2 ', at + 1)); };
+/** Every criterion's fold: the open ones, then what passed. */
+const resultsOf = (html) => html.slice(html.indexOf('<h2 id="results">'), html.indexOf('<h2 id="applications">'));
 /** A criterion's fold in the HTML. */
 function foldOf(html, criterion) {
   const at = html.indexOf(`<summary id="c-${criterion}"`);
@@ -115,7 +116,7 @@ scenario('Way numbered by its position in the table', () => {
     'Met · in the forge settings review.d2 : ruleset main requires one approval A ruleset on the default branch requires an approval.',
     'Not needed · in pull requests review.d3 Each of the last five merged pull requests has an approving review.',
   ], 'the ways in table order, each with its status, where its evidence is, its id, what was found and the table\'s wording');
-  for (const [name, out] of [['markdown', unmd(md)], ['html', textOf(withoutRecord(html))]]) {
+  for (const [name, out] of [['markdown', unmd(md)], ['html', textOf((html))]]) {
     for (const re of OLD_WORDS) assert.equal(re.test(out), false, `${name}: no ${re}`);
   }
 });
@@ -329,7 +330,7 @@ scenario('Report on another table version', () => {
   const html = renderHtml(other, { table: ctx.table });
   const NOTE = `Note: This report used criteria table 0.9, not ${TABLE.tableVersion}, so its criteria and ways are shown by identifier only.`;
   const wording = [crit('pr_templates').disjuncts[0].text, crit('pr_templates').reason, crit('pr_templates').title, crit('ownership_documented').overrides[0].text, crit('work_item_defined').skip.condition];
-  for (const [name, out] of [['markdown', unmd(md)], ['html', textOf(withoutRecord(html))]]) {
+  for (const [name, out] of [['markdown', unmd(md)], ['html', textOf((html))]]) {
     assert.equal(out.split(NOTE).length - 1, 1, `${name}: the note, once`);
     for (const w of wording) assert.equal(out.includes(shown(w)), false, `${name}: no wording from this table (${w.slice(0, 30)})`);
     for (const id of ['pr_templates', 'pr_templates.d1', 'ownership_documented.o1']) assert.ok(out.includes(id), `${name}: ${id} by its identifier`);
@@ -338,18 +339,18 @@ scenario('Report on another table version', () => {
   assert.equal(mdDetail(md, 'pr_templates'), 'Not met · pr_templates.d1. Found: absent.');
   assert.ok(mdDetail(md, 'ownership_documented').startsWith('Override ownership_documented.o1.'), mdDetail(md, 'ownership_documented'));
   assert.equal(/<summary id=/.test(html), false, 'no criterion anchor: nothing links into a table the page does not hold');
-  assert.equal(assertLinksResolve(withoutRecord(html), 'another table version'), 0, 'and no link at all');
+  assert.equal(assertLinksResolve((html), 'another table version'), 0, 'and no link at all');
   // The same for an id this table does not have, on its own version: the rest keep their wording.
   const odd = complete({ audit: AUDIT });
   set(find(odd.report, 'pr_templates'), { result: 'FAIL', summary: 'x', disjuncts: [{ id: 'pr_templates.d1', holds: false, found: 'absent' }, { id: 'pr_templates.d9', holds: false, found: 'absent' }] });
   rescore(odd);
   const rendered = render(odd);
   const ODD_NOTE = `Note: Criteria table ${TABLE.tableVersion} doesn't have pr_templates.d9, so it is shown by identifier only.`;
-  for (const [name, out] of [['markdown', unmd(rendered.md)], ['html', textOf(withoutRecord(rendered.html))]]) assert.equal(out.split(ODD_NOTE).length - 1, 1, `${name}: the note, once`);
+  for (const [name, out] of [['markdown', unmd(rendered.md)], ['html', textOf((rendered.html))]]) assert.equal(out.split(ODD_NOTE).length - 1, 1, `${name}: the note, once`);
   const items = wayItems(htmlEntry(rendered.html, 'pr_templates'));
   assert.match(items[0], /^Not met · in the repository pr_templates\.d1 /);
   assert.equal(items[1], 'Not met pr_templates.d9 : absent', 'the unknown way: its status, id and finding, with no place and no wording');
-  assert.ok(assertLinksResolve(withoutRecord(rendered.html), 'an id the table does not have') > 0);
+  assert.ok(assertLinksResolve((rendered.html), 'an id the table does not have') > 0);
 });
 
 scenario('Fail with ways in two hosted systems not checked', () => {

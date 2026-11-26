@@ -151,13 +151,8 @@ export const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // ── reading rendered HTML ───────────────────────────────────────────────────
 
-const RECORD = /<script type="application\/json" id="readiness-report">([\s\S]*?)<\/script>/;
-/** The report record embedded in a rendered HTML document, parsed. */
-export const embeddedRecord = (html) => JSON.parse(RECORD.exec(html)[1]);
-/** The page's markup in a rendered HTML document: the `main` element, without the head and the embedded record. */
+/** The page's markup in a rendered HTML document: the `main` element, without the head. */
 export const pageOf = (html) => html.slice(html.indexOf('<main>'), html.indexOf('</main>') + '</main>'.length);
-/** The HTML without its embedded record: what a reader sees, for checks on the rendered markup alone. */
-export const withoutRecord = (html) => html.replace(RECORD, '');
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 export const decode = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {

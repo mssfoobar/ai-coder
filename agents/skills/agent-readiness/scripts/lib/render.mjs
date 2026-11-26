@@ -288,7 +288,8 @@ export function renderMarkdown(finished, { table }) {
   const lines = [
     ...header(report),
     '',
-    ...todoLines(todoList(report, table)),
+    // A report on another copy of the table gets no list: its wording would be this table's.
+    ...todoLines(view.matches ? todoList(report, table) : null),
     '## Scores',
     '',
     BAND_RULE,

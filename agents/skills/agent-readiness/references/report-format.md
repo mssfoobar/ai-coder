@@ -14,8 +14,10 @@ a finished report is published as [`report.schema.json`](report.schema.json)
 validation and before writing, so a draft whose finished report would not
 conform writes nothing and gets errors naming the field.
 
-Both renderings lead with the to-do list (see *The to-do list*), then the
-score, then every result with its evidence.
+The Markdown leads with the to-do list (see *The to-do list*), then the score,
+then every result with its evidence. The HTML gives the level and score in one
+short section first, then the same to-do list, then the evidence for each open
+item, then what passed, folded away.
 
 ## Top level
 
@@ -225,7 +227,7 @@ sample is drawn.
   and the applications under "Removed since the base" and "Added since the
   base". The Markdown also gives each entry's holding disjuncts with what was
   found, or its skip condition. The HTML gives that evidence in the criterion's
-  own entry under *Results by category*. With no base they say that no
+  own entry, under *Open items in detail* or *What passed*. With no base they say that no
   spot-check could be made and why, never an empty list.
 - **What the helper does not check.** It reads the earlier reports after a
   shape check and does not authenticate them, so whoever can write to the
@@ -383,15 +385,15 @@ So `readiness.json`, both renderings and the history index carry no secret
 shape `redactSecrets` knows, with one exception: an identifier at one of the
 paths above that itself has a secret's shape (an application directory named
 like a token, say) is kept as written in `readiness.json`, so validation can
-check it again. The renderings, the embedded record and the history index
+check it again. The renderings and the history index
 redact it. Review evidence for the repository's own credential
 formats before sharing a report: the redaction knows common shapes only.
 
 ## Local paths
 
 After secret redaction, `finishReport` replaces the assessor's own local paths
-in every string it redacts, and so in `readiness.json`, both renderings, the
-embedded record and the history index; the `report` command does the same to
+in every string it redacts, and so in `readiness.json`, both renderings and
+the history index; the `report` command does the same to
 every line it prints, and `finishReport` to every error and warning it returns.
 The `render` command is not given the checkout, so it replaces only the home
 directory in what it prints, and prints its output paths as `--out` gives them,
@@ -445,11 +447,13 @@ criterion is `<criterion> (<application>)`.
 `renderMarkdown(report, { table })` and `renderHtml(report, { table })` need no
 checkout and do not re-run validation. Each checks only that it holds a
 finished report it can render (`renderErrors`): a JSON object of schema major
-4, with a `reportId`, `scores` and a `revision`, whose
-`provenance.table.sha256` equals the given table's, and whose shape the
-renderers can read. Otherwise it throws `Cannot render this report:` and one
-line per problem (for another table, the given table's version and hash, never
-the report's), so a report is never rendered with another table's wording. A
+4, with a `reportId`, `scores` and a `revision`, whose shape the renderers can
+read. Otherwise it throws `Cannot render this report:` and one line per
+problem. A report finished against another criteria table (an older version
+such as 1.0, or the same version whose `provenance.table.sha256` differs from
+the given table's) still renders, by identifier only and with no to-do list
+(see *Report on another table version* below), so it is never shown with
+another table's wording. A
 renderer trusts the report's scores: a hand-edited `readiness.json` renders as
 edited, and checking it again needs the checkout (`validateReport`). It does
 not trust the report to be redacted or well-formed: it renders the report
@@ -457,10 +461,12 @@ redacted whole (`redactAll`, identifiers included), and every value it prints
 is escaped, rates, counts and enumerations too, so a hand-edited or received
 `readiness.json` cannot put a secret or markup into a rendering.
 
-The HTML (`scripts/lib/html.mjs`) is one static document. It holds no script:
-its only `script` element is the embedded record, of type `application/json`,
-which no browser runs. Its styles are inline, it has no image, font or form
-control, and it follows the system's colour scheme. The first element of its
+The HTML (`scripts/lib/html.mjs`) is one plain static document: it opens from
+disk, prints, and reads on a phone. It holds no `script` element of any kind;
+`readiness.json`, written beside it, is the data. Its styles are inline, it has
+no image, font or form control, it follows the system's colour scheme
+(`prefers-color-scheme`), and when printed it opens its folds where the
+browser lets CSS do so. The first element of its
 head is a Content-Security-Policy, `default-src 'none'; style-src
 'unsafe-inline'; base-uri 'none'; form-action 'none'`, so it loads nothing and
 runs nothing. Every `href` is a fragment naming an `id` in the same document,
@@ -468,9 +474,11 @@ and every `id` is unique. Every string from the report and from the criteria
 table is shown as text.
 
 Its sections, in order: the header (repository, revision, finish time, report
-id), *Start here* and *To do*, *Score* (the level, the pass rate, the band
-rule, each category's rate, the criteria not checked), *Results by category*
-(one fold per criterion, in table order), *Applications*, *Outcome signals*,
+id), *Score* (the level, the pass rate, the band rule, each category's rate,
+the criteria not checked), *Start here* and *To do*, *Open items in detail*
+(one closed fold per open criterion, by category in table order), *What
+passed* (one closed fold holding a fold per criterion that is done or does not
+apply), *Applications*, *Outcome signals*,
 *Earlier reports* and *Changes since the last comparable report* (when there
 are any), *Check these by hand*, *Observations* and *What was assessed* (the
 audit scope, the git history, the skill and its version, the generator, the
@@ -496,8 +504,9 @@ the home directory of whoever renders it, which rendering replaces with
 
 ### The to-do list
 
-Both renderings lead with the to-do list (`scripts/lib/todo.mjs`), computed
-from the verdicts and the proposals alone:
+The Markdown leads with the to-do list (`scripts/lib/todo.mjs`); the HTML puts
+the level and score first and the to-do list straight after. The list is
+computed from the verdicts and the proposals alone:
 
 - **Start here.** The criteria the table names in `startHere.criteria`, in that
   order, each with its state, whether it is done or not. The bundled order is
@@ -586,17 +595,6 @@ ways are shown by identifier only." An entry that names a criterion, way or
 override the table does not have (a way checked before an unreachability skip
 included) reads the same way, and the note lists the ids ("Note: Criteria table
 1.0 doesn't have pr_templates.d9, so it is shown by identifier only.").
-
-### The embedded record
-
-The HTML embeds the report as
-`<script type="application/json" id="readiness-report">`, the last element of
-the body, every string in it redacted and `<`, `>`, `&`, U+2028, U+2029 and the
-bidirectional controls written as `\u` escapes, so it cannot end the element or
-open markup. Nothing executes it. Parsing the element's text gives back the
-report: for a report `finishReport` wrote, exactly `readiness.json`, unless an
-identifier itself has a secret's shape (an application directory named like a
-token, say), which the embedded copy redacts as the renderings do.
 
 ## The history index
 

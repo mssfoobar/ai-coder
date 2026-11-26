@@ -12,7 +12,7 @@
 // the report records another table version, or an id that table does not have,
 // the affected ways have no position: they read by their ids, so no wording from
 // another table is ever shown.
-import { partsOf, skipsOf } from './table.mjs';
+import { partsOf, skipsOf, tableSha256 } from './table.mjs';
 
 /** A way's status. A criterion that does not apply gives its ways no status. */
 export const STATUS = { met: 'Met', not: 'Not met', unneeded: 'Not needed', nc: 'Not checked' };
@@ -55,8 +55,16 @@ export const listOf = (xs) => (xs.length < 2 ? `${xs[0] ?? ''}` : `${xs.slice(0,
  * report was assessed against its version, none otherwise. `note` is the one
  * note a rendering shows when wording is held back, or null.
  */
+/**
+ * Whether a report was finished against this very table: the same version and
+ * the same file hash. Only then is the table's wording shown beside it.
+ */
+export function sameTable(report, table) {
+  return report.tableVersion === table.tableVersion && report.provenance?.table?.sha256 === tableSha256(table);
+}
+
 export function tableView(report, table) {
-  const matches = report.tableVersion === table.tableVersion;
+  const matches = sameTable(report, table);
   const criteria = matches ? new Map(table.criteria.map((c) => [c.id, c])) : new Map();
   const view = { matches, table, criterion: (id) => criteria.get(id) ?? null };
   view.note = matches ? unknownNote(report, view) : mismatchNote(report, table);
@@ -66,6 +74,9 @@ export function tableView(report, table) {
 const versionText = (v) => (typeof v === 'string' && v ? v : 'unknown');
 
 function mismatchNote(report, table) {
+  if (report.tableVersion === table.tableVersion) {
+    return `Note: This report used another copy of criteria table ${table.tableVersion} than this skill carries, so its criteria and ways are shown by identifier only.`;
+  }
   return `Note: This report used criteria table ${versionText(report.tableVersion)}, not ${table.tableVersion}, so its criteria and ways are shown by identifier only.`;
 }
 

@@ -16,7 +16,7 @@ export { computeMechanics, createReport, SCHEMA_VERSION } from './lib/report.mjs
 export { validateReport } from './lib/validate.mjs';
 export { BAND_RULE, LEVEL_RULE, renderMarkdown } from './lib/render.mjs';
 export { finishReport, REPORT_FILES } from './lib/finish.mjs';
-export { EMBEDDED_ID, renderHtml } from './lib/html.mjs';
+export { renderHtml } from './lib/html.mjs';
 export { renderErrors } from './lib/renderable.mjs';
 export { INDEX_FILES } from './lib/history-index.mjs';
 export { compareReports } from './lib/compare.mjs';
