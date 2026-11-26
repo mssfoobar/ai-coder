@@ -418,7 +418,8 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--rule); }
 @media (max-width: 1180px) {
   :root { --doc-sidebar-width: 15rem; }
   /* Docusaurus still renders the desktop list up to 997px: hide it and its column */
-  .theme-doc-toc-desktop, .row > .col--3:has(.theme-doc-toc-desktop) { display: none; }
+  /* On a doc page the only col--3 is the contents column; no :has(), which older browsers drop */
+  .theme-doc-toc-desktop, .row > .col--3 { display: none; }
   [class*='docItemCol'] { max-width: 100% !important; }
 }
 /* Docusaurus switches to its phone layout below 997px: the band keeps the name, the theme switch
