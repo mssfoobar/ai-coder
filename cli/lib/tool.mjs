@@ -10,6 +10,7 @@ import { sha256 } from './hash.mjs';
 import { isInsidePath } from './manifest.mjs';
 import { readTar, writeTar } from './tar.mjs';
 import { NAME, VERSION } from './name.mjs';
+import { shellWord } from './shell.mjs';
 
 // The open skills CLI, at the version this tool was proven with, and its
 // tarball's npm integrity (`npm view skills@1.9.0 dist.integrity`). Change both
@@ -33,19 +34,58 @@ export function contentPath(integrity) {
   return `${CACHE}/content-v2/sha512/${hex.slice(0, 2)}/${hex.slice(2, 4)}/${hex.slice(4)}`;
 }
 
+// The cache's index entries: each line of an `index-v5` file is
+// `<sha1 of the JSON>\t<JSON>`, and the JSON names a request `key` and the
+// `integrity` of the content stored for it.
+function indexEntries(index, byName) {
+  const out = [];
+  for (const f of index.files.filter((x) => x.path.startsWith(`${CACHE}/index-v5/`))) {
+    for (const line of byName.get(f.entry).toString('utf8').split('\n').filter(Boolean)) {
+      const tab = line.indexOf('\t');
+      let entry;
+      try {
+        entry = JSON.parse(line.slice(tab + 1));
+      } catch {
+        throw new Error(`tool file: ${f.path} holds a line that is not an index entry`);
+      }
+      if (tab < 0 || typeof entry?.key !== 'string') throw new Error(`tool file: ${f.path} holds a line that is not an index entry`);
+      out.push(entry);
+    }
+  }
+  return out;
+}
+
 // The checksums inside a tool file prove only that it is whole: whoever can
-// rewrite it can rewrite them. So the pinned CLI's tarball must be in the cache
-// with the integrity pinned in this source, and every file in npm's content
-// cache must hash to its own name. The CLI's dependencies are resolved when the
-// file is packed; nothing here pins them, as nothing yet signs a bundle (D391).
+// rewrite it can rewrite them. So every file in npm's content cache must hash
+// to its own name; the pinned CLI's tarball must be there at the integrity
+// pinned in this source; and `npx` must be led to that tarball: every cached
+// copy of the CLI's package metadata names that integrity for the pinned
+// version, and every index entry for the tarball points at it. The CLI's
+// dependencies are resolved when the file is packed; nothing here pins them, as
+// nothing yet signs a bundle (D391).
 function checkContent(index, byName, integrity) {
+  const content = new Map();
   for (const f of index.files) {
     const m = CONTENT.exec(f.path);
     if (f.path.startsWith(`${CACHE}/content-v2/`) && !m) throw new Error(`tool file: ${f.path} is not a sha512 content path`);
     if (m && createHash('sha512').update(byName.get(f.entry)).digest('hex') !== m[1] + m[2] + m[3]) throw new Error(`tool file: ${f.path} does not hash to its name`);
+    if (m) content.set(f.path, byName.get(f.entry));
   }
-  const pinned = contentPath(integrity);
-  if (!index.files.some((f) => f.path === pinned)) throw new Error(`tool file: holds no ${OPEN_CLI} tarball with the pinned integrity ${integrity}`);
+  if (!content.has(contentPath(integrity))) throw new Error(`tool file: holds no ${OPEN_CLI} tarball with the pinned integrity ${integrity}`);
+  const entries = indexEntries(index, byName);
+  const metadata = entries.filter((e) => e.key.endsWith(`/${TOOL}`));
+  const tarballs = entries.filter((e) => e.key.endsWith(`/${TOOL}/-/${TOOL}-${TOOL_VERSION}.tgz`));
+  if (!metadata.length) throw new Error(`tool file: holds no package metadata for ${TOOL}`);
+  for (const e of metadata) {
+    let named;
+    try {
+      named = JSON.parse(content.get(contentPath(e.integrity)).toString('utf8')).versions[TOOL_VERSION].dist.integrity;
+    } catch {
+      named = null;
+    }
+    if (named !== integrity) throw new Error(`tool file: cached metadata for ${TOOL} does not name the pinned integrity for ${TOOL_VERSION}`);
+  }
+  if (tarballs.some((e) => e.integrity !== integrity)) throw new Error(`tool file: an index entry for the ${OPEN_CLI} tarball points elsewhere`);
 }
 
 // Every regular file under `dir`, as paths relative to `root`. A link or any
@@ -153,11 +193,13 @@ function place(dir, path, data) {
   let at = dir;
   for (const part of path.split('/').slice(0, -1)) {
     at = join(at, part);
-    if (existsSync(at) && !lstatSync(at).isDirectory()) throw new Error(`${at} is in the way: not a folder`);
+    const kind = lstatSync(at, { throwIfNoEntry: false });
+    if (kind && !kind.isDirectory()) throw new Error(`${at} is in the way: not a folder`);
     mkdirSync(at, { recursive: true });
   }
   const target = join(dir, path);
-  if (existsSync(target) && !lstatSync(target).isFile()) throw new Error(`${target} is in the way: not a file`);
+  const kind = lstatSync(target, { throwIfNoEntry: false });
+  if (kind && !kind.isFile()) throw new Error(`${target} is in the way: not a file`);
   writeFileSync(target, data);
 }
 
@@ -171,12 +213,18 @@ export function importTool({ file, to, integrity = OPEN_CLI_INTEGRITY }) {
   mkdirSync(dir, { recursive: true });
   const marker = readMarker(dir);
   if (!marker && readdirSync(dir).length) throw new Error(`${dir} is not empty and no earlier ${NAME} tool import filled it`);
-  const settings = [`export npm_config_cache=${dir.includes("'") || /\s/.test(dir) ? `'${dir.replaceAll("'", "'\\''")}'` : dir} npm_config_offline=true`];
+  const settings = [`export npm_config_cache=${shellWord(dir)}`, 'export npm_config_offline=true'];
   const have = marker?.versions ?? [];
   if (have.includes(OPEN_CLI)) {
     return { changed: false, lines: [`${dir} already holds ${OPEN_CLI}: nothing to do.`, 'Run the install lines with npm reading it:', ...settings] };
   }
-  for (const f of index.files) place(dir, f.path, byName.get(f.entry));
+  try {
+    for (const f of index.files) place(dir, f.path, byName.get(f.entry));
+  } catch (error) {
+    // A folder this import found empty is left empty, so the same command can run again.
+    if (!marker) for (const name of readdirSync(dir)) rmSync(join(dir, name), { recursive: true, force: true });
+    throw error;
+  }
   writeFileSync(join(dir, MARKER), `${JSON.stringify({ versions: [...have, OPEN_CLI].sort() }, null, 2)}\n`);
   return {
     changed: true,

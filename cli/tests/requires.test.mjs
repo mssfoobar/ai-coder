@@ -113,3 +113,14 @@ test('the bundler refuses a circular requires', (t) => {
   fx.write();
   assert.throws(() => bundle(fx, []), /circular: alpha requires beta requires alpha/);
 });
+
+test('--write-hashes writes each skill\'s own hash when requires reorders them, and leaves a skill not bundled empty', (t) => {
+  const fx = requiringFixture(t);
+  const write = (skills) => buildBundle({ manifestFile: fx.file, version: `v0.1.${skills.length}`, outDir: fx.out, skills, writeHashes: true, scanner: FAKE_SCANNER, env: { ...process.env, FAKE_SCANNER_MODE: 'clean' } });
+  // beta requires gamma, so the bundle order is gamma, beta: not the manifest's order.
+  const r = write(['beta']);
+  const own = Object.fromEntries(snapshotOf(r.file).skills.map((s) => [s.name, s.hash]));
+  const written = Object.fromEntries(JSON.parse(readFileSync(fx.file, 'utf8')).skills.map((s) => [s.name, s.hash]));
+  assert.deepEqual(written, { alpha: '', beta: own.beta, gamma: own.gamma });
+  assert.notEqual(own.beta, own.gamma);
+});

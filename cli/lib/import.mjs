@@ -9,6 +9,7 @@ import { checkTreeHashes, VERSION_PATTERN } from './bundle.mjs';
 import { runGit } from './git.mjs';
 import { readTar } from './tar.mjs';
 import { NAME } from './name.mjs';
+import { shellWord } from './shell.mjs';
 import { OPEN_CLI, toolFileName } from './tool.mjs';
 
 
@@ -47,7 +48,6 @@ export function verifyBundle(buffer) {
   return { byName, snapshot };
 }
 
-const shellWord = (s) => (/^[A-Za-z0-9_@%+=:,./-]+$/.test(s) ? s : `'${s.replaceAll("'", "'\\''")}'`);
 
 // A local path (no scheme, no `host:` form) becomes an absolute file:// address,
 // so it means the same in the push and in the printed git setting.

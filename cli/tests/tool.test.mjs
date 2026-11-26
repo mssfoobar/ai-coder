@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, chmodSync, existsSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
 import { contentPath, importTool, MARKER, OPEN_CLI, OPEN_CLI_INTEGRITY, packTool, toolFileName, verifyTool } from '../lib/tool.mjs';
 import { readTar, writeTar } from '../lib/tar.mjs';
@@ -19,6 +19,8 @@ const INTEGRITY = integrityOf('the skills tarball');
 const TARBALL = contentPath(INTEGRITY);
 const DEPENDENCY = contentPath(integrityOf('a dependency tarball'));
 const INDEX = `_cacache/index-v5/12/34/${'f'.repeat(60)}`;
+const TARBALL_INDEX = `_cacache/index-v5/56/78/${'f'.repeat(60)}`;
+const METADATA = contentPath(integrityOf(JSON.stringify({ name: 'skills', versions: { '1.9.0': { dist: { integrity: INTEGRITY } } } })));
 
 function fakePath(t, config = {}) {
   const dir = scratch(t, 'npx-');
@@ -58,7 +60,7 @@ test('pack: one file named for the pinned tool version, holding the content cach
   assert.equal(toolFileName(), 'skills-tool-1.9.0.tar');
   assert.equal(r.reported, '1.9.0');
   const { index } = verifyTool(readFileSync(r.file), { integrity: INTEGRITY });
-  assert.deepEqual(index.files.map((f) => f.path).sort(), [TARBALL, DEPENDENCY, INDEX].sort());
+  assert.deepEqual(index.files.map((f) => f.path).sort(), [TARBALL, DEPENDENCY, METADATA, INDEX, TARBALL_INDEX].sort());
   assert.equal(index.tool, 'skills');
   assert.equal(index.version, '1.9.0');
 });
@@ -101,12 +103,37 @@ test('import: the cache comes back byte for byte, with a marker, and the printed
   const out = importTool({ file: r.file, to, integrity: INTEGRITY });
   assert.equal(out.changed, true);
   const got = tree(to);
+  const { index, byName } = verifyTool(readFileSync(r.file), { integrity: INTEGRITY });
+  for (const f of index.files) assert.equal(got[f.path], byName.get(f.entry).toString('utf8'), f.path);
   assert.equal(got[TARBALL], 'the skills tarball');
-  assert.equal(got[DEPENDENCY], 'a dependency tarball');
-  assert.equal(got[INDEX], 'index line\n');
   assert.deepEqual(JSON.parse(got[MARKER]), { versions: [OPEN_CLI] });
-  assert.equal(Object.keys(got).length, 4);
-  assert.ok(out.lines.includes(`export npm_config_cache=${to} npm_config_offline=true`), out.lines.join('\n'));
+  assert.equal(Object.keys(got).length, index.files.length + 1);
+  assert.ok(out.lines.includes(`export npm_config_cache=${to}`), out.lines.join('\n'));
+  assert.ok(out.lines.includes('export npm_config_offline=true'), out.lines.join('\n'));
+});
+
+test('import prints the cache folder as one shell word, whatever it is called', (t) => {
+  const r = pack(t);
+  const to = join(scratch(t, 'site-'), "a $HOME 'b'");
+  const out = importTool({ file: r.file, to, integrity: INTEGRITY });
+  const line = out.lines.find((l) => l.startsWith('export npm_config_cache='));
+  const read = spawnSync('/bin/sh', ['-c', `${line}\nprintf %s "$npm_config_cache"`], { encoding: 'utf8' });
+  assert.equal(read.stdout, to);
+});
+
+test('a failed import into a folder it found empty leaves it empty, so the same command can run again', (t) => {
+  const r = pack(t);
+  const to = scratch(t, 'site-');
+  // A file where the cache needs a folder makes the import stop partway.
+  rebuilt(r.file, (es) => {
+    const ie = es.find((e) => e.name === 'index.json');
+    const i = JSON.parse(ie.data);
+    i.files.push({ path: '_cacache/tmp/x', entry: 'files/98' }, { path: '_cacache/tmp/x/below', entry: 'files/99' });
+    ie.data = Buffer.from(JSON.stringify(i));
+    es.push({ name: 'files/98', data: Buffer.from('x') }, { name: 'files/99', data: Buffer.from('y') });
+  });
+  assert.throws(() => importTool({ file: r.file, to, integrity: INTEGRITY }), /is in the way: not a folder/);
+  assert.deepEqual(readdirSync(to), []);
 });
 
 test('import is once per tool version: a second import of the same version changes nothing', (t) => {
@@ -131,6 +158,14 @@ test('import refuses a folder that holds other things, and never writes through 
   symlinkSync(elsewhere, join(linked, '_cacache'));
   assert.throws(() => importTool({ file: r.file, to: linked, integrity: INTEGRITY }), /is in the way: not a folder/);
   assert.deepEqual(readdirSync(elsewhere), []);
+  // A dangling link where a file goes: the write would create its target.
+  const dangling = scratch(t, 'dangling-');
+  writeFileSync(join(dangling, MARKER), JSON.stringify({ versions: ['skills@0.0.1'] }));
+  mkdirSync(join(dangling, '_cacache', 'index-v5', '12', '34'), { recursive: true });
+  const outside = join(elsewhere, 'created.txt');
+  symlinkSync(outside, join(dangling, INDEX));
+  assert.throws(() => importTool({ file: r.file, to: dangling, integrity: INTEGRITY }), /is in the way: not a file/);
+  assert.equal(existsSync(outside), false);
 });
 
 const tampered = [
@@ -142,6 +177,30 @@ const tampered = [
   ['a file entry the index does not name', (es) => es.push({ name: 'files/99', data: Buffer.from('x') }), /does not name/, true],
   ['a cache file whose bytes do not hash to its name, checksums rebuilt', (es) => { const i = JSON.parse(es.find((e) => e.name === 'index.json').data); const dep = i.files.find((f) => f.path === DEPENDENCY).entry; es.find((e) => e.name === dep).data = Buffer.from('evil'); }, /does not hash to its name/, true],
   ['the CLI tarball swapped for another, checksums and content path rebuilt', (es) => { const ie = es.find((e) => e.name === 'index.json'); const i = JSON.parse(ie.data); const f = i.files.find((x) => x.path === TARBALL); es.find((e) => e.name === f.entry).data = Buffer.from('evil'); f.path = contentPath(integrityOf('evil')); ie.data = Buffer.from(JSON.stringify(i)); }, /holds no skills@1\.9\.0 tarball with the pinned integrity/, true],
+  ['the CLI\'s metadata pointing at another tarball, all hashes rebuilt', (es) => {
+    const evil = Buffer.from('evil tarball');
+    const meta = Buffer.from(JSON.stringify({ name: 'skills', versions: { '1.9.0': { dist: { integrity: integrityOf(evil) } } } }));
+    const ie = es.find((e) => e.name === 'index.json');
+    const i = JSON.parse(ie.data);
+    es.push({ name: 'files/90', data: evil }, { name: 'files/91', data: meta });
+    i.files.push({ path: contentPath(integrityOf(evil)), entry: 'files/90' }, { path: contentPath(integrityOf(meta)), entry: 'files/91' });
+    const json = JSON.stringify({ key: 'make-fetch-happen:request-cache:https://registry.npmjs.org/skills', integrity: integrityOf(meta) });
+    es.find((e) => e.name === i.files.find((f) => f.path === INDEX).entry).data = Buffer.from(`${'0'.repeat(40)}\t${json}\n`);
+    ie.data = Buffer.from(JSON.stringify(i));
+  }, /cached metadata for skills does not name the pinned integrity for 1\.9\.0/, true],
+  ['the tarball\'s index entry pointing elsewhere', (es) => {
+    const i = JSON.parse(es.find((e) => e.name === 'index.json').data);
+    const json = JSON.stringify({ key: 'make-fetch-happen:request-cache:https://registry.npmjs.org/skills/-/skills-1.9.0.tgz', integrity: integrityOf('a dependency tarball') });
+    es.find((e) => e.name === i.files.find((f) => f.path === TARBALL_INDEX).entry).data = Buffer.from(`${'0'.repeat(40)}\t${json}\n`);
+  }, /index entry for the skills@1\.9\.0 tarball points elsewhere/, true],
+  ['no metadata for the CLI', (es) => {
+    const i = JSON.parse(es.find((e) => e.name === 'index.json').data);
+    es.find((e) => e.name === i.files.find((f) => f.path === INDEX).entry).data = Buffer.from('');
+  }, /holds no package metadata for skills/, true],
+  ['an index line that is not an entry', (es) => {
+    const i = JSON.parse(es.find((e) => e.name === 'index.json').data);
+    es.find((e) => e.name === i.files.find((f) => f.path === INDEX).entry).data = Buffer.from('garbage\n');
+  }, /holds a line that is not an index entry/, true],
   ['one entry named twice', (es) => { const i = es.find((e) => e.name === 'index.json'); const x = JSON.parse(i.data); x.files[1].entry = x.files[0].entry; i.data = Buffer.from(JSON.stringify(x)); }, /bad entry/, true],
 ];
 for (const [label, change, message, keepSums] of tampered) {

@@ -86,12 +86,13 @@ try {
   const toolImport = spawnSync(process.execPath, [BIN, 'tool', 'import', join(dir, connected.toolFile), '--to', join(site, 'npm-cache')], { env, encoding: 'utf8' });
   step('aikit tool import', { status: toolImport.status, stdout: toolImport.stdout, stderr: toolImport.stderr });
   if (toolImport.status !== 0) throw new Error('tool import failed');
-  const npmLine = toolImport.stdout.split('\n').find((l) => l.startsWith('export npm_config_cache='));
-  if (!npmLine) throw new Error('tool import did not print the npm settings');
-  for (const pair of npmLine.slice('export '.length).split(' ')) {
-    const at = pair.indexOf('=');
-    env[pair.slice(0, at)] = pair.slice(at + 1);
-  }
+  // The printed settings, read the way a shell reads them.
+  const exports = toolImport.stdout.split('\n').filter((l) => l.startsWith('export npm_config_'));
+  if (exports.length !== 2) throw new Error('tool import did not print the npm settings');
+  const read = spawnSync('/bin/sh', ['-c', `${exports.join('\n')}\nprintf '%s\\0%s' "$npm_config_cache" "$npm_config_offline"`], { env, encoding: 'utf8' });
+  [env.npm_config_cache, env.npm_config_offline] = read.stdout.split('\0');
+  step('npm settings', { npm_config_cache: env.npm_config_cache, npm_config_offline: env.npm_config_offline });
+  if (env.npm_config_cache !== join(site, 'npm-cache') || env.npm_config_offline !== 'true') throw new Error('the printed npm settings do not name the cache');
   const again = spawnSync(process.execPath, [BIN, 'tool', 'import', join(dir, connected.toolFile), '--to', join(site, 'npm-cache')], { env, encoding: 'utf8' });
   step('aikit tool import, again', { status: again.status, stdout: again.stdout });
   if (again.status !== 0 || !again.stdout.includes('nothing to do')) throw new Error('a second tool import was not a no-op');
