@@ -63,26 +63,36 @@ function addSkill(out, skill) {
 
 // The skills a pack resolves to, each pinned and labelled with its home pack.
 // `pinOwn` pins an own skill that has none. `chain` holds the packs above.
-function resolveData(data, { label, ids, pinOwn, chain, work }) {
+// `seen` holds each pack already resolved, by address, commit and path, so a
+// pack reached many ways is fetched once; `limits` caps depth and pack count.
+function resolveData(data, { label, ids, pinOwn, chain, work, seen, limits }) {
   const here = [...chain, { label, ids }];
   const out = [];
   for (const [i, use] of (data.uses ?? []).entries()) {
     const usedLabel = `${use.source} ${short(use.commit)} ${use.path}`;
-    const file = fetchFileAtPin({ name: 'pack', ...use }, work);
-    let used;
-    try {
-      used = parseManifest(JSON.parse(readFileSync(file, 'utf8')));
-    } catch (error) {
-      throw new Error(`${label}: uses[${i}] (${usedLabel}): ${error.message}`);
+    if (here.length > limits.maxDepth) throw new Error(`uses chain deeper than ${limits.maxDepth} packs: ${[...here.map((p) => p.label), usedLabel].join(' uses ')}`);
+    const key = `${use.source}\0${use.commit}\0${use.path}`;
+    if (!seen.has(key)) {
+      if (seen.size >= limits.maxPacks) throw new Error(`uses reaches more than ${limits.maxPacks} packs`);
+      const file = fetchFileAtPin({ name: 'pack', ...use }, work);
+      try {
+        seen.set(key, { used: parseManifest(JSON.parse(readFileSync(file, 'utf8'))) });
+      } catch (error) {
+        throw new Error(`${label}: uses[${i}] (${usedLabel}): ${error.message}`);
+      }
     }
+    const entry = seen.get(key);
+    const { used } = entry;
     const name = used.name ?? usedLabel;
     const usedIds = identities(used, use);
+    // Checked on every reach, memoised or not: a loop depends on the chain.
     const back = here.findIndex((p) => p.ids.some((id) => usedIds.includes(id)));
     if (back !== -1) throw new Error(`uses loop: ${[...here.slice(back).map((p) => p.label), name].join(' uses ')}`);
-    const skills = resolveData(used, {
-      label: name, ids: usedIds, chain: here, work,
+    entry.skills ??= resolveData(used, {
+      label: name, ids: usedIds, chain: here, work, seen, limits,
       pinOwn: () => ({ source: use.source, commit: use.commit }),
     });
+    const { skills } = entry;
     const wanted = use.skills ?? skills.map((s) => s.name);
     for (const n of wanted) if (!skills.some((s) => s.name === n)) throw new Error(`${label}: uses[${i}]: ${name} has no skill named "${n}"`);
     for (const s of selectSkills({ skills }, wanted)) addSkill(out, s);
@@ -98,13 +108,15 @@ function resolveData(data, { label, ids, pinOwn, chain, work }) {
  * Resolve the pack in `file`: { pack, label, skills, prerequisites }. Only the
  * root pack's prerequisites come back. `work` is a scratch folder for fetches.
  */
-export function resolvePack(file, { work }) {
+export const LIMITS = { maxDepth: 16, maxPacks: 100 };
+
+export function resolvePack(file, { work, limits = LIMITS }) {
   const full = realpathSync(file);
   const pack = loadManifest(full);
   const label = pack.name ?? basename(full);
   const repo = localRepo(full);
   const skills = resolveData(pack, {
-    label, ids: identities(pack), chain: [], work,
+    label, ids: identities(pack), chain: [], work, seen: new Map(), limits,
     pinOwn: (entry) => pinToHead(entry, repo),
   });
   return { pack, label, skills, prerequisites: pack.prerequisites ?? [] };

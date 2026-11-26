@@ -4,7 +4,7 @@ import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { checkPack, checkPrerequisites, compareVersions, readVersion, todoList } from '../lib/check.mjs';
+import { checkPack, checkPrerequisites, compareVersions, readVersion, TIMEOUT_MS, todoList } from '../lib/check.mjs';
 import { json, packRepos } from './fixtures/registry.mjs';
 import { scratch } from './fixtures/scratch.mjs';
 
@@ -41,6 +41,14 @@ test('S6 each status: ok, outdated, missing, timeout, unreadable', (t) => {
   // A short limit keeps the test quick; the command's own limit is 5 seconds.
   assert.equal(checkPrerequisites([tool('slow', '1.0')], { env: p.env, timeoutMs: 1500 })[0].status, 'timeout');
   assert.equal(rows[1].found, '1.2.2');
+});
+
+test('S6 a tool that ignores SIGTERM still ends at the limit, which is 5 seconds', (t) => {
+  assert.equal(TIMEOUT_MS, 5000);
+  const p = tools(t, { stubborn: 'trap "" TERM\n/bin/sleep 20' });
+  const started = Date.now();
+  assert.equal(checkPrerequisites([tool('stubborn', '1.0')], { env: p.env, timeoutMs: 1500 })[0].status, 'timeout');
+  assert.ok(Date.now() - started < 10_000, `took ${Date.now() - started} ms`);
 });
 
 test('S6 boundaries: equal passes, one patch below fails, 1.10.0 beats 1.9.0, a missing patch is 0', () => {

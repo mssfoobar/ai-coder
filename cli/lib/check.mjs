@@ -42,7 +42,9 @@ export function probeTool(tool, { env = process.env, timeoutMs = TIMEOUT_MS, cwd
   // The loader refuses a bad name; this guards a caller that skipped it.
   if (!COMMAND.test(tool.command)) throw new Error(`${tool.name}: command must be a bare program name`);
   const row = { name: tool.name, command: tool.command, minVersion: tool.minVersion, ...(tool.install ? { install: tool.install } : {}) };
-  const r = spawnSync(tool.command, tool.args ?? [], { cwd, env, encoding: 'utf8', timeout: timeoutMs, shell: false, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1024 * 1024 });
+  // SIGKILL: a tool that ignores SIGTERM must not outlive the limit. detached: a
+  // new session with no controlling terminal, so nothing can prompt on it (sudo -v).
+  const r = spawnSync(tool.command, tool.args ?? [], { cwd, env, encoding: 'utf8', timeout: timeoutMs, killSignal: 'SIGKILL', detached: true, shell: false, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1024 * 1024 });
   if (r.error?.code === 'ENOENT' || r.error?.code === 'EACCES') return { ...row, status: 'missing', found: null };
   if (r.error?.code === 'ETIMEDOUT' || (r.signal && r.status === null)) return { ...row, status: 'timeout', found: null };
   if (r.error) return { ...row, status: 'unreadable', found: null, detail: r.error.message };

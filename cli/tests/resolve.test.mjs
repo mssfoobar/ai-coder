@@ -1,13 +1,13 @@
 // S2-S5: the resolver turns a pack into a flat list of pinned skills.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { symlinkSync, writeFileSync } from 'node:fs';
+import { readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { resolvePack } from '../lib/resolve.mjs';
 import { json, packRepo, packRepos } from './fixtures/registry.mjs';
 import { git, scratch, skillMd } from './fixtures/scratch.mjs';
 
-const resolve = (t, file) => resolvePack(file, { work: scratch(t, 'work-') });
+const resolve = (t, file, limits) => resolvePack(file, { work: scratch(t, 'work-'), ...(limits ? { limits } : {}) });
 const brief = (r) => r.skills.map((s) => `${s.name}@${s.pack}`);
 const LIMIT = { timeout: 60_000 };
 
@@ -166,6 +166,31 @@ test('S4 an own skill with the same name as a used one is refused', LIMIT, (t) =
   fx.app.commit({ 'skills/tools/SKILL.md': skillMd('tools') }, 'clash');
   fx.writeApp({ ...fx.appPack, skills: [{ name: 'tools', kind: 'own', path: 'skills/tools', licence: 'MIT' }] });
   assert.throws(() => resolve(t, fx.appFile), /skill "tools" is reached twice with different pins: from platform .* and from app/);
+});
+
+test('S4 the same name at the same source and commit but another path is refused', LIMIT, (t) => {
+  const fx = packRepos(t);
+  fx.writeApp({ ...fx.appPack, skills: [{ name: 'base', kind: 'own', source: fx.platform.url, commit: fx.platformCommit, path: 'skills/extra', licence: 'MIT' }] });
+  assert.throws(() => resolve(t, fx.appFile), /skill "base" is reached twice with different pins/);
+});
+
+test('S4 a pack reached by two routes is fetched once', LIMIT, (t) => {
+  const { b, c } = chain(t);
+  const b2 = packRepo(t, { version: 1, name: 'b2', registry: 'https://github.com/acme/b2.git', uses: [c.use(['c1'])], skills: [{ name: 'b2s', kind: 'own', path: 's/b2s', licence: 'MIT' }] }, { 's/b2s/SKILL.md': skillMd('b2s') }, 'b2-');
+  const a = packRepo(t, { version: 1, name: 'a', registry: 'https://github.com/acme/a.git', uses: [b.use(['b1']), b2.use(['b2s']), c.use(['c1'])], skills: [] }, {}, 'a-');
+  const work = scratch(t, 'work-');
+  const r = resolvePack(a.file, { work });
+  assert.deepEqual(brief(r), ['b1@b', 'b2s@b2', 'c1@c']);
+  // b, b2 and c: three fetches, though c is reached three ways.
+  assert.equal(readdirSync(work).filter((d) => d.startsWith('pack-')).length, 3);
+});
+
+test('S4 refused: a uses chain deeper than the limit, or more packs than the limit', LIMIT, (t) => {
+  const { b } = chain(t);
+  const a = packRepo(t, { version: 1, name: 'a', registry: 'https://github.com/acme/a.git', uses: [b.use(['b1'])], skills: [] }, {}, 'a-');
+  assert.throws(() => resolve(t, a.file, { maxDepth: 1, maxPacks: 100 }), /uses chain deeper than 1 packs: a uses b uses file:/);
+  assert.throws(() => resolve(t, a.file, { maxDepth: 16, maxPacks: 1 }), /uses reaches more than 1 packs/);
+  assert.doesNotThrow(() => resolve(t, a.file, { maxDepth: 2, maxPacks: 2 }));
 });
 
 // S5: tool lists never cross.

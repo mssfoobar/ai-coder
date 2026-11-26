@@ -159,8 +159,8 @@ export function buildBundle({ packFile, manifestFile, version, outDir, skills = 
 
     if (writeHashes) {
       const data = JSON.parse(original);
-      // Only this pack's own entries: a used pack's hashes live in its own file.
-      const hashes = new Map(done.filter((d) => d.snapshot.pack === resolved.label).map((d) => [d.snapshot.name, d.snapshot.hash]));
+      // The loop visits this pack's own entries only: a used pack's hashes live in its own file.
+      const hashes = new Map(done.map((d) => [d.snapshot.name, d.snapshot.hash]));
       for (const s of data.skills) if (!s.hash && hashes.has(s.name)) s.hash = hashes.get(s.name);
       writeFileSync(packPath, `${JSON.stringify(data, null, 2)}\n`);
     }
