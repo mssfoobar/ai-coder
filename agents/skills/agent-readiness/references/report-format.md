@@ -25,7 +25,7 @@ score, then every result with its evidence.
 | `reportId` | set by `finishReport`: a UUID (`crypto.randomUUID`) naming this report; every rendering and the history index show it |
 | `finishedAt` | ISO-8601 UTC time `finishReport` finished the report; `null` in a draft |
 | `provenance` | set by `finishReport`: `{skill: {name, version}, table: {sha256}, generator, run}`, see *Provenance* |
-| `tableVersion` | the bundled table's version (`"1.0"`) |
+| `tableVersion` | the bundled table's version (`"1.1"`) |
 | `audit` | `roots`, `exclusions`, `hosted` (`[{kind: "forge" or "tracker", instance, reachable}]`, empty when none; `reachable` is whether the system answered when the run started, `null` in a new draft, and must be `true` in a finished report: `finishReport` refuses a draft recording `false`, naming the system, and writes nothing), `verification` (an object describing the selected verification scope, such as `{scope, commands}`; `null` when none selected), `developerAdded` |
 | `named` | the developer's selection input: empty for a full run, or the applications of a focused run. A draft that carries `sampleSize` is refused |
 | `inventory` | every application: `id`, `dir`, `stack`, `size`, `sampleable` (has code: size above 0), `developerAdded`, `selection` (`all-sampleable`, `developer-selected`, `not-selected`). See *Inventory and selection* |
@@ -500,21 +500,24 @@ Both renderings lead with the to-do list (`scripts/lib/todo.mjs`), computed
 from the verdicts and the proposals alone:
 
 - **Start here.** The criteria the table names in `startHere.criteria`, in that
-  order, each with its state, whether it is done or not. While
-  `startHere.status` is `proposed`, both renderings say that the order is a
-  proposal and has not been confirmed. Once it is `confirmed` they do not. A
-  table with no `startHere` gives no such section.
+  order, each with its state, whether it is done or not. The bundled order is
+  `confirmed`. For a report on a table whose `startHere.status` is `proposed`
+  (table 1.0), both renderings say that the order is a proposal and has not
+  been confirmed. A table with no `startHere` gives no such section.
   A start-here item that is done shows the summary it passed on, so a caveat
   the assessor recorded stays beside "Done".
 - **To do.** Every other criterion that is not passing, by category in table
   order. A category with nothing open is left out.
-- **States.** *Done* (every counted entry passes), *To do* (an entry fails and
-  none passes), *Partly done* (some entries fail and some pass), *Not checked*
-  (an entry was skipped for unreachability and none fails) and *Does not
-  apply* (every entry was skipped as not applying, or there is none). Only
-  *To do*, *Partly done* and *Not checked* are open.
+- **States.** *Done* (every counted entry passes, none missing a part),
+  *Done, parts missing* (every counted entry passes, and a pass names a
+  missing part), *To do* (an entry fails and none passes), *Partly done*
+  (some entries fail and some pass), *Not checked* (an entry was skipped for
+  unreachability and none fails) and *Does not apply* (every entry was
+  skipped as not applying, or there is none). Only *Done* and *Does not
+  apply* are closed; the rest are open.
 - **Each open item** shows the assessor's summary for each entry that did not
-  pass, what to declare so that a criterion not checked can be checked, and
+  pass, each part missing from a pass ("Part 2 missing:" and the part's
+  wording, after the application's id for an application criterion), what to declare so that a criterion not checked can be checked, and
   each proposal for the criterion. The HTML also says why the criterion
   matters. An application criterion shows how many applications pass. In the
   HTML the item's title links to the criterion's fold under *Results by
@@ -538,7 +541,7 @@ Both renderings explain each verdict entry in plain words, from one view model
 
   | Entry | Line | Detail |
   | --- | --- | --- |
-  | PASS | none | none |
+  | PASS | none | none; for each part the PASS names as missing, "Part <n> missing:" and the part's wording |
   | FAIL | none | When ways were recorded `not checked`: what to do, as in "Run the assessment again and declare forge access at the start." |
   | FAIL with an override | The override's text exactly as the table writes it. The Markdown labels it "Override <id>: <text>". | As for FAIL |
   | Unreachability skip | The cause: "Forge access wasn't declared." (tracker likewise; "The git history was missing or too shallow.") | What to do, naming every system the criterion's rule needs ("on a full clone" for git history) |
@@ -559,7 +562,9 @@ Both renderings explain each verdict entry in plain words, from one view model
   unreachability, which counts as not passing) or *Does not apply* (a SKIP as
   not applying, left out of the pass rate). In the HTML, a criterion's fold
   also carries one word for the whole criterion, with *Partial* for an
-  application criterion some of whose applications pass. The JSON keeps `PASS`,
+  application criterion some of whose applications pass and *Pass, parts
+  missing* for one whose passes name a missing part; the fold of a criterion
+  with parts lists them. The JSON keeps `PASS`,
   `FAIL` and `SKIP`, and the Markdown's score summary still counts entries by
   those codes.
 - The Markdown's verdict table has the columns *Criterion*, *Application*,
@@ -611,8 +616,8 @@ The index never replaces a file this tool did not write. Neither file is
 written, and the finish returns a warning, when either `index.json` or
 `index.html` in the output directory is a tracked file of the assessed
 repository, or already exists and is not this tool's: an `index.html` without
-the `<meta name="generator" content="ai-coder-readiness history index">`
-marker, or an `index.json` that is not a non-empty list of index rows. So an
+the `<meta name="generator" content="agent-readiness history index">`
+marker (or `ai-coder-readiness history index`, the skill's earlier name), or an `index.json` that is not a non-empty list of index rows. So an
 output directory that is a documentation site, or the repository's root, keeps
 its own index.
 
@@ -648,6 +653,16 @@ which was rewritten; the two disagree until the next finish rewrites both.
 - A PASS names at least one of the criterion's disjuncts with `holds: true` and
   what was `found`, lists no override, and may not rely on a hosted disjunct in
   an undeclared system.
+- **Parts.** A criterion with `parts` in the table was merged from several
+  practices. Its ways say how the parts count: it passes when at least one
+  part that applies holds. A part whose condition does not hold (its "where",
+  or a repository with nothing for it to cover) does not apply: it neither
+  holds nor is missing. A PASS of such a criterion lists in `missing` the ids
+  of the parts that apply and do not hold, by any of its ways; an empty list when none is missing. Each id is a part of that
+  criterion, named once, and never every part (that is a FAIL). `missing` is
+  refused on a FAIL, a SKIP, and any verdict of a criterion without parts, so
+  a report on table 1.0, which has no parts, carries none. A PASS with missing
+  parts counts as a pass in every score.
 - A FAIL lists every disjunct the table gives, each with `found`. A hosted
   disjunct in an undeclared system has `found: "not checked"` and its `system`
   (for one that needs both, a system the audit did not declare); a history

@@ -14,7 +14,7 @@ import { assertRenderable } from './renderable.mjs';
 import { START_HERE_INTRO, START_HERE_PROPOSED, STATE_WORD, TODO_INTRO, todoList, todoSummary } from './todo.mjs';
 import { NO_SPOT_CHECK, noBaseText, readSpotCheck, SPOT_INTRO, STATES } from './spotcheck.mjs';
 import { BRIDGE_LABEL, BRIDGE_NOTE, bridgeAxisText, tablesOf, trendOf } from './trend.mjs';
-import { RESULT, explain, locations, plainSentence, resultKind, sentence, statusLabel, tableView, whereText } from './ways.mjs';
+import { RESULT, explain, locations, missingPartParts, plainSentence, resultKind, sentence, statusLabel, tableView, whereText } from './ways.mjs';
 
 // `cell` for text from the repository or the assessor, application ids included
 // (redacted and escaped); `id` for every other value, such as criterion ids,
@@ -104,6 +104,7 @@ function todoItemLines(item, marker) {
   const lines = [`${marker} **${id(item.title)}** (${id(item.criterion)}): ${STATE_WORD[item.state]}${count}`];
   if (item.state === 'pass' || item.state === 'na') return marker === '-' ? lines : [...lines, ...item.notes.map((f) => `   - ${f.app ? `${cell(f.app)}: ` : ''}${cell(f.summary)}`)];
   for (const f of item.findings.filter((x) => x.summary)) lines.push(`   - ${f.app ? `${cell(f.app)}: ` : ''}${cell(f.summary)}`);
+  for (const g of item.gaps) for (const p of g.missing) lines.push(`   - ${g.app ? `${cell(g.app)}: ` : ''}${cell(plainSentence(missingPartParts(p)))}`);
   if (item.howToCheck) lines.push(`   - ${id(item.howToCheck)}`);
   for (const p of item.proposals) lines.push(`   - Proposed: ${cell(p.summary)} Done when: ${cell(p.acceptance)}. Effort: ${cell(p.effort)}.`);
   return lines;

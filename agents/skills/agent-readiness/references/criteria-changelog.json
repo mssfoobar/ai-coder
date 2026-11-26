@@ -211,6 +211,211 @@
         }
       ],
       "reordered": true
+    },
+    {
+      "version": "1.1",
+      "date": "2026-11-25",
+      "summary": "Table 1.1 of agent-readiness (renamed from ai-coder-readiness, D397).\n\nA criterion merged from several practices now passes when at least one of its parts holds (D398). The criterion lists its parts in `parts`; a PASS names the parts that are missing in `missing`, and the to-do list keeps such a pass open as \"Done, parts missing\", naming each missing part. It still scores as a pass. A part whose condition does not hold (a \"where\" that does not hold, or no manifest or no secret to pin or keep out) does not apply: it neither holds nor is missing, so a part that does not apply cannot make a criterion pass. Seven criteria have parts.\n\nThe start-here order is confirmed (D394). The six criteria reworded during the trials keep that wording (D401).",
+      "criteria": [
+        {
+          "id": "lint_format",
+          "kind": "reworded",
+          "note": "D398: passes when at least one part holds (it needed every part); its parts are listed in `parts`, and a PASS names the missing ones."
+        },
+        {
+          "id": "type_check",
+          "kind": "kept"
+        },
+        {
+          "id": "cyclomatic_complexity",
+          "kind": "kept"
+        },
+        {
+          "id": "public_contract_declared",
+          "kind": "kept"
+        },
+        {
+          "id": "schema_migrations",
+          "kind": "kept"
+        },
+        {
+          "id": "ci_checks_on_change",
+          "kind": "kept"
+        },
+        {
+          "id": "pre_commit_hooks",
+          "kind": "kept"
+        },
+        {
+          "id": "monorepo_workspace",
+          "kind": "reworded",
+          "note": "D398: passes when at least one part holds (it needed every part); its parts are listed in `parts`, and a PASS names the missing ones."
+        },
+        {
+          "id": "large_file_detection",
+          "kind": "kept"
+        },
+        {
+          "id": "tests_runnable",
+          "kind": "kept",
+          "note": "Not given parts: a test command and a test file it finds are one condition, not practices merged together."
+        },
+        {
+          "id": "integration_tests_exist",
+          "kind": "kept"
+        },
+        {
+          "id": "test_coverage_thresholds",
+          "kind": "kept"
+        },
+        {
+          "id": "test_isolation",
+          "kind": "kept"
+        },
+        {
+          "id": "test_performance_tracking",
+          "kind": "kept"
+        },
+        {
+          "id": "flaky_test_detection",
+          "kind": "kept"
+        },
+        {
+          "id": "agents_md",
+          "kind": "kept",
+          "note": "D401: the wording reworded during the trials is accepted as it stands."
+        },
+        {
+          "id": "architecture_documented",
+          "kind": "kept"
+        },
+        {
+          "id": "glossary_or_adr",
+          "kind": "kept"
+        },
+        {
+          "id": "skills_discoverable",
+          "kind": "kept"
+        },
+        {
+          "id": "one_command_setup",
+          "kind": "reworded",
+          "note": "D398: passes when at least one part holds (it needed every part); its parts are listed in `parts`, and a PASS names the missing ones. D401: its wording from the trials is otherwise kept."
+        },
+        {
+          "id": "reproducible_install",
+          "kind": "reworded",
+          "note": "D398: passes when at least one part holds (it needed every part); its parts are listed in `parts`, and a PASS names the missing ones. D401: its wording from the trials is otherwise kept."
+        },
+        {
+          "id": "production_signals",
+          "kind": "reworded",
+          "note": "D398: passes when at least one part holds (it needed every part); its parts are listed in `parts`, and a PASS names the missing ones. Part 1 says \"the unit\" for \"it\"."
+        },
+        {
+          "id": "health_checks",
+          "kind": "kept"
+        },
+        {
+          "id": "production_issue_intake",
+          "kind": "kept"
+        },
+        {
+          "id": "secrets_kept_out",
+          "kind": "reworded",
+          "note": "D398: passes when at least one part holds (it needed every part); its parts are listed in `parts`, and a PASS names the missing ones. The forge way now counts the forge's secret scanning for part 2. D401: its wording from the trials is otherwise kept."
+        },
+        {
+          "id": "automated_security_review",
+          "kind": "kept"
+        },
+        {
+          "id": "authorization_tested",
+          "kind": "kept"
+        },
+        {
+          "id": "personal_data_handling",
+          "kind": "kept"
+        },
+        {
+          "id": "dast_scanning",
+          "kind": "kept"
+        },
+        {
+          "id": "merge_bar_documented",
+          "kind": "reworded",
+          "note": "D398: passes when at least one part holds (it needed every part); its parts are listed in `parts`, and a PASS names the missing ones. The second way says which part each place counts for: part 1 in branch-protection-as-code or a merge-gate job, part 2 in any tracked document, as before."
+        },
+        {
+          "id": "agent_sandboxing",
+          "kind": "kept",
+          "note": "D401: the wording reworded during the trials is accepted as it stands."
+        },
+        {
+          "id": "independent_review",
+          "kind": "kept",
+          "note": "D401: the wording reworded during the trials is accepted as it stands."
+        },
+        {
+          "id": "pr_templates",
+          "kind": "kept"
+        },
+        {
+          "id": "issue_templates",
+          "kind": "kept"
+        },
+        {
+          "id": "work_item_defined",
+          "kind": "kept"
+        },
+        {
+          "id": "change_evidence",
+          "kind": "kept"
+        },
+        {
+          "id": "spec_traceability",
+          "kind": "kept"
+        },
+        {
+          "id": "risk_scaled_approval",
+          "kind": "kept"
+        },
+        {
+          "id": "ownership_documented",
+          "kind": "kept"
+        },
+        {
+          "id": "dependency_upkeep",
+          "kind": "kept"
+        },
+        {
+          "id": "release_automation",
+          "kind": "kept"
+        },
+        {
+          "id": "release_notes_automation",
+          "kind": "kept"
+        },
+        {
+          "id": "automated_rollback",
+          "kind": "kept"
+        }
+      ],
+      "observations": [
+        {
+          "id": "boundary_test_cases",
+          "kind": "kept"
+        },
+        {
+          "id": "failure_diagnostics",
+          "kind": "kept"
+        },
+        {
+          "id": "agentic_adoption",
+          "kind": "kept"
+        }
+      ],
+      "reordered": false
     }
   ]
 }

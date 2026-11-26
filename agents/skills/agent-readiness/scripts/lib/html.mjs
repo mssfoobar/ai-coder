@@ -19,7 +19,8 @@ import {
 } from './report-text.mjs';
 import { START_HERE_INTRO, START_HERE_PROPOSED, STATE_WORD, stateOf, TODO_INTRO, todoList, todoSummary } from './todo.mjs';
 import { trendOf } from './trend.mjs';
-import { criterionTitle, explain, locations, plainSentence, RESULT, resultKind, statusLabel, tableView, whereText } from './ways.mjs';
+import { criterionTitle, explain, locations, missingPartParts, plainSentence, RESULT, resultKind, statusLabel, tableView, whereText } from './ways.mjs';
+import { partsOf } from './table.mjs';
 
 /** The policy the document's first head element carries: no request of any kind and no script. */
 export function contentSecurityPolicy() {
@@ -49,7 +50,7 @@ const tag = (name, body, cls) => `<${name}${cls ? ` class="${cls}"` : ''}>${body
 const badge = (kind, word) => `<span class="badge ${kind}">${esc(word)}</span>`;
 const SAFE_ID = /^[a-z0-9_]+$/;
 const anchor = (id) => (SAFE_ID.test(String(id)) ? `c-${id}` : null);
-const CRITERION_WORD = { pass: 'Pass', fail: 'Fail', partial: 'Partial', nc: 'Not checked', na: 'Does not apply', none: 'Not assessed' };
+const CRITERION_WORD = { pass: 'Pass', gaps: 'Pass, parts missing', fail: 'Fail', partial: 'Partial', nc: 'Not checked', na: 'Does not apply', none: 'Not assessed' };
 
 const CSS = [
   ':root{--bg:#fff;--surface:#f6f7f9;--fg:#16181d;--muted:#5b6370;--border:#d9dde3;--pass:#0a7a45;--fail:#b3261e;--warn:#8a5a00;--link:#0b5cad;color-scheme:light dark}',
@@ -65,7 +66,7 @@ const CSS = [
   '.todo .head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-weight:600}',
   '.todo .n{color:var(--muted);font-variant-numeric:tabular-nums}',
   '.badge{font-size:12px;font-weight:600;border:1px solid currentColor;border-radius:999px;padding:0 8px;white-space:nowrap}',
-  '.badge.pass{color:var(--pass)}.badge.fail,.badge.partial{color:var(--fail)}.badge.nc,.badge.none{color:var(--warn)}.badge.na{color:var(--muted)}',
+  '.badge.pass{color:var(--pass)}.badge.fail,.badge.partial{color:var(--fail)}.badge.nc,.badge.none,.badge.gaps{color:var(--warn)}.badge.na{color:var(--muted)}',
   'ul{padding-left:20px;margin:6px 0}li{margin:3px 0}',
   '.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 8px;border-top:1px solid var(--border);vertical-align:top}th{color:var(--muted);font-weight:600}',
   '.num{text-align:right;font-variant-numeric:tabular-nums}',
@@ -97,7 +98,8 @@ function todoItem(item, n) {
   const head = `<div class="head">${n ? `<span class="n">${n}.</span>` : ''}${title}${badge(item.state, STATE_WORD[item.state])}${count}</div>`;
   const notes = item.notes.map((f) => tag('li', `${f.app ? `<code>${esc(f.app)}</code>: ` : ''}${rich(f.summary)}`)).join('');
   if (item.state === 'pass' || item.state === 'na') return tag('li', `${head}${n && notes ? tag('ul', notes, 'muted small') : ''}`);
-  const findings = item.findings.filter((f) => f.summary).map((f) => tag('li', `${f.app ? `<code>${esc(f.app)}</code>: ` : ''}${rich(f.summary)}`));
+  const findings = item.findings.filter((f) => f.summary).map((f) => tag('li', `${f.app ? `<code>${esc(f.app)}</code>: ` : ''}${rich(f.summary)}`))
+    .concat(item.gaps.flatMap((g) => g.missing.map((p) => tag('li', `${g.app ? `<code>${esc(g.app)}</code>: ` : ''}${rich(plainSentence(missingPartParts(p)))}`))));
   return tag('li', [
     head,
     tag('p', rich(item.reason), 'muted small'),
@@ -160,7 +162,9 @@ function criterionHtml(id, entries, view) {
   const link = anchor(id);
   const summary = `<summary${link && c ? ` id="${link}"` : ''}><b>${esc(c ? c.title ?? criterionTitle(id) : id)}</b>${badge(state, CRITERION_WORD[state])}<code class="muted">${esc(id)}</code></summary>`;
   const why = c ? tag('p', `${rich(c.reason)} <span class="small">Source: ${rich(c.source)}</span>`, 'muted') : '';
-  return `<details>${summary}${why}${tag('ul', entries.map((v) => entryHtml(v, c)).join(''))}</details>`;
+  // One paragraph per part, numbered as the missing parts are named ("Part 2 missing: …").
+  const parts = partsOf(c).map((p, i) => tag('p', `Part ${i + 1}: ${rich(p.text)}`, 'muted small')).join('');
+  return `<details>${summary}${why}${parts}${tag('ul', entries.map((v) => entryHtml(v, c)).join(''))}</details>`;
 }
 
 function resultsHtml(report, view) {

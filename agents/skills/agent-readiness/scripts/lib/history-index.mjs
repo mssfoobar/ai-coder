@@ -15,7 +15,9 @@ const TOKENS_DARK = '--bg:#09090B;--surface:#18181B;--elevated:#1E293B;--fg:#FAF
 
 export const INDEX_FILES = Object.freeze({ json: 'index.json', html: 'index.html' });
 /** What marks an index.html as this tool's. */
-export const INDEX_GENERATOR = '<meta name="generator" content="ai-coder-readiness history index">';
+export const INDEX_GENERATOR = '<meta name="generator" content="agent-readiness history index">';
+/** The marker the skill wrote under its earlier name, ai-coder-readiness: an index it wrote is still this tool's. */
+export const LEGACY_INDEX_GENERATOR = '<meta name="generator" content="ai-coder-readiness history index">';
 const INDEX_KEYS = ['reportId', 'dir', 'finishedAt', 'revision', 'repository', 'tableVersion', 'schemaVersion', 'level', 'rate', 'comparable'];
 
 const levelOf = (v) => (Number.isInteger(v) && v >= 1 && v <= 5 ? v : null);
@@ -117,11 +119,11 @@ ${rows}
 
 /**
  * True when `text`, the content of index file `name`, is one this tool wrote:
- * an index.html carrying INDEX_GENERATOR, or an index.json that is a non-empty
+ * an index.html carrying INDEX_GENERATOR (or LEGACY_INDEX_GENERATOR), or an index.json that is a non-empty
  * list of index rows (this tool never writes an empty one).
  */
 export function indexWrittenByTool(name, text) {
-  if (name === INDEX_FILES.html) return text.includes(INDEX_GENERATOR);
+  if (name === INDEX_FILES.html) return text.includes(INDEX_GENERATOR) || text.includes(LEGACY_INDEX_GENERATOR);
   let rows;
   try {
     rows = JSON.parse(text);

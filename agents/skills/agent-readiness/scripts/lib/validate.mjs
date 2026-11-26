@@ -10,7 +10,7 @@ import { redactAll, trackedPathIn } from './redact.mjs';
 import { BASES, UNKNOWN_REPOSITORY } from './repository.mjs';
 import { computeMechanics, SCHEMA_VERSION } from './report.mjs';
 import { AXES, entryKey as key, expectedEntries, scoreReport } from './score.mjs';
-import { byId, skipsOf, systemsOf } from './table.mjs';
+import { byId, partsOf, skipsOf, systemsOf } from './table.mjs';
 
 const RESULTS = new Set(['PASS', 'FAIL', 'SKIP']);
 // The enumerations references/remediation.md and report.schema.json define.
@@ -95,6 +95,7 @@ function checkVerdictShape(v, i, errors) {
   for (const field of ['disjuncts', 'checked']) if (field in v && !isObjArray(v[field])) errors.push(`${where}: ${field} must be a list of objects`);
   if ('overrides' in v && !isStrArray(v.overrides)) errors.push(`${where}: overrides must be a list of ids`);
   if (v.skip !== undefined && v.skip !== null && !isObj(v.skip)) errors.push(`${where}: skip must be an object or null`);
+  if ('missing' in v && !isStrArray(v.missing)) errors.push(`${where}: missing must be a list of part ids`);
 }
 
 function checkBodyShape(report, errors) {
@@ -311,6 +312,32 @@ function checkSkip(v, c, ctx, errors) {
   return undefined;
 }
 
+/**
+ * The parts a verdict names as missing (`missing`): only on a PASS of a
+ * criterion with parts, where it is required (empty when none is missing);
+ * each a part of that criterion, named once, and never every part, since a
+ * PASS needs one part that holds.
+ */
+function checkMissing(v, c, errors) {
+  const where = label(v.criterion, v.app);
+  const parts = partsOf(c);
+  if (!('missing' in v)) {
+    if (v.result === 'PASS' && parts.length) errors.push(`${where}: a PASS of ${c.id} lists the parts that are missing in missing, an empty list when none is`);
+    return;
+  }
+  if (!parts.length) return errors.push(`${where}: missing is only for a criterion with parts`);
+  if (v.result !== 'PASS') return errors.push(`${where}: missing is only for a PASS`);
+  const known = new Set(parts.map((p) => p.id));
+  const seen = new Set();
+  v.missing.forEach((id, j) => {
+    if (!known.has(id)) errors.push(`${where}: missing[${j}] is not a part of ${c.id}`);
+    else if (seen.has(id)) errors.push(`${where}: missing[${j}] repeats a part`);
+    seen.add(id);
+  });
+  if ([...known].every((id) => seen.has(id))) errors.push(`${where}: a PASS with every part missing is a FAIL`);
+  return undefined;
+}
+
 function checkVerdicts(report, { criteria, expected }, tree, errors) {
   const ctx = { declared: new Set(report.audit.hosted.map((h) => h.kind)), fullHistory: tree.history?.full === true };
   for (const v of report.verdicts) {
@@ -321,6 +348,7 @@ function checkVerdicts(report, { criteria, expected }, tree, errors) {
     checkDisjunctIds(v, c, errors);
     if (typeof v.summary !== 'string' || v.summary.trim() === '') errors.push(`${label(v.criterion, v.app)}: needs a one-line summary of what was found`);
     else if (LINE_BREAK.test(v.summary)) errors.push(`${label(v.criterion, v.app)}: summary must be one line`);
+    checkMissing(v, c, errors);
     if (v.result === 'PASS') checkPass(v, c, ctx, errors);
     else if (v.result === 'FAIL') checkFail(v, c, ctx, errors);
     else checkSkip(v, c, ctx, errors);

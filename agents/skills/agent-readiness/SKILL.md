@@ -1,9 +1,9 @@
 ---
-name: ai-coder-readiness
+name: agent-readiness
 description: Assess how ready a repository is for work with AI coding agents, and give the team a to-do list. Checks 43 criteria with binary, evidence-backed verdicts and writes an offline report that lists the "start here" items first, then everything else that is open, then a level from the overall pass rate. Use when a developer asks to assess repository readiness, agent readiness or AI readiness, asks where to start with AI coding agents, wants the best improvements for agents, or wants a readiness report.
 license: Proprietary
 metadata:
-  version: 0.1.0
+  version: 0.2.0
   owner: AI Coder maintainers
   status: beta
 ---
@@ -12,17 +12,17 @@ metadata:
 
 > **Beta.** Verdicts follow a fixed table and the arithmetic is checked, but
 > how consistently different runs judge the same repository has not been
-> measured on table 1.0. Read a report as a structured first pass.
+> measured on table 1.1. Read a report as a structured first pass.
 
 Assess the requested repository against the bundled criteria table
-(`references/criteria.json`, table 1.0: 25 repository-scope and 18
+(`references/criteria.json`, table 1.1: 25 repository-scope and 18
 application-scope criteria in eight categories, and 3 reported observations).
 Each criterion carries its category and the reason it is asked. The table also
 names seven **start-here** criteria. The bundled references are the whole
 contract; nothing outside the installed skill is needed.
 
 **The value of a run is the to-do list, not the score.** The report leads with
-the start-here items in order, then every other criterion that did not pass.
+the start-here items in order, then every other criterion that is not done.
 Write each entry's `summary` so that a person who reads only that line knows
 what is missing and where.
 
@@ -120,8 +120,14 @@ same thing in the way your harness allows.
      in one directory are told apart by what each build file builds.
    - **A hosted way in a declared system** that holds nothing is a plain
      `"holds": false` with what you read in `found`.
-   - **A way with several numbered parts** holds only when every part holds.
-     When it does not, name each missing part in `found` and in the summary.
+   - **A criterion with `parts`** (in the table) was merged from several
+     practices. It passes when at least one part that applies holds; a part
+     whose "where" does not hold, or that has nothing to cover (no manifest,
+     no secret), does not apply. On its PASS, list in `missing` the ids of
+     the parts that apply and do not hold by any of its ways, or `[]` when
+     none is missing: `{"result": "PASS", "missing": ["secrets_kept_out.p2"], …}`.
+     Leave `missing` out of a FAIL or a SKIP. The report keeps a pass with
+     missing parts on the to-do list, naming each one.
    - **Sampled ways** name their sample: the five pull requests or work items
      most recent at or before the assessed revision's committer date (by merge
      time for pull requests, by completion time for work items), any one of

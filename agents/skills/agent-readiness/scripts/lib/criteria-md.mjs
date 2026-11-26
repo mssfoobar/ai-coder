@@ -5,7 +5,7 @@
 import { startHereOf, systemsOf, tableSha256 } from './table.mjs';
 
 /** The fields rendered by name; any other field a criterion has is rendered after them, as JSON. */
-const KNOWN = new Set(['id', 'title', 'scope', 'tag', 'group', 'reason', 'source', 'disjuncts', 'overrides', 'skip', 'thenSkip']);
+const KNOWN = new Set(['id', 'title', 'scope', 'tag', 'group', 'reason', 'source', 'disjuncts', 'parts', 'overrides', 'skip', 'thenSkip']);
 
 const code = (text) => `\`${text}\``;
 const where = (d) => (d.where === 'in-tree' ? 'in-tree' : `${d.where}: ${systemsOf(d.system).join(' and ')}`);
@@ -19,6 +19,7 @@ function criterionLines(c) {
     `- PASS if any of these holds:`,
     ...c.disjuncts.map((d) => `  - ${code(d.id)} (${where(d)}): ${d.text}`),
   ];
+  if (c.parts) lines.push('- Parts:', ...c.parts.map((p) => `  - ${code(p.id)}: ${p.text}`));
   if (c.overrides.length) lines.push('- FAIL even so if:', ...c.overrides.map((o) => `  - ${code(o.id)}: ${o.text}`));
   else lines.push('- Overriding FAIL conditions: none');
   lines.push(c.skip ? skipLine('Skip', c.skip) : '- Skip: none');

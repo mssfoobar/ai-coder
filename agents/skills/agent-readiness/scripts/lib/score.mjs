@@ -11,7 +11,7 @@
 import { displayOf } from './report-text.mjs';
 
 export { displayOf } from './report-text.mjs';
-/** The one score a report carries. Table 1.0 has no second axis. */
+/** The one score a report carries. The table has no second axis. */
 export const AXES = Object.freeze(['general']);
 const TAGS = ['tree', 'history', 'forge'];
 

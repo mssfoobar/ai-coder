@@ -14,10 +14,9 @@ order:
 
 1. **Start here.** Seven items to do first: agent instructions (`AGENTS.md`),
    tests that run with one command, CI, one-command setup, independent review,
-   secrets kept out of the repository, and sandboxed agents. *The order of this
-   list is a proposal and is not yet confirmed.*
-2. **To do.** Every other criterion that did not pass, by category, with what
-   was found. The most useful ones come with a proposed fix.
+   secrets kept out of the repository, and sandboxed agents.
+2. **To do.** Every other criterion that is not done, by category, with what
+   was found or which parts are missing. The most useful ones come with a proposed fix.
 3. **Score.** A level from 1 to 5, from the share of criteria that pass.
 4. **Every result**, with the evidence for it.
 
@@ -38,8 +37,8 @@ from the root of your repository:
 kit="$(mktemp -d)"
 gh repo clone mssfoobar/ai-coder "$kit" -- --depth 1
 mkdir -p .claude/skills
-cp -R "$kit/agents/skills/ai-coder-readiness" .claude/skills/
-rm -rf .claude/skills/ai-coder-readiness/tests
+cp -R "$kit/agents/skills/agent-readiness" .claude/skills/
+rm -rf .claude/skills/agent-readiness/tests
 ```
 
 For other agents, copy the same directory to where that agent looks (often
@@ -65,15 +64,15 @@ a history, and each new report shows what changed.
 
 | Path | What |
 | --- | --- |
-| `agents/skills/ai-coder-readiness/` | The readiness assessment skill |
-| `agents/skills/ai-coder-readiness/references/criteria.json` | The criteria table (version 1.0) |
+| `agents/skills/agent-readiness/` | The readiness assessment skill |
+| `agents/skills/agent-readiness/references/criteria.json` | The criteria table (version 1.1) |
 | `agents/skills/agent-context/` | The agent-context skill: writes and maintains a repository's instructions for AI agents (`AGENTS.md`) |
 | `AGENTS.md` | How to work in this repository |
 
 To read the criteria as a document:
 
 ```sh
-node agents/skills/ai-coder-readiness/scripts/readiness.mjs criteria
+node agents/skills/agent-readiness/scripts/readiness.mjs criteria
 ```
 
 ## AI Kit (`aikit`)

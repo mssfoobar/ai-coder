@@ -3,20 +3,27 @@
 // rest by category. Computed from the verdicts and the proposals alone, so both
 // renderings show the same list and nobody writes it by hand.
 import { startHereOf } from './table.mjs';
-import { criterionTitle, howToCheck, resultKind } from './ways.mjs';
+import { criterionTitle, howToCheck, missingParts, resultKind } from './ways.mjs';
 
-/** A criterion's state from its entries: pass, fail, partial (some applications pass), nc (not checked), na, or none (no entry: no application was assessed). */
+/** A PASS that names parts of its criterion as missing. */
+const hasGaps = (v) => resultKind(v) === 'pass' && Array.isArray(v.missing) && v.missing.length > 0;
+
+/**
+ * A criterion's state from its entries: pass, gaps (every counted entry passes,
+ * and a pass misses parts), fail, partial (some applications pass), nc (not
+ * checked), na, or none (no entry: no application was assessed).
+ */
 export function stateOf(entries) {
   if (entries.length === 0) return 'none';
   const kinds = entries.map(resultKind);
   if (kinds.includes('fail')) return kinds.includes('pass') ? 'partial' : 'fail';
   if (kinds.includes('nc')) return 'nc';
-  if (kinds.includes('pass')) return 'pass';
+  if (kinds.includes('pass')) return entries.some(hasGaps) ? 'gaps' : 'pass';
   return 'na';
 }
 
-export const STATE_WORD = { pass: 'Done', fail: 'To do', partial: 'Partly done', nc: 'Not checked', na: 'Does not apply', none: 'Not assessed' };
-const OPEN = new Set(['fail', 'partial', 'nc', 'none']);
+export const STATE_WORD = { pass: 'Done', gaps: 'Done, parts missing', fail: 'To do', partial: 'Partly done', nc: 'Not checked', na: 'Does not apply', none: 'Not assessed' };
+const OPEN = new Set(['gaps', 'fail', 'partial', 'nc', 'none']);
 export const NOT_ASSESSED = 'No application was assessed, so this was not looked at. Name the directories to assess as applications when the scope is set, and run again.';
 
 /** The systems an unchecked entry needed, for the "run again" advice. */
@@ -36,6 +43,8 @@ function itemOf(c, entries, proposals) {
     findings: open.map((v) => ({ app: v.app ?? null, kind: resultKind(v), summary: typeof v.summary === 'string' ? v.summary : '' })),
     // What a pass was given on, so a caveat the assessor recorded shows beside "Done".
     notes: entries.filter((v) => resultKind(v) === 'pass' && typeof v.summary === 'string' && v.summary).map((v) => ({ app: v.app ?? null, summary: v.summary })),
+    // Each pass that misses parts of the criterion, with those parts' numbers and wording.
+    gaps: entries.filter(hasGaps).map((v) => ({ app: v.app ?? null, missing: missingParts(v, c) })),
     passing: entries.filter((v) => resultKind(v) === 'pass').length,
     counted: entries.filter((v) => resultKind(v) !== 'na').length,
     howToCheck: state === 'nc' ? howToCheck(neededBy(entries)) : state === 'none' ? NOT_ASSESSED : null,
@@ -78,5 +87,6 @@ export function todoSummary(todo) {
 }
 
 export const START_HERE_INTRO = 'Do these first, in this order. Each one makes every later change safer for an agent to make.';
+/** Shown only for a table whose start-here order is `proposed` (table 1.0, against which its reports still render). */
 export const START_HERE_PROPOSED = 'The order of this list is a proposal and has not been confirmed.';
 export const TODO_INTRO = 'Everything else that did not pass, by category. The list matters more than the score.';

@@ -101,9 +101,12 @@ export const reachable = (c, declared) => c.disjuncts.find((d) => d.where !== 'h
 /** The first system of a table disjunct or skip the audit did not declare: what a "not checked" finding or an unreachability skip names. */
 export const undeclaredOf = (system, declared = new Set()) => systemsOf(system).find((s) => !declared.has(s));
 
+/** A PASS by the first reachable way; a criterion with parts passes with none missing. */
 export function pass(v, c, declared = new Set(['forge', 'tracker'])) {
   const d = reachable(c, declared);
   Object.assign(v, { result: 'PASS', summary: `${d.id} holds`, disjuncts: [{ id: d.id, holds: true, found: 'present' }], overrides: [], skip: null, checked: [] });
+  if (c.parts) v.missing = [];
+  else delete v.missing;
 }
 
 export function fail(v, c, declared = new Set()) {
@@ -111,6 +114,7 @@ export function fail(v, c, declared = new Set()) {
     ? { id: d.id, holds: false, found: 'not checked', system: undeclaredOf(d.system, declared) }
     : { id: d.id, holds: false, found: 'absent' }));
   Object.assign(v, { result: 'FAIL', summary: 'no condition holds', disjuncts, overrides: [], skip: null, checked: [] });
+  delete v.missing;
 }
 
 export function skip(v, c, declared = new Set()) {
@@ -118,6 +122,7 @@ export function skip(v, c, declared = new Set()) {
     ? c.disjuncts.filter((d) => d.where === 'in-tree').map((d) => ({ id: d.id, holds: false, found: 'absent' }))
     : [];
   Object.assign(v, { result: 'SKIP', summary: `skipped: ${c.skip.kind}`, disjuncts: [], overrides: [], skip: { kind: c.skip.kind, system: c.skip.kind === 'unreachability' ? undeclaredOf(c.skip.system, declared) ?? systemsOf(c.skip.system)[0] : c.skip.system }, checked });
+  delete v.missing;
 }
 
 /**

@@ -78,10 +78,30 @@ function checkPlacement(c) {
   }
 }
 
+/**
+ * The optional `parts` of a criterion: the separate practices it was merged
+ * from. Its ways say how the parts count; a PASS names the parts that are
+ * missing (lib/validate.mjs).
+ */
+function checkParts(c) {
+  if (c.parts === undefined) return;
+  if (!Array.isArray(c.parts) || c.parts.length < 2) fail(`${c.id}: parts must list at least two parts`);
+  const seen = new Set();
+  for (const p of c.parts) {
+    if (typeof p?.id !== 'string' || !p.id.startsWith(`${c.id}.p`) || seen.has(p.id)) fail(`${c.id}: bad or repeated part id ${p?.id}`);
+    seen.add(p.id);
+    if (typeof p.text !== 'string' || p.text.trim() === '') fail(`${p.id}: text must be a non-empty string`);
+  }
+}
+
+/** A criterion's parts, empty for one that has none. */
+export const partsOf = (c) => c?.parts ?? [];
+
 function checkCriterion(c) {
   checkPlacement(c);
   if (!Array.isArray(c.disjuncts) || c.disjuncts.length === 0) fail(`${c.id}: needs at least one disjunct`);
   for (const d of c.disjuncts) checkDisjunct(c, d);
+  checkParts(c);
   if (!Array.isArray(c.overrides)) fail(`${c.id}: overrides must be an array`);
   for (const o of c.overrides) if (!o?.id?.startsWith(`${c.id}.o`)) fail(`${c.id}: bad override id ${o?.id}`);
   checkSkipCondition(c);

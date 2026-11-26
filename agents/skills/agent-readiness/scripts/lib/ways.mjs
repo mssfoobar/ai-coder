@@ -12,7 +12,7 @@
 // the report records another table version, or an id that table does not have,
 // the affected ways have no position: they read by their ids, so no wording from
 // another table is ever shown.
-import { skipsOf } from './table.mjs';
+import { partsOf, skipsOf } from './table.mjs';
 
 /** A way's status. A criterion that does not apply gives its ways no status. */
 export const STATUS = { met: 'Met', not: 'Not met', unneeded: 'Not needed', nc: 'Not checked' };
@@ -243,11 +243,27 @@ function neededSystems(v, c) {
   return systems.length ? systems : [v.skip?.system];
 }
 
+/**
+ * The parts a PASS names as missing, in its order: each with its id, its
+ * number in the table's `parts` list and its wording; a part the table does
+ * not have (or no table) is shown by its id alone (`n` and `text` null).
+ */
+export function missingParts(v, c) {
+  const parts = partsOf(c);
+  return (Array.isArray(v.missing) ? v.missing : []).map((id) => {
+    const i = parts.findIndex((p) => p.id === id);
+    return { id, n: i < 0 ? null : i + 1, text: i < 0 ? null : parts[i].text };
+  });
+}
+
+/** A missing part as words: "Part 2 missing: <wording>", or its id when the table has no wording for it. */
+export const missingPartParts = (p) => (p.n ? [`Part ${p.n} missing: `, { table: sentence(p.text) }] : [`Part ${p.id} missing.`]);
+
 /** The table's does-not-apply condition for a criterion: from `skip`, or from `thenSkip` after an unreachability skip. */
 export const notApplyingCondition = (c) => (c ? skipsOf(c).find((s) => s.kind === 'does-not-apply')?.condition ?? null : null);
 
 function textFor(kind, v, c, ways, overrides) {
-  if (kind === 'pass') return { line: [], detail: [] };
+  if (kind === 'pass') return { line: [], detail: missingParts(v, c).map(missingPartParts) };
   if (kind === 'fail') return { line: [], detail: fixFor(ways) };
   if (kind === 'override') return { line: overrideParts(overrides, c), detail: fixFor(ways) };
   if (kind === 'nc') return { line: [ncOf(v.skip?.system).cause], detail: [[howToCheck(neededSystems(v, c))]] };
