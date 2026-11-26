@@ -12,6 +12,15 @@
       "hash": "b49eccb704cbf918d1e3bc6c68df146081405555e8b1f53c83be585bce27703d"
     },
     {
+      "name": "verify-changes",
+      "kind": "generic",
+      "source": "https://github.com/mssfoobar/ai-coder.git",
+      "commit": "8a40c7eae6fbdebd729f336f3a823524b57dd3ce",
+      "path": "agents/skills/verify-changes",
+      "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
+      "hash": "7e673a07af37bc270f77ff9bc058e7e90be34191dcbf4c5d4bbba6ca36c9c996"
+    },
+    {
       "name": "grilling",
       "kind": "outside",
       "source": "https://github.com/mattpocock/skills.git",
