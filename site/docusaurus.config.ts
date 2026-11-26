@@ -2,15 +2,15 @@ import type { Config } from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 import type { PrismTheme } from 'prism-react-renderer';
 
-// Code sits on a dark sign panel in both themes (the navy of ST Engineering's palette).
-// Comments in a quiet blue-grey, strings in the palette's light blue; the rest is plain.
+// Code sits on a dark sign panel in both themes. Comments in the site's grey, strings in a light
+// red; the rest is plain. The values match --on-sign, --sign-2 and --sign-string in custom.css.
 const signPanel: PrismTheme = {
-  plain: { color: '#eef2f7', backgroundColor: '#062760' },
+  plain: { color: '#f3f4f6', backgroundColor: '#111827' },
   styles: [
-    { types: ['comment', 'prolog', 'doctype', 'cdata'], style: { color: '#a9b8d0', fontStyle: 'italic' } },
-    { types: ['string', 'attr-value', 'char', 'regex', 'url'], style: { color: '#23b9db' } },
+    { types: ['comment', 'prolog', 'doctype', 'cdata'], style: { color: '#a3a3a3', fontStyle: 'italic' } },
+    { types: ['string', 'attr-value', 'char', 'regex', 'url'], style: { color: '#ff9aa5' } },
     { types: ['keyword', 'builtin', 'function', 'variable', 'constant', 'number', 'boolean'], style: { color: '#ffffff', fontWeight: '700' } },
-    { types: ['punctuation', 'operator'], style: { color: '#c7d2e2' } },
+    { types: ['punctuation', 'operator'], style: { color: '#d1d5db' } },
   ],
 };
 

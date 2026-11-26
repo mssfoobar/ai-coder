@@ -1,7 +1,11 @@
-/* AI Coder: the line. Transit wayfinding in ST Engineering's colours (D453, as changed on 26 Nov:
-   the line look, no yellow). Each brand colour below is from ST Engineering's own stylesheet
-   (www.stengg.com/bundle.css, its --ste-* and --color-* tokens) or its logo; a value marked
-   "derived" is mixed from them. Contrast ratios are WCAG 2 ratios against the ground named. */
+/* AI Coder: the line. Transit wayfinding in ST Engineering's colours (D453 as changed on 26 Nov:
+   the line look, no yellow; red and white lead, as on www.stengg.com).
+
+   Where each value comes from, read on 26 Nov 2026:
+   - "site": seen on www.stengg.com as rendered, in its computed styles (white surfaces, a #f3f4f6
+     grey surface, grey text, black top bar, red accents) and in its stylesheet bundle.css;
+   - "logo": the logo's red;
+   - "derived": mixed from those, for contrast. Ratios are WCAG 2, against the ground named. */
 
 @import '@fontsource-variable/overpass/wght.css';
 @import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
@@ -10,45 +14,44 @@
 
 :root {
   /* The brand */
-  --ste-navy: #062760;        /* --ste-blue */
-  --ste-red: #e63c4f;         /* --ste-red, the logo's red */
-  --ste-blue: #2787ea;        /* --ste-new-blue */
-  --ste-link: #1573d1;        /* --color-body-link-base */
-  --ste-ocean: #00a9ce;       /* --ste-ocean */
-  --ste-light-blue: #23b9db;  /* --ste-light-blue */
-  --ste-link-dark: #3d90e4;   /* --color-body-link-base-inverted */
+  --ste-red: #e63c4f;         /* site --ste-red, the logo's red: marks, the line, underlines */
+  --red-deep: #e32137;        /* derived: the same red deepened to carry white text, 4.6:1 */
+  --ste-black: #111827;       /* site: headings and the darkest text */
 
-  /* The line: one colour for each stage. The assessment sits beside the line, so it has none.
-     The colour names the stage; state is carried by the mark and a word, never by colour.
-     Every stretch is edged in ink, so its shape holds whatever its fill. */
+  /* The line: one red line. The assessment sits beside it. The four stages are told apart by their
+     numbered marks and their names, and a stretch that runs to an unbuilt stage is dashed; state is
+     a mark and a word, never colour. Each stage keeps its own token, so a stage can take its own
+     colour later without touching anything else. Every stretch is edged in ink. */
   --line-set-up: var(--ste-red);
-  --line-check: var(--ste-blue);
-  --line-specify: var(--ste-ocean);
-  --line-share: var(--ste-navy);
+  --line-check: var(--ste-red);
+  --line-specify: var(--ste-red);
+  --line-share: var(--ste-red);
 
-  /* The sign band: navy in both themes, white lettering, a red edge below */
-  --band: var(--ste-navy);
-  --on-band: #ffffff;         /* 14.3:1 on navy */
-  --band-edge: var(--ste-red);
+  /* The sign band: red in both themes, white lettering, a black edge below (the site's top bar) */
+  --band: var(--red-deep);
+  --on-band: #ffffff;         /* 4.6:1 on the band */
+  --band-edge: var(--ste-black);
+  --on-plate: var(--ste-black); /* lettering on a white plate on the band, both themes */
 
-  --paper: #ffffff;
-  --panel: #f0f7fd;           /* --color-card-fill, a pale blue */
-  --ink: #0b1526;             /* derived: navy at its darkest, 18.3:1 on paper */
-  --ink-2: #4a5568;           /* derived: 7.5:1 on paper, 6.9:1 on panel */
-  --rule: #d3dce8;            /* derived, decorative only */
-  --link-rule: var(--ste-blue);       /* 3.7:1 on paper */
-  --link-hover: var(--ste-link);      /* 4.8:1 on paper */
-  --sign: var(--ste-navy);    /* code panels, both themes */
-  --on-sign: #eef2f7;         /* 12.7:1 on navy */
-  --sign-2: #a9b8d0;          /* derived: comments and labels on navy, 7.1:1 */
-  --sign-edge: #2a4a80;       /* derived: hairlines on navy */
-  --button: var(--ste-navy);  /* white on navy 14.3:1 */
+  --paper: #ffffff;           /* site */
+  --panel: #f3f4f6;           /* site: its grey surface (cards, footer) */
+  --ink: var(--ste-black);    /* 17.7:1 on paper, 16.1:1 on panel */
+  --ink-2: #525252;           /* site: secondary text, 7.8:1 on paper, 7.1:1 on panel */
+  --rule: #e5e7eb;            /* site: rules, decorative only */
+  --link-rule: var(--ste-red);        /* 4.1:1 on paper, a 2px underline (non-text, needs 3:1) */
+  --link-hover: var(--red-deep);      /* 4.6:1 on paper */
+  --sign: var(--ste-black);   /* code panels */
+  --on-sign: #f3f4f6;         /* 16.1:1 on the panel */
+  --sign-2: #a3a3a3;          /* site grey: comments and labels on the panel, 7.0:1 */
+  --sign-string: #ff9aa5;     /* derived light red: strings on the panel, 8.8:1 */
+  --sign-edge: #374151;       /* site: hairlines on the panel */
+  --button: var(--red-deep);  /* white on it 4.6:1 */
   --on-button: #ffffff;
-  --button-hover: var(--ste-link);    /* white on it 4.8:1 */
+  --button-hover: var(--ste-black);   /* white on it 17.7:1 */
   --on-button-hover: #ffffff;
-  --focus: var(--ste-link);   /* 4.8:1 on paper */
-  --first: #dcebfb;           /* derived: the row or box to read first */
-  --selection: #cfe3fa;       /* derived */
+  --focus: var(--red-deep);   /* 4.6:1 on paper */
+  --first: #fde8ea;           /* derived pale red: the row or box to read first; ink on it 15.1:1 */
+  --selection: #fbd3d8;       /* derived; ink on it 13.0:1 */
 
   --frame: 'Overpass Variable', 'Helvetica Neue', Arial, sans-serif;
   --read: 'Atkinson Hyperlegible Next Variable', 'Helvetica Neue', Arial, sans-serif;
@@ -114,21 +117,18 @@ html[data-theme='dark'] {
 }
 
 html[data-theme='dark'] {
-  --line-share: #3a5f9e;      /* derived: navy lifted so the stretch shows on the dark ground */
-  --paper: #0c111b;           /* derived */
-  --panel: #151c29;           /* derived */
-  --ink: #eef2f7;             /* 16.8:1 on paper */
-  --ink-2: #aab4c3;           /* 9.0:1 on paper, 8.2:1 on panel */
-  --rule: #2b3547;
-  --link-rule: var(--ste-link-dark);  /* 5.7:1 on paper */
-  --link-hover: var(--ste-light-blue);/* 8.1:1 on paper */
-  --button: var(--ste-light-blue);    /* navy on it 6.2:1 */
-  --on-button: var(--ste-navy);
+  --paper: #121212;           /* derived neutral near-black */
+  --panel: #1f1f22;           /* derived */
+  --ink: #f3f4f6;             /* 17.0:1 on paper, 14.9:1 on panel */
+  --ink-2: #a3a3a3;           /* site grey: 7.4:1 on paper, 6.5:1 on panel */
+  --rule: #2f2f33;
+  --link-rule: #f0707e;       /* derived light red: 6.5:1 on paper */
+  --link-hover: var(--sign-string);   /* 9.3:1 on paper */
   --button-hover: var(--ink);
-  --on-button-hover: var(--ste-navy);
-  --focus: var(--ste-light-blue);     /* 8.1:1 on paper */
-  --first: var(--ste-navy);   /* light ink on navy 12.7:1 */
-  --selection: #1d3b66;
+  --on-button-hover: var(--ste-black); /* 16.1:1 */
+  --focus: #f0707e;           /* 6.5:1 on paper */
+  --first: #3b1418;           /* derived dark red; ink on it 14.7:1 */
+  --selection: #5a1f27;       /* derived; ink on it 11.5:1 */
   color-scheme: dark;
 }
 
@@ -170,7 +170,7 @@ code { font-family: var(--code); background: var(--panel); border: 1px solid var
 .navbar :focus-visible { outline-color: var(--on-band); }
 .navbar__inner, .navbar__items { height: 100%; }
 .navbar__brand { color: var(--on-band); gap: 0.6rem; margin-right: 2.5rem; height: auto; text-decoration: none; }
-.navbar__brand:hover { color: var(--on-band); text-decoration: underline; text-decoration-color: var(--band-edge); text-decoration-thickness: 3px; }
+.navbar__brand:hover { color: var(--on-band); text-decoration: underline; text-decoration-color: var(--on-band); text-decoration-thickness: 3px; }
 .navbar__logo { height: 1.25rem; width: 1.25rem; margin: 0; }
 .navbar__logo img { display: block; }
 .navbar__title { font-weight: 800; font-size: 1.375rem; letter-spacing: -0.01em; }
@@ -179,11 +179,11 @@ code { font-family: var(--code); background: var(--panel); border: 1px solid var
   border-block: 5px solid transparent;
 }
 .navbar__items:not(.navbar__items--right) > .navbar__link:hover { color: var(--on-band); border-bottom-color: rgb(255 255 255 / 0.45); }
-.navbar__items:not(.navbar__items--right) > .navbar__link--active { color: var(--on-band); border-bottom-color: var(--band-edge); font-weight: 800; }
+.navbar__items:not(.navbar__items--right) > .navbar__link--active { color: var(--on-band); border-bottom-color: var(--on-band); font-weight: 800; }
 .navbar__items--right { gap: 1rem; }
 .navbar__item.band-kit { color: var(--on-band); font-weight: 600; font-size: 0.9375rem; padding: 0;
   text-decoration: underline; text-decoration-color: rgb(255 255 255 / 0.6); text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.navbar__item.band-kit:hover { color: var(--on-band); text-decoration-color: var(--band-edge); }
+.navbar__item.band-kit:hover { color: var(--on-band); text-decoration-color: var(--on-band); text-decoration-thickness: 3px; }
 .navbar__item.band-kit svg { display: none; }
 .navbar__item.band-plate { padding: 0; }
 @media (min-width: 997px) {
@@ -194,7 +194,7 @@ code { font-family: var(--code); background: var(--panel); border: 1px solid var
   display: inline-block; font: 700 0.6875rem/1 var(--frame); letter-spacing: 0.07em; text-transform: uppercase;
   padding: 0.4rem 0.5rem 0.3rem; background: var(--ink); color: var(--paper); white-space: nowrap;
 }
-.plate--band { background: var(--on-band); color: var(--band); }
+.plate--band { background: var(--on-band); color: var(--on-plate); }
 /* The theme switch and the menu button: square icon buttons */
 .navbar [class*='colorModeToggle'] button,
 .navbar__toggle {
@@ -373,8 +373,8 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--rule); }
 .theme-code-block [class*='codeBlockTitle'] { background: var(--sign); color: var(--sign-2); border-bottom: 1px solid var(--sign-edge);
   font: 700 0.6875rem var(--frame); letter-spacing: 0.07em; text-transform: uppercase; }
 .theme-code-block button { border-radius: 0; border: 1.5px solid var(--sign-edge); color: var(--on-sign); background: var(--sign); opacity: 1; }
-.theme-code-block button:hover { background: var(--ste-light-blue); color: var(--ste-navy); border-color: var(--ste-light-blue); }
-.theme-code-block :focus-visible { outline-color: var(--ste-light-blue); }
+.theme-code-block button:hover { background: var(--red-deep); color: #ffffff; border-color: var(--red-deep); }
+.theme-code-block :focus-visible { outline-color: var(--sign-string); }
 .theme-code-block ::selection { background: var(--sign-edge); color: #ffffff; }
 
 /* What a reader says to their agent */
