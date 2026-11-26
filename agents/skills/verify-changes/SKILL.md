@@ -134,10 +134,11 @@ Take the diff again (step 1) and run steps 2 to 5 on it, until an independent
 review has no unresolved material finding. Then run every check from step 0
 once more.
 
-Stop after three rounds, or sooner when most new findings come from the last
-round's fixes. Give the user a summary with three options: restructure the
-change, split it, or accept it as it is. Stopping does not dismiss a material
-finding.
+A round is one review and its fixes; the first review is round one. If the
+review in round three still has an unresolved material finding, or sooner if
+most new findings come from the last round's fixes, stop. Give the user a
+summary with three options: restructure the change, split it, or accept it as
+it is. Stopping does not dismiss a material finding.
 
 A check that could not run, or a review that was not independent, is a gap in
 the report, not a pass.
