@@ -49,7 +49,7 @@ const ACCEPTED = { rule: 'PE3', file: 'references/auth.md', reason: 'Names the S
 
 test('format 2 loads accepted hits and a version pattern; format 1 refuses both by name', () => {
   const p = v2();
-  p.skills[0].accepted = [ACCEPTED, { ...ACCEPTED, message: 'access token' }];
+  p.skills[0].accepted = [{ ...ACCEPTED, message: 'access token' }, { ...ACCEPTED, message: 'bearer' }, { ...ACCEPTED, rule: 'E1' }];
   p.prerequisites[0].versionPattern = 'go(\\d+\\.\\d+(?:\\.\\d+)?)';
   assert.doesNotThrow(() => parseManifest(p));
   assert.throws(() => parseManifest({ ...p, version: 1 }), /skills\[0\] \(mine\): "accepted" needs format version 2/);
@@ -71,10 +71,13 @@ const badV2 = [
   ['an accepted entry with an unknown key', (p) => { p.skills[0].accepted = [{ ...ACCEPTED, path: 'x' }]; }, /accepted\[0\]: unknown key "path"/],
   ['an accepted message over two lines', (p) => { p.skills[0].accepted = [{ ...ACCEPTED, message: 'a\nb' }]; }, /message must be one line/],
   ['the same accepted entry twice', (p) => { p.skills[0].accepted = [ACCEPTED, { ...ACCEPTED }]; }, /accepts PE3 in references\/auth\.md twice/],
-  ['a version pattern with no capturing group', (p) => { p.prerequisites[0].versionPattern = 'go\\d+'; }, /exactly one capturing group/],
-  ['a version pattern with two capturing groups', (p) => { p.prerequisites[0].versionPattern = '(go)(\\d+)'; }, /exactly one capturing group/],
-  ['a version pattern that does not compile', (p) => { p.prerequisites[0].versionPattern = '(go'; }, /not a valid regular expression/],
-  ['a version pattern over 200 characters', (p) => { p.prerequisites[0].versionPattern = `(${'a'.repeat(200)})`; }, /at most 200 characters/],
+  ['two accepted entries whose files differ only in case', (p) => { p.skills[0].accepted = [ACCEPTED, { ...ACCEPTED, file: 'References/Auth.md' }]; }, /accepts PE3 in References\/Auth\.md twice/],
+  ['an entry with a message beside one without, on the same rule and file', (p) => { p.skills[0].accepted = [ACCEPTED, { ...ACCEPTED, message: 'access token' }]; }, /overlaps another entry for PE3 in references\/auth\.md/],
+  ['a version pattern with no version group', (p) => { p.prerequisites[0].versionPattern = 'go\\d+'; }, /must be literal text followed by one of/],
+  ['a version pattern with two groups', (p) => { p.prerequisites[0].versionPattern = '(go)(\\d+\\.\\d+)'; }, /must be literal text followed by one of/],
+  ['a version pattern whose text is not literal', (p) => { p.prerequisites[0].versionPattern = 'go.+(\\d+\\.\\d+)'; }, /must be literal text followed by one of/],
+  ['a version pattern that could backtrack for minutes', (p) => { p.prerequisites[0].versionPattern = '^((?:[\\s\\S])*)*@'; }, /must be literal text followed by one of/],
+  ['a version pattern over 200 characters', (p) => { p.prerequisites[0].versionPattern = `${'a'.repeat(200)}(\\d+\\.\\d+)`; }, /at most 200 characters/],
 ];
 for (const [what, fn, message] of badV2) {
   test(`refused at format 2: ${what}`, () => {

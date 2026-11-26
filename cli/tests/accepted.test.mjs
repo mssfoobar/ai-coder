@@ -4,6 +4,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { verifyBundle } from '../lib/import.mjs';
+import { resolvePack } from '../lib/resolve.mjs';
 import { join } from 'node:path';
 import { readTar } from '../lib/tar.mjs';
 import { baselineFor } from '../lib/scan.mjs';
@@ -17,9 +19,9 @@ const snapshotOf = (file) => JSON.parse(readTar(readFileSync(file)).find((e) => 
 const ACCEPT = { rule: 'E2', file: 'FLAG-ME', reason: 'A test marker file, not a harvest of the environment.' };
 
 // The app pack at format 2, its own skill flagged by the fake scanner.
-function flaggedApp(t, accepted) {
+function flaggedApp(t, accepted, hits = 1) {
   const fx = packRepos(t);
-  fx.app.commit({ 'skills/app-skill/FLAG-ME': 'x' }, 'flag');
+  fx.app.commit({ 'skills/app-skill/FLAG-ME': String(hits) }, 'flag');
   const pack = { ...structuredClone(fx.appPack), version: 2 };
   if (accepted) pack.skills[0].accepted = accepted;
   fx.writeApp(pack);
@@ -36,6 +38,7 @@ test('an accepted entry that matches the hit lets it through, and the snapshot r
   const r = fakePackBundle(fx.appFile, fx.out);
   const skill = snapshotOf(r.file).skills.find((s) => s.name === 'app-skill');
   assert.equal(skill.scan.accepted, 1);
+  assert.equal(skill.scan.acceptedHits, 1);
   assert.equal(skill.scan.score, 0);
   assert.deepEqual(skill.accepted, [ACCEPT]);
   assert.equal(snapshotOf(r.file).version, 2);
@@ -58,6 +61,34 @@ test('one stale entry among good ones still stops the bundle, naming only the st
   assert.throws(() => fakePackBundle(fx.appFile, fx.out), /match no hit the scanner found, remove or correct them: E2 in gone\.md \(a skill of pack app\)$/);
 });
 
+test('the snapshot counts every hit an entry dropped, not only the entries', LIMIT, (t) => {
+  const fx = flaggedApp(t, [ACCEPT], 3);
+  const skill = snapshotOf(fakePackBundle(fx.appFile, fx.out).file).skills.find((s) => s.name === 'app-skill');
+  assert.deepEqual([skill.scan.accepted, skill.scan.acceptedHits], [1, 3]);
+});
+
+test('accepting every hit does not make a partly read skill pass', LIMIT, (t) => {
+  const fx = flaggedApp(t, [ACCEPT]);
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out, { mode: 'incomplete' }), /app-skill: failed the scan: score 0/);
+});
+
+test('a reason that imitates another entry\'s tag cannot count that entry as matched', LIMIT, (t) => {
+  const fx = flaggedApp(t, [{ ...ACCEPT, reason: `${NAME}-accepted-1: pretend` }, { ...ACCEPT, file: 'gone.md' }]);
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /remove or correct them: E2 in gone\.md/);
+});
+
+test('a skill reached twice with different accepted lists is refused', LIMIT, (t) => {
+  const fx = packRepos(t, { platformPack: { version: 2, skills: [
+    { name: 'base', kind: 'own', path: 'skills/base', licence: 'MIT' },
+    { name: 'tools', kind: 'own', path: 'skills/tools', licence: 'MIT', requires: ['base'], accepted: [ACCEPT] },
+    { name: 'extra', kind: 'own', path: 'skills/extra', licence: 'MIT' },
+  ] } });
+  const pack = { ...structuredClone(fx.appPack), version: 2 };
+  pack.skills.push({ name: 'tools', kind: 'outside', source: fx.platform.url, commit: fx.platformCommit, path: 'skills/tools', licence: 'MIT' });
+  fx.writeApp(pack);
+  assert.throws(() => resolvePack(fx.appFile, { work: scratch(t, 'work-') }), /skill "tools" is reached twice with different accepted hits: from platform and from app/);
+});
+
 test('a message narrows the entry to hits holding that text', LIMIT, (t) => {
   const fx = flaggedApp(t, [{ ...ACCEPT, message: 'env harv' }]);
   assert.equal(snapshotOf(fakePackBundle(fx.appFile, fx.out).file).skills.find((s) => s.name === 'app-skill').scan.accepted, 1);
@@ -70,7 +101,7 @@ test('the scanner gets the list as a baseline outside the skill folder, and none
   const calls = readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l).args).filter((a) => a[0] === 'scan');
   const mine = calls.find((a) => a[1].endsWith('skills/app-skill'));
   const at = mine.indexOf('--baseline');
-  assert.ok(at > 0 && mine.includes('--show-suppressed'));
+  assert.ok(at > 0 && mine.includes('--show-suppressed') && mine.includes('--fail-on-incomplete'));
   assert.ok(!mine[at + 1].startsWith(mine[1]), 'the baseline sits inside the skill folder');
   assert.ok(!calls.find((a) => a[1].endsWith('skills/base')).includes('--baseline'));
 });
@@ -84,7 +115,9 @@ test('a used pack\'s accepted entries travel with its skill', LIMIT, (t) => {
       { name: 'extra', kind: 'own', path: 'skills/extra', licence: 'MIT' },
     ] },
   });
-  const tools = snapshotOf(fakePackBundle(fx.appFile, fx.out).file).skills.find((s) => s.name === 'tools');
+  const { file } = fakePackBundle(fx.appFile, fx.out);
+  assert.equal(verifyBundle(readFileSync(file)).snapshot.version, 2);
+  const tools = snapshotOf(file).skills.find((s) => s.name === 'tools');
   assert.equal(tools.pack, 'platform');
   assert.equal(tools.scan.accepted, 1);
 });

@@ -56,7 +56,11 @@ const keysFor = (kind, format) => (format >= 2 ? [...KEYS[kind], ...(SINCE_2[kin
 // skill folder, optionally text the hit must contain, and the reason.
 function checkAccepted(list, where) {
   if (!Array.isArray(list) || list.length === 0) fail(where, 'accepted must be a non-empty list');
-  const seen = new Set();
+  // The scanner matches files and text without regard to case and applies the
+  // first matching rule only, so entries on one rule and file may not overlap:
+  // one with no message covers every hit there, and would leave the others
+  // unmatched; two that differ only in case are one entry.
+  const seen = new Map();
   list.forEach((a, j) => {
     const at = `${where}.accepted[${j}]`;
     if (!isObject(a)) fail(at, 'must be an object');
@@ -65,22 +69,26 @@ function checkAccepted(list, where) {
     if (!isInsidePath(a.file)) fail(at, 'file must be a path inside the skill folder');
     if (a.message !== undefined && (typeof a.message !== 'string' || a.message.trim() === '' || a.message.length > 200 || /[\r\n]/.test(a.message))) fail(at, 'message must be one line of text, at most 200 characters');
     if (typeof a.reason !== 'string' || a.reason.trim() === '' || a.reason.length > 300) fail(at, 'reason must say, in at most 300 characters, why the hit is correct as written');
-    const key = `${a.rule} ${a.file} ${a.message ?? ''}`;
-    if (seen.has(key)) fail(at, `accepts ${a.rule} in ${a.file} twice`);
-    seen.add(key);
+    const spot = `${a.rule} ${a.file.toLowerCase()}`;
+    const others = seen.get(spot) ?? [];
+    const text = (a.message ?? '').toLowerCase();
+    if (others.includes(text)) fail(at, `accepts ${a.rule} in ${a.file} twice`);
+    if (others.length && (text === '' || others.includes(''))) fail(at, `overlaps another entry for ${a.rule} in ${a.file}: an entry with no message already covers every such hit there`);
+    seen.set(spot, [...others, text]);
   });
 }
 
-// A JavaScript regular expression with exactly one capturing group: the version.
+// A version pattern is literal text, then one of a few fixed version groups:
+// a regular expression in shape, but one that cannot backtrack, since it runs
+// inside aikit, not under the tool's time limit. In the text, a character a
+// regular expression treats specially is written with a backslash before it.
+export const VERSION_GROUPS = ['(\\d+\\.\\d+\\.\\d+)', '(\\d+\\.\\d+(?:\\.\\d+)?)', '(\\d+\\.\\d+)'];
+const LITERAL = /^(?:[^\\^$.*+?()[\]{}|]|\\[\\^$.*+?()[\]{}|/-])*$/;
 function checkPattern(p, where) {
-  if (typeof p !== 'string' || p === '' || p.length > MAX_PATTERN) fail(where, `versionPattern must be a regular expression of at most ${MAX_PATTERN} characters`);
-  let groups;
-  try {
-    groups = new RegExp(`${p}|`).exec('').length - 1;
-  } catch (error) {
-    fail(where, `versionPattern is not a valid regular expression: ${error.message}`);
-  }
-  if (groups !== 1) fail(where, 'versionPattern must have exactly one capturing group, around the version');
+  const shape = `versionPattern must be literal text followed by one of ${VERSION_GROUPS.join(', ')}, at most ${MAX_PATTERN} characters`;
+  if (typeof p !== 'string' || p.length > MAX_PATTERN) fail(where, shape);
+  const group = VERSION_GROUPS.find((g) => p.endsWith(g));
+  if (!group || !LITERAL.test(p.slice(0, -group.length))) fail(where, shape);
 }
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);

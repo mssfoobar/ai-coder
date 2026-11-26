@@ -44,7 +44,7 @@ function checkAcceptedMatched(accepted, report) {
   if (stale.length) {
     throw new Error(`accepted hits that match no hit the scanner found, remove or correct them: ${stale.map((a) => `${a.rule} in ${a.file}${a.message ? ` ("${a.message}")` : ''}`).join('; ')}`);
   }
-  return matched.size;
+  return { entries: matched.size, hits: report.suppressed?.length ?? 0 };
 }
 
 // Variables that could let the scanner reach a model provider or another service,
@@ -97,7 +97,7 @@ export function scanSkill(dir, { command = SCANNER.tool, env = process.env, work
   } catch {
     report = null;
   }
-  const acceptedCount = report && accepted.length ? checkAcceptedMatched(accepted, report) : 0;
+  const acceptedCount = report && accepted.length ? checkAcceptedMatched(accepted, report) : { entries: 0, hits: 0 };
   if (r.status === 1 && report) {
     const score = report.risk_assessment?.score;
     throw new Error(`failed the scan: score ${score}, ${report.risk_assessment?.recommendation}, ${report.issues?.length ?? 0} findings`);
@@ -106,5 +106,5 @@ export function scanSkill(dir, { command = SCANNER.tool, env = process.env, work
     throw new Error(`the scanner crashed (exit ${r.status ?? r.signal}): ${(r.stderr || r.stdout).trim().slice(-500)}`);
   }
   if (!report || report.execution_successful === false) throw new Error('the scanner exited cleanly but left no readable report');
-  return { tool: SCANNER.tool, version: SCANNER.version, result: 'pass', seconds, report, accepted: acceptedCount };
+  return { tool: SCANNER.tool, version: SCANNER.version, result: 'pass', seconds, report, accepted: acceptedCount.entries, acceptedHits: acceptedCount.hits };
 }

@@ -105,7 +105,7 @@ adds two keys:
 | Key | What |
 | --- | --- |
 | `skills[].accepted` | scanner hits a person reviewed and accepted as correct: each entry has `rule` (the scanner's rule id, such as `PE3`), `file` (inside the skill folder), optional `message` (text the hit must contain) and `reason` (why the hit is correct as written, so a reviewer can check it against the file) |
-| `prerequisites[].versionPattern` | a regular expression with one capturing group around the tool's version, for a tool whose first number is not its own: govulncheck prints Go's version first, so `govulncheck@v(\d+\.\d+\.\d+)` |
+| `prerequisites[].versionPattern` | for a tool whose first number is not its own: literal text, then one of `(\d+\.\d+\.\d+)`, `(\d+\.\d+(?:\.\d+)?)` or `(\d+\.\d+)`. Write a backslash before a character a regular expression treats specially. govulncheck prints Go's version first, so `govulncheck@v(\d+\.\d+\.\d+)`. Nothing else is allowed, so a pattern cannot keep `check` busy |
 
 A version 1 file that uses either key is refused, naming the key. Raise the
 format version with any change that a reader of the older format would get
@@ -117,8 +117,12 @@ The bundler hands a skill's `accepted` list to the scanner as its baseline:
 matching hits are dropped before the scanner scores the skill. The list travels
 with the skill, so a used pack's accepted hits apply to its skills wherever they
 are bundled. An entry that matches no hit stops the bundle: it is stale or
-wrong, and would hide a later hit nobody reviewed. The snapshot records how many
-entries matched. Accepting a hit does not make an incomplete analysis pass: a
+wrong, and would hide a later hit nobody reviewed. An entry with no `message`
+covers every hit of its rule in its file, later ones included: give a `message`
+when only some hits were reviewed. The snapshot records how many entries
+matched and how many hits they dropped (`scan.accepted`, `scan.acceptedHits`).
+The scanner matches files and text without regard to case and applies the first
+matching entry only, so entries on one rule and file may not overlap. Accepting a hit does not make an incomplete analysis pass: a
 skill the scanner could not fully read still fails.
 
 `aikit skills bundle --pack <file>` resolves `uses` before bundling. The

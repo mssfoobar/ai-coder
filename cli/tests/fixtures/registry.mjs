@@ -88,5 +88,6 @@ export function packRepo(t, pack, files = {}, prefix = 'pack-') {
 }
 
 export function fakePackBundle(file, out, { version = 'v0.1.0', mode = 'clean', writeHashes = false, skills = [] } = {}) {
+  // mode: the fake scanner's FAKE_SCANNER_MODE.
   return buildBundle({ packFile: file, version, outDir: out, writeHashes, skills, scanner: FAKE_SCANNER, env: { ...process.env, FAKE_SCANNER_MODE: mode } });
 }

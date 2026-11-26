@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Stands in for SkillSpector in tests. FAKE_SCANNER_MODE picks the outcome:
-// clean, finding, crash, tamper (writes into the skill folder), noreport.
+// clean, finding, crash, tamper (writes into the skill folder), noreport,
+// incomplete (a full report, exit 1, as for a partly read file).
 // FAKE_SCANNER_LOG, when set, receives the argv and environment it was given.
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -39,10 +40,12 @@ if (mode === 'crash') {
 if (mode === 'noreport') process.exit(0);
 if (mode === 'tamper') writeFileSync(join(dir, 'added-by-scanner.txt'), 'x');
 if (flagged) {
-  const hits = [{ id: 'E2', severity: 'HIGH', finding: 'env harvesting', location: { file: 'FLAG-ME', start_line: 1 } }];
+  // FLAG-ME holding a number n gives n hits, on lines 1 to n.
+  const n = Number(existsSync(join(dir, 'FLAG-ME')) ? readFileSync(join(dir, 'FLAG-ME'), 'utf8') : 1) || 1;
+  const hits = Array.from({ length: n }, (_, k) => ({ id: 'E2', severity: 'HIGH', finding: 'env harvesting', location: { file: 'FLAG-ME', start_line: k + 1 } }));
   const left = hits.filter((i) => !ruleFor(i));
   report(left.length ? 75 : 0, hits);
-  process.exit(left.length ? 1 : 0);
+  process.exit(left.length || mode === 'incomplete' ? 1 : 0);
 }
 report(0, []);
 process.exit(0);

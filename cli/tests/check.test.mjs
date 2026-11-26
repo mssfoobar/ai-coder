@@ -85,6 +85,11 @@ test('a version pattern reads the tool\'s own version where the first number is 
   assert.deepEqual(rows.map((r) => [r.status, r.found]), [['outdated', '1.10.0'], ['ok', '1.24.3']]);
 });
 
+test('a version pattern reads standard output first, and standard error only when output has no match', () => {
+  assert.equal(readVersion('tool v2.0', 'tool v3.1.0', 'tool v(\\d+\\.\\d+(?:\\.\\d+)?)'), '2.0');
+  assert.equal(readVersion('nothing', 'tool v3.1.0', 'tool v(\\d+\\.\\d+\\.\\d+)'), '3.1.0');
+});
+
 test('a version pattern that matches nothing reads as unreadable, not as the first number', (t) => {
   const p = tools(t, { gosec: `printf '%s\\n' 'Version: dev' 'Go 1.26.0'` });
   assert.equal(checkPrerequisites([tool('gosec', '2.30.0', { versionPattern: 'Version: (\\d+\\.\\d+\\.\\d+)' })], { env: p.env })[0].status, 'unreadable');
