@@ -40,6 +40,7 @@ for (const [what, change, message] of [
   ['a start-here item that is not a criterion', ['agents/skills/agent-readiness/references/criteria.json', (t) => t.replace('"agents_md",', '"no_such_criterion",')], /start-here item "no_such_criterion"/],
   ['a table that is not JSON', ['agents/skills/agent-readiness/references/criteria.json', (t) => t.slice(0, -10)], /criteria\.json is not valid JSON/],
   ['a skill with no version', ['agents/skills/verify-changes/SKILL.md', (t) => t.replace(/\n\s+version:[^\n]*/, '')], /verify-changes\/SKILL\.md has no metadata\.version/],
+  ['a beta note with the status moved out of metadata', ['agents/skills/agent-readiness/SKILL.md', (t) => t.replace(/\n  status: beta/, '').replace('metadata:', 'status: beta\nmetadata:')], /has a "> \*\*Beta\.\*\*" note but metadata\.status is not beta/],
   ['a beta skill with no beta note', ['agents/skills/agent-readiness/SKILL.md', (t) => t.replace('> **Beta.**', '> **Note.**')], /in beta but has no "> \*\*Beta\.\*\*" note/],
 ]) {
   test(`stops on ${what}, naming it`, () => {
@@ -55,4 +56,13 @@ test('stops on a missing file, naming it', () => {
   const result = run();
   assert.equal(result.status, 1);
   assert.match(result.stderr, /README\.md is missing/);
+});
+
+test('reads version and status only under metadata:, not from another block', () => {
+  edit('agents/skills/verify-changes/SKILL.md', (t) => t.replace('metadata:', 'compatibility:\n  version: 9.9.9\n  status: beta\nmetadata:'));
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  const facts = JSON.parse(readFileSync(join(root, 'facts.json'), 'utf8'));
+  assert.notEqual(facts.skills['verify-changes'].version, '9.9.9');
+  assert.notEqual(facts.skills['verify-changes'].status, 'beta');
 });

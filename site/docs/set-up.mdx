@@ -38,8 +38,9 @@ The file holds what stays true. A fact that changes every week becomes a link to
 
 ### A note for Claude Code {#claude-md}
 
-A `CLAUDE.md` in your repository, or in any folder above it, makes Claude Code read that file and
-skip `AGENTS.md`, without saying so. Either fix works: add a one-line `CLAUDE.md` that holds
+A `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in the folder where you start Claude Code,
+or in any folder above it, makes Claude Code read that file and skip `AGENTS.md`, without saying so.
+A developer's own uncommitted `CLAUDE.local.md` is enough. Either fix works: add a one-line `CLAUDE.md` that holds
 `@AGENTS.md`, or set **Project instructions** to `claude-md-and-agents-md` in Claude Code's
 `/config`.
 

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import { build, builtFiles, read, requireBuild } from './build.mjs';
 
 before(requireBuild);
@@ -30,8 +31,11 @@ test('the home map names the assessment and the four stages, in order, each with
   const stops = map.split(/<li\b[^>]*>/).slice(1).map(text);
   assert.equal(stops.length, 5);
   stops.forEach((stop, i) => assert.ok(stop.startsWith(order[i]), `stop ${i} reads "${stop.slice(0, 40)}"`));
+  // A built stage's state follows its skill's status in SKILL.md (read by kit-facts).
+  const facts = JSON.parse(readFileSync(join(build, '..', 'src/data/kit-facts.json'), 'utf8'));
+  const word = (skill) => (facts.skills[skill].status === 'beta' ? 'Ready, in beta' : 'Ready');
   const states = stops.map((s) => /Ready, in beta|Ready|Not built yet/.exec(s)?.[0]);
-  assert.deepEqual(states, ['Ready, in beta', 'Ready', 'Ready', 'Not built yet', 'Not built yet']);
+  assert.deepEqual(states, [word('agent-readiness'), word('agent-context'), word('verify-changes'), 'Not built yet', 'Not built yet']);
 });
 
 test('a stop that is not built is drawn as a ring, and a ready stage as a solid stop', () => {

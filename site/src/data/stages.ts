@@ -39,7 +39,7 @@ export const stops: Stop[] = [
     state: skillState('agent-readiness'),
     sentence:
       'Find where you are. Your agent reads your repository and writes a to-do list. It changes nothing. Do it before you start and again after each stage.',
-    youGet: 'A report that names up to seven things to do first.',
+    youGet: `A report that names up to ${facts.criteria.startHere.length} things to do first.`,
     kit: { skill: 'agent-readiness' },
   },
   {
@@ -103,8 +103,8 @@ export const pages = [
 ] as const;
 
 /**
- * The seven start-here criteria, split between the two stages that cover them: three you set up
- * (stage 1) and four that guard a change (stage 2). The titles come from the criteria table; a
+ * The start-here criteria, split between the two stages that cover them: the ones you set up
+ * (stage 1) and the ones that guard a change (stage 2). The titles come from the criteria table; a
  * test fails if the table's start-here list and this split stop matching.
  */
 export const startHereByStage = {

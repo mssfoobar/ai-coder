@@ -48,6 +48,24 @@ export function criteriaFacts(root) {
   return { tableVersion, count: criteria.length, categories, startHere: start };
 }
 
+/**
+ * The plain `key: value` pairs directly under `metadata:` in a front matter block. Only that
+ * block is read, so a `version:` or `status:` anywhere else cannot be mistaken for the skill's.
+ */
+function metadataOf(front) {
+  const lines = front.split('\n');
+  const start = lines.findIndex((l) => /^metadata:\s*$/.test(l));
+  const found = {};
+  if (start < 0) return found;
+  for (const line of lines.slice(start + 1)) {
+    if (line.trim() === '') continue;
+    if (!/^\s/.test(line)) break; // the next top-level key ends the block
+    const m = /^\s+([A-Za-z_][\w-]*):\s*["']?([^"'#]*?)["']?\s*(?:#.*)?$/.exec(line);
+    if (m) found[m[1]] = m[2];
+  }
+  return found;
+}
+
 /** Each skill's version and status, from the front matter of its SKILL.md. */
 export function skillFacts(root) {
   const dir = join(root, 'agents/skills');
@@ -59,9 +77,10 @@ export function skillFacts(root) {
     const text = readSource(root, path);
     const front = /^---\n([\s\S]*?)\n---/.exec(text)?.[1];
     if (!front) throw new FactError(`kit-facts: ${path} has no front matter`);
-    const version = /^\s+version:\s*["']?([^"'\s]+)/m.exec(front)?.[1];
+    const metadata = metadataOf(front);
+    const version = metadata.version;
     if (!version) throw new FactError(`kit-facts: ${path} has no metadata.version`);
-    const status = /^\s+status:\s*["']?([^"'\s]+)/m.exec(front)?.[1] ?? null;
+    const status = metadata.status ?? null;
     // The skill's own beta note: the first quoted paragraph that starts "**Beta.**".
     const lines = text.split('\n');
     const at = lines.findIndex((l) => l.startsWith('> **Beta.**'));
@@ -80,8 +99,13 @@ export function skillFacts(root) {
   for (const needed of ['agent-readiness', 'agent-context', 'verify-changes']) {
     if (!skills[needed]) throw new FactError(`kit-facts: agents/skills/${needed}/SKILL.md is missing`);
   }
-  if (skills['agent-readiness'].status === 'beta' && !skills['agent-readiness'].betaNote) {
+  // The status and the note must agree: the map shows the status, the assess page the note.
+  const readiness = skills['agent-readiness'];
+  if (readiness.status === 'beta' && !readiness.betaNote) {
     throw new FactError('kit-facts: agents/skills/agent-readiness/SKILL.md is in beta but has no "> **Beta.**" note');
+  }
+  if (readiness.betaNote && readiness.status !== 'beta') {
+    throw new FactError('kit-facts: agents/skills/agent-readiness/SKILL.md has a "> **Beta.**" note but metadata.status is not beta');
   }
   return skills;
 }

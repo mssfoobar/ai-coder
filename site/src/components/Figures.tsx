@@ -93,9 +93,10 @@ export function InOut() {
         <div className="box box--asks">
           <strong>Stays out, as a link</strong>
           <ul>
-            <li>Versions and status</li>
-            <li>Counts and lists of files</li>
+            <li>Versions of anything</li>
+            <li>The status of work, and lists of releases</li>
             <li>Who is doing what</li>
+            <li>Counts and measurements</li>
           </ul>
         </div>
       </div>
