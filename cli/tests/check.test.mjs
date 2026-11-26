@@ -74,6 +74,27 @@ test('S6 the version is the first N.N or N.N.N, standard output before standard 
   assert.deepEqual(statuses(checkPrerequisites([tool('errv', '2.0')], { env: p.env })), { errv: 'ok' });
 });
 
+test('a version pattern reads the tool\'s own version where the first number is another program\'s', (t) => {
+  const out = 'Go: go1.24.3\nScanner: govulncheck@v1.10.0\nDB: https://vuln.go.dev';
+  assert.equal(readVersion(out, ''), '1.24.3');
+  assert.equal(readVersion(out, '', 'govulncheck@v(\\d+\\.\\d+\\.\\d+)'), '1.10.0');
+  assert.equal(readVersion('', out, 'govulncheck@v(\\d+\\.\\d+\\.\\d+)'), '1.10.0');
+  assert.equal(readVersion('Version: dev', '', 'Version: (\\S+)'), null);
+  const p = tools(t, { govulncheck: `printf '%s\\n' 'Go: go1.24.3' 'Scanner: govulncheck@v1.10.0'` });
+  const rows = checkPrerequisites([tool('govulncheck', '1.11.0', { versionPattern: 'govulncheck@v(\\d+\\.\\d+\\.\\d+)' }), { ...tool('govulncheck', '1.11.0'), name: 'no pattern' }], { env: p.env });
+  assert.deepEqual(rows.map((r) => [r.status, r.found]), [['outdated', '1.10.0'], ['ok', '1.24.3']]);
+});
+
+test('a version pattern reads standard output first, and standard error only when output has no match', () => {
+  assert.equal(readVersion('tool v2.0', 'tool v3.1.0', 'tool v(\\d+\\.\\d+(?:\\.\\d+)?)'), '2.0');
+  assert.equal(readVersion('nothing', 'tool v3.1.0', 'tool v(\\d+\\.\\d+\\.\\d+)'), '3.1.0');
+});
+
+test('a version pattern that matches nothing reads as unreadable, not as the first number', (t) => {
+  const p = tools(t, { gosec: `printf '%s\\n' 'Version: dev' 'Go 1.26.0'` });
+  assert.equal(checkPrerequisites([tool('gosec', '2.30.0', { versionPattern: 'Version: (\\d+\\.\\d+\\.\\d+)' })], { env: p.env })[0].status, 'unreadable');
+});
+
 test('S6 anyOf passes when one member is ok; with none ok it fails and lists every member', (t) => {
   const p = tools(t, { good: 'echo 3.12.0', older: 'echo 3.9.0' });
   const passing = checkPrerequisites([{ name: 'Python', anyOf: [tool('absent', '3.10'), tool('good', '3.10')] }], { env: p.env });

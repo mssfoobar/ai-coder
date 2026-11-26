@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "name": "field-manager",
   "registry": "https://github.com/mssfoobar/field-manager.git",
   "uses": [
@@ -189,6 +189,16 @@
         "--version"
       ],
       "minVersion": "2.30.0",
+      "install": "npm run sast:install"
+    },
+    {
+      "name": "govulncheck",
+      "command": "govulncheck",
+      "args": [
+        "-version"
+      ],
+      "minVersion": "1.10.0",
+      "versionPattern": "govulncheck@v(\\d+\\.\\d+\\.\\d+)",
       "install": "npm run sast:install"
     },
     {

@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { COMMAND, loadManifest } from './manifest.mjs';
+import { COMMAND, loadManifest, MIN_VERSION } from './manifest.mjs';
 import { NAME } from './name.mjs';
 
 export const TIMEOUT_MS = 5000;
@@ -28,11 +28,21 @@ export function compareVersions(a, b) {
   return 0;
 }
 
-// The first version in a tool's output: standard output first, then standard error.
-export function readVersion(stdout, stderr) {
+// The version in a tool's output: standard output first, then standard error.
+// By default the first N.N or N.N.N; with a tool's `versionPattern`, its one
+// capturing group at the first match, which must itself look like a version.
+// A pattern exists for tools whose first number is not their own, such as
+// govulncheck, which prints Go's version first.
+export function readVersion(stdout, stderr, pattern) {
+  const re = pattern ? new RegExp(pattern) : null;
   for (const text of [stdout, stderr]) {
-    const m = VERSION.exec(text ?? '');
-    if (m) return m[0];
+    if (!re) {
+      const m = VERSION.exec(text ?? '');
+      if (m) return m[0];
+      continue;
+    }
+    const m = re.exec(text ?? '');
+    if (m) return MIN_VERSION.test(m[1] ?? '') ? m[1] : null;
   }
   return null;
 }
@@ -48,7 +58,7 @@ export function probeTool(tool, { env = process.env, timeoutMs = TIMEOUT_MS, cwd
   if (r.error?.code === 'ENOENT' || r.error?.code === 'EACCES') return { ...row, status: 'missing', found: null };
   if (r.error?.code === 'ETIMEDOUT' || (r.signal && r.status === null)) return { ...row, status: 'timeout', found: null };
   if (r.error) return { ...row, status: 'unreadable', found: null, detail: r.error.message };
-  const found = readVersion(r.stdout, r.stderr);
+  const found = readVersion(r.stdout, r.stderr, tool.versionPattern);
   if (!found) return { ...row, status: 'unreadable', found: null };
   return { ...row, status: compareVersions(found, tool.minVersion) >= 0 ? 'ok' : 'outdated', found };
 }

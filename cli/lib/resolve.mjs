@@ -58,6 +58,9 @@ function addSkill(out, skill) {
     out.push(skill);
   } else if (had.source !== skill.source || had.commit !== skill.commit || had.path !== skill.path) {
     throw new Error(`skill "${skill.name}" is reached twice with different pins: from ${had.pack} (${where(had)}) and from ${skill.pack} (${where(skill)})`);
+  } else if (JSON.stringify(had.accepted ?? []) !== JSON.stringify(skill.accepted ?? [])) {
+    // Whichever came first would decide what the scanner may drop.
+    throw new Error(`skill "${skill.name}" is reached twice with different accepted hits: from ${had.pack} and from ${skill.pack}; list them in one place`);
   }
 }
 
