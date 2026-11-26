@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { join } from 'node:path';
 import { site } from './build.mjs';
 
+// Node 22.18 and later strip the types from a .ts file on import.
 const { default: config } = await import(join(site, 'docusaurus.config.ts'));
 
 test('a broken internal link fails the build', () => {

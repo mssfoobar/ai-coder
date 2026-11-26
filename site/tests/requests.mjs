@@ -3,7 +3,10 @@
 
 // A link's rel says whether the browser fetches its href. These never load anything.
 const NON_LOADING_RELS = new Set(['canonical', 'alternate', 'author', 'license', 'me', 'next', 'prev', 'help', 'bookmark']);
-const LOADING_ATTRIBUTES = ['src', 'srcset', 'imagesrcset', 'data', 'poster', 'background', 'xlink:href'];
+const LOADING_ATTRIBUTES = ['src', 'srcset', 'imagesrcset', 'data', 'poster', 'background', 'xlink:href', 'ping'];
+// Only these follow an href when someone clicks; on any other element (link, base, SVG use,
+// image, feImage) an href is fetched.
+const CLICK_ONLY_HREF = new Set(['a', 'area']);
 
 export function isExternal(address) {
   const value = address.trim();
@@ -23,14 +26,26 @@ function attributes(source) {
   return found;
 }
 
-const candidates = (name, value) =>
-  name.endsWith('srcset') ? value.split(',').map((part) => part.trim().split(/\s+/)[0]).filter(Boolean) : [value];
+function candidates(name, value) {
+  if (name.endsWith('srcset')) return value.split(',').map((part) => part.trim().split(/\s+/)[0]).filter(Boolean);
+  if (name === 'ping') return value.split(/\s+/).filter(Boolean);
+  return [value];
+}
+
+// Drops CSS comments without touching a "/*" inside a quoted string.
+function withoutComments(css) {
+  return css.replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\/\*[\s\S]*?(?:\*\/|$)/g, (match, string) => string ?? ' ');
+}
 
 export function externalLoadsInCss(css) {
-  const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const text = withoutComments(css);
   const loads = [];
   for (const m of text.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*?))\s*\)/gi)) loads.push(m[1] ?? m[2] ?? m[3]);
   for (const m of text.matchAll(/@import\s+(?:"([^"]*)"|'([^']*)')/gi)) loads.push(m[1] ?? m[2]);
+  // image-set() also takes bare strings.
+  for (const m of text.matchAll(/image-set\(([^;{}]*)\)/gi)) {
+    for (const s of m[1].matchAll(/"([^"]*)"|'([^']*)'/g)) loads.push(s[1] ?? s[2]);
+  }
   return loads.filter(isExternal);
 }
 
@@ -51,11 +66,15 @@ export function externalLoadsInHtml(html) {
       if (attrs[attribute]) loads.push(...candidates(attribute, attrs[attribute]).filter(isExternal));
     }
     if (attrs.style) loads.push(...externalLoadsInCss(attrs.style));
+    if (name === 'meta' && attrs['http-equiv']?.toLowerCase() === 'refresh') {
+      const target = /url\s*=\s*['"]?([^'"\s;]+)/i.exec(attrs.content ?? '')?.[1];
+      if (target && isExternal(target)) loads.push(target);
+    }
     const href = attrs.href;
-    if (!href || !isExternal(href)) continue;
+    if (!href || !isExternal(href) || CLICK_ONLY_HREF.has(name)) continue;
     const rels = (attrs.rel ?? '').toLowerCase().split(/\s+/).filter(Boolean);
-    const loadingLink = name === 'link' && !(rels.length > 0 && rels.every((rel) => NON_LOADING_RELS.has(rel)));
-    if (loadingLink || name === 'base' || name === 'use' || name === 'image') loads.push(href);
+    const nonLoadingLink = name === 'link' && rels.length > 0 && rels.every((rel) => NON_LOADING_RELS.has(rel));
+    if (!nonLoadingLink) loads.push(href);
   }
   return loads;
 }

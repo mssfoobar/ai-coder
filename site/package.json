@@ -4,7 +4,7 @@
   "private": true,
   "description": "The AI Coder website. Its own package, so the repository root stays install-free.",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "scripts": {
     "start": "docusaurus start",
