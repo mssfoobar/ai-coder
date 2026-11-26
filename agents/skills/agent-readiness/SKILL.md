@@ -1,6 +1,6 @@
 ---
 name: agent-readiness
-description: Assess how ready a repository is for work with AI coding agents, and give the team a to-do list. Checks 43 criteria with binary, evidence-backed verdicts and writes an offline report that lists the "start here" items first, then everything else that is open, then a level from the overall pass rate. Use when a developer asks to assess repository readiness, agent readiness or AI readiness, asks where to start with AI coding agents, wants the best improvements for agents, or wants a readiness report.
+description: Assess how ready a repository is for work with AI coding agents, and give the team a to-do list. Checks 43 criteria with binary, evidence-backed verdicts and writes an offline report that gives a level from the overall pass rate, then the "start here" items, then everything else that is open. Use when a developer asks to assess repository readiness, agent readiness or AI readiness, asks where to start with AI coding agents, wants the best improvements for agents, or wants a readiness report.
 license: Proprietary
 metadata:
   version: 0.3.0
