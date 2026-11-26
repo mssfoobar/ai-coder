@@ -5,7 +5,7 @@
   "uses": [
     {
       "source": "https://github.com/mssfoobar/ai-coder.git",
-      "commit": "64e0641897998f2346bb6a39163f416b93cb2a3c",
+      "commit": "6ea44f4a7168bb9170d3cf1148f2be446744fc2f",
       "path": "registry/manifest.json",
       "skills": [
         "agent-context"
@@ -56,7 +56,7 @@
       "commit": "3cf864a815dee5bf00196c24b6f29c10a58a8f18",
       "path": "agents/skills/aoh-error-handling",
       "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
-      "hash": ""
+      "hash": "6724e16948a161843c84c82fd3a7c720acaba92a6429b59098b57c7def6ee533"
     },
     {
       "name": "aoh-form-integration",

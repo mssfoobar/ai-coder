@@ -19,7 +19,7 @@
       "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
       "path": "agents/skills/aoh-conventions",
       "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
-      "hash": ""
+      "hash": "1197380fe60d5ea0a7542630aedc2a1f622307edade15b99d25a4ad5cff326a0"
     },
     {
       "name": "aoh-dashboard",
@@ -64,7 +64,7 @@
       "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
       "path": "agents/skills/aoh-geocoding-data",
       "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
-      "hash": ""
+      "hash": "dfe3de214b241134ff53061c43f51b45ee4331674e3f881a7aef2a41275279f8"
     },
     {
       "name": "aoh-geocoding-integration",
@@ -118,7 +118,7 @@
       "commit": "fd73d4e9f10d3d9737708263b9a634bbb0b80b71",
       "path": "agents/skills/aoh-routing-datasets",
       "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
-      "hash": ""
+      "hash": "2727103decf445724782fbb5a9464b876763f6dc02c44b7bd45474b6abb71960"
     },
     {
       "name": "aoh-routing-integration",
