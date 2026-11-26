@@ -20,7 +20,7 @@ export function fixtureManifest(t, { extraSkills = {}, outsideFiles = {} } = {})
     ...outsideFiles,
   }, 'outside-');
   const skills = [
-    { name: 'alpha', kind: 'generic', source: ours.url, commit: ours.first, path: 'agents/skills/alpha', licence: 'UNLICENSED (proprietary, no licence file)', hash: '' },
+    { name: 'alpha', kind: 'own', source: ours.url, commit: ours.first, path: 'agents/skills/alpha', licence: 'UNLICENSED (proprietary, no licence file)', hash: '' },
     { name: 'beta', kind: 'outside', source: outside.url, commit: outside.first, path: 'skills/tools/beta', licence: 'MIT', hash: '' },
   ];
   const data = { version: 1, registry: 'https://github.com/acme/skills.git', skills };
@@ -41,4 +41,52 @@ export function fakeBundle(t, fx, { version = 'v0.1.0', mode = 'clean', writeHas
 export function bundleIn(t, opts) {
   const fx = fixtureManifest(t);
   return { fx, result: fakeBundle(t, fx, opts) };
+}
+
+export const json = (data) => `${JSON.stringify(data, null, 2)}\n`;
+
+// Two packs in two scratch repositories. The "platform" repository holds a pack
+// file and three own skills with no pins (`tools` requires `base`), plus a tool
+// list. The "app" repository holds one own skill and a pack file, not committed,
+// that uses the platform's pack for `tools`.
+export function packRepos(t, { platformFiles = {}, platformPack: overPlatform = {} } = {}) {
+  const platform = sourceRepo(t, {
+    'skills/base/SKILL.md': skillMd('base'),
+    'skills/tools/SKILL.md': skillMd('tools'),
+    'skills/extra/SKILL.md': skillMd('extra'),
+    LICENSE: 'MIT License\n\nCopyright (c) platform authors\n',
+    ...platformFiles,
+  }, 'platform-');
+  const platformPack = {
+    version: 1, name: 'platform', registry: 'https://github.com/acme/platform.git',
+    skills: [
+      { name: 'base', kind: 'own', path: 'skills/base', licence: 'MIT' },
+      { name: 'tools', kind: 'own', path: 'skills/tools', licence: 'MIT', requires: ['base'] },
+      { name: 'extra', kind: 'own', path: 'skills/extra', licence: 'MIT' },
+    ],
+    prerequisites: [{ name: 'Platform tool', command: 'platform-tool', args: ['--version'], minVersion: '1.0.0' }],
+    ...overPlatform,
+  };
+  const platformCommit = platform.commit({ 'pack.json': json(platformPack) }, 'platform pack');
+  const app = sourceRepo(t, { 'skills/app-skill/SKILL.md': skillMd('app-skill') }, 'app-');
+  const appPack = {
+    version: 1, name: 'app', registry: 'https://github.com/acme/app.git',
+    uses: [{ source: platform.url, commit: platformCommit, path: 'pack.json', skills: ['tools'] }],
+    skills: [{ name: 'app-skill', kind: 'own', path: 'skills/app-skill', licence: 'Proprietary (no licence file)' }],
+    prerequisites: [{ name: 'App tool', command: 'app-tool', args: ['--version'], minVersion: '2.0' }],
+  };
+  const appFile = join(app.dir, 'pack.json');
+  const writeApp = (data = appPack) => writeFileSync(appFile, json(data));
+  writeApp();
+  return { platform, platformPack, platformCommit, platformFile: join(platform.dir, 'pack.json'), app, appPack, appFile, writeApp, out: scratch(t, 'out-') };
+}
+
+// A pack in its own scratch repository, committed; returns its address and commit.
+export function packRepo(t, pack, files = {}, prefix = 'pack-') {
+  const repo = sourceRepo(t, { ...files, 'pack.json': json(pack) }, prefix);
+  return { ...repo, file: join(repo.dir, 'pack.json'), use: (skills) => ({ source: repo.url, commit: repo.first, path: 'pack.json', ...(skills ? { skills } : {}) }) };
+}
+
+export function fakePackBundle(file, out, { version = 'v0.1.0', mode = 'clean', writeHashes = false, skills = [] } = {}) {
+  return buildBundle({ packFile: file, version, outDir: out, writeHashes, skills, scanner: FAKE_SCANNER, env: { ...process.env, FAKE_SCANNER_MODE: mode } });
 }

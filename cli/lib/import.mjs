@@ -38,7 +38,7 @@ export function verifyBundle(buffer) {
   for (const name of listed.keys()) if (!byName.has(name)) throw new Error(`bundle: listed but missing: ${name}`);
   let snapshot;
   try {
-    snapshot = parseManifest(JSON.parse(byName.get('manifest.json').toString('utf8')));
+    snapshot = parseManifest(JSON.parse(byName.get('manifest.json').toString('utf8')), { snapshot: true });
   } catch (error) {
     throw new Error(`bundle: manifest.json: ${error.message}`);
   }

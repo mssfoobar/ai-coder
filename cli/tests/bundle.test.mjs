@@ -44,7 +44,7 @@ test('one file out, holding both skills, the manifest snapshot, reports, licence
   // The git bundle holds both skills under skills/<kind>/<name>/ at the tag.
   const repo = cloneBundle(t, files['repo.bundle']);
   assert.equal(git(repo, 'rev-parse', 'v0.1.0^{commit}'), snap.commit);
-  assert.equal(skillHash(join(repo, 'skills/generic/alpha')), snap.skills[0].hash);
+  assert.equal(skillHash(join(repo, 'skills/own/alpha')), snap.skills[0].hash);
   assert.equal(skillHash(join(repo, 'skills/outside/beta')), snap.skills[1].hash);
   assert.equal(readFileSync(join(repo, 'licences/beta.txt'), 'utf8'), files['licences/beta.txt'].toString());
 });
@@ -108,7 +108,7 @@ test('a licence file that is a symlink is never read', (t) => {
   fx.data.skills[1].commit = fx.outside.commit({}, 'licence is a link');
   fx.write();
   assert.throws(() => fakeBundle(t, fx), /beta: an outside skill must carry its licence file/);
-  fx.data.skills[1].kind = 'generic';
+  fx.data.skills[1].kind = 'own';
   fx.write();
   const files = entriesOf(fakeBundle(t, fx).file);
   assert.doesNotMatch(files['licences/beta.txt'].toString(), /PRIVATE KEY/);
