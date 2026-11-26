@@ -288,7 +288,8 @@ export function renderMarkdown(finished, { table }) {
   const lines = [
     ...header(report),
     '',
-    ...todoLines(todoList(report, table)),
+    // A report on another copy of the table gets no list: its wording would be this table's.
+    ...todoLines(view.matches ? todoList(report, table) : null),
     '## Scores',
     '',
     BAND_RULE,
@@ -300,12 +301,15 @@ export function renderMarkdown(finished, { table }) {
     ...outcomeLines(report),
     ...historyLines(report),
     ...spotCheckLines(report),
-    '## Application coverage',
-    '',
-    'Applications passing out of those assessed, per application-scope criterion; a does-not-apply skip is not counted.',
-    '',
-    ...coverageLines(report, table),
-    '',
+    // Coverage reads application scope from the table, so only a report on this very table gets the section.
+    ...(view.matches ? [
+      '## Application coverage',
+      '',
+      'Applications passing out of those assessed, per application-scope criterion; a does-not-apply skip is not counted.',
+      '',
+      ...coverageLines(report, table),
+      '',
+    ] : []),
     '## Applications',
     '',
     '| Application | Stack | Size | Has code | Selection |',

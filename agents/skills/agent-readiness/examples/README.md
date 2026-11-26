@@ -59,9 +59,10 @@ another repository is listed but never compared, so keep one output directory
 per repository. On any error it writes nothing, prints each error and exits 1
 (2 for a usage error).
 
-Both renderings lead with the to-do list: the criteria to start with, in order,
-then everything else that did not pass. The HTML is one static file with no
-script; open it in a browser.
+The HTML gives the level and score, then the to-do list: the criteria to start
+with, in order, then everything else that did not pass; what passed is folded
+away at the end. It is one plain file with no script that loads nothing: open it
+from disk in any browser, or print it. The Markdown leads with the to-do list.
 
 A finished report can be rendered again later, on another machine and without
 the repository, into a directory that does not exist yet:

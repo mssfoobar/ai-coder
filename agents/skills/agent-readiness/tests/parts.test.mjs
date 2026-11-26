@@ -97,10 +97,10 @@ test('both renderings name each missing part, for each application, in the to-do
   const verdicts = mdText.slice(mdText.indexOf('## Verdicts'));
   assert.ok(verdicts.includes(`Part 2 missing: ${partText(P2)}`), 'the entry says it too');
   const page = textOf(html);
-  const todoHtml = page.slice(page.indexOf('Start here'), page.indexOf('Score'));
+  const todoHtml = page.slice(page.indexOf('Start here'), page.indexOf('Open items in detail'));
   assert.ok(todoHtml.includes('Done, parts missing'), todoHtml);
   assert.ok(todoHtml.includes(`Part 2 missing: ${partText(P2)}`) && todoHtml.includes(`svc : Part 1 missing: ${partText('lint_format.p1')}`), todoHtml);
-  const results = page.slice(page.indexOf('Results by category'));
+  const results = page.slice(page.indexOf('Open items in detail'));
   assert.ok(results.includes('Pass, parts missing'), 'the criterion row in the results');
   // Text as read: code spans lose their backticks, and spacing is not compared.
   const bare = (t) => t.replace(/[`\s]/g, '');
@@ -119,6 +119,23 @@ test('a report on a table without parts (table 1.0) validates without missing, r
   }
   find(ctx.report, 'secrets_kept_out').missing = [];
   assert.match(errorsOf(ctx), /secrets_kept_out \(repository\): missing is only for a criterion with parts/);
+});
+
+test('a report finished on table 1.0 still renders with the bundled table: by identifier only, with its score, open items and what passed, and no script', () => {
+  const old = tableWithoutParts();
+  const ctx = complete({ table: old });
+  fail(find(ctx.report, 'pr_templates'), crit('pr_templates'));
+  rescore(ctx);
+  const finished = asFinished(ctx.report, old);
+  assert.equal(finished.tableVersion, '1.0', 'fixture: a table 1.0 report');
+  const md = renderMarkdown(finished, { table: TABLE });
+  const html = renderHtml(finished, { table: TABLE });
+  assert.ok(decode(md).includes(`This report used criteria table 1.0, not ${TABLE.tableVersion}`), 'markdown: the note');
+  const page = textOf(html);
+  assert.ok(page.includes(`This report used criteria table 1.0, not ${TABLE.tableVersion}`), 'html: the note');
+  assert.ok(html.includes('<h2 id="score">Score</h2>') && html.includes('<h2 id="results">') && html.includes('<h2 id="done">'), 'html: score, open items and what passed');
+  assert.ok(html.slice(html.indexOf('<h2 id="results">'), html.indexOf('<h2 id="done">')).includes('<code>pr_templates</code>'), 'html: the failing criterion is open, by its id');
+  assert.equal(/<script\b/i.test(html), false, 'html: no script');
 });
 
 test('the criteria rendering lists each part under its criterion', () => {
