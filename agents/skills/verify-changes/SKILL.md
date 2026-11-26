@@ -19,7 +19,7 @@ metadata:
 
 Tests, lint and type checks show that a change runs. They do not show that it
 is right, that its tests would catch a mistake, or that the changed flow works
-for a person. This skill adds that judgement before a change merges, and it
+for a person. This skill adds that judgment before a change merges, and it
 keeps the part left for a person small and named.
 
 Who may merge, and on what bar, is the team's rule. Read it from the
@@ -37,15 +37,17 @@ A failing check comes first. Fix it before the review, or report why it fails.
 
 ## 1. Scope the diff
 
-Find the base branch: the pull request's target, or the branch the repository's
-instructions name. Take the diff from the merge base:
+Commit the work first: reviewers read commits, not files that only exist in
+your working copy. Find the base branch: the pull request's target, or the
+branch the repository's instructions name. Take the diff from the merge base to
+the head commit:
 
 ```sh
-git diff "$(git merge-base HEAD <base>)"
+git diff "$(git merge-base HEAD <base>)" HEAD
 ```
 
 Every review below reads this diff and what it touches, not the whole
-repository. Note the head commit: the report names it.
+repository.
 
 ## 2. Independent reviewers, one lens each
 
@@ -66,7 +68,7 @@ what deploys.
 | Types and contracts | invariants a type does not hold; public interfaces that changed |
 | Simplicity | code that could be removed, merged or made smaller |
 | Comments and docs | comments or docs the change made untrue |
-| Docs, design and process | source accuracy, internal consistency, usability and accessibility, voice, and what an instruction change does to the real workflow |
+| Docs, design and process | source accuracy and provenance, internal consistency, usability and accessibility, voice, and for an instruction change, which agents load it and what it lets them do |
 
 Give each reviewer the diff, the base, its lens, the task the change was for,
 and the repository's instruction files. Do not give it your conclusions: a
@@ -95,7 +97,8 @@ fails, or breaks a rule the repository says blocks.
 - Do not invent findings to fill the report. A short list of real findings is
   the goal.
 
-Fixes break things. Run the checks from step 0 again after each round of fixes.
+Fixes break things. Commit each round of fixes, and run the checks from step 0
+again.
 
 ## 4. Close the test gaps
 
@@ -127,11 +130,12 @@ What you could not exercise goes in the report as not done.
 
 ## 6. Repeat until a review of the final diff is clean
 
-Run steps 2 to 5 again on the final diff until an independent review has no
-unresolved material finding. Then run every check from step 0 once more.
+Take the diff again (step 1) and run steps 2 to 5 on it, until an independent
+review has no unresolved material finding. Then run every check from step 0
+once more.
 
-If most new findings come from the last round's fixes, or the rounds keep
-going, stop and give the user a summary with three options: restructure the
+Stop after three rounds, or sooner when most new findings come from the last
+round's fixes. Give the user a summary with three options: restructure the
 change, split it, or accept it as it is. Stopping does not dismiss a material
 finding.
 
@@ -141,7 +145,14 @@ the report, not a pass.
 ## 7. Report
 
 Put one report where the team will read it: the pull request, if there is one.
-Name the reviewed head commit. Mark anything not done as not done.
+Name the head commit of the final round. The evidence holds for that commit
+only: a later push needs a new review of what it changed. Mark anything not
+done as not done.
+
+The report is evidence; it is not the review itself. Where the team or an
+assessment counts only a review the forge shows (an approval from another
+account, or a reviewer workflow on the pull request), the report does not
+replace it.
 
 ```text
 ## Verification: <branch> against <base>, head <commit>
@@ -149,7 +160,8 @@ Checks: <command>: pass · <command>: pass · <check>: not run (<why>)
 Review (independent: yes | no):
   <lens> by <reviewer>: <n> fixed, <n> dismissed
   <lens> by <reviewer>: clean
-Tests added: <what they cover>; each seen to fail without the fix
+Tests added: <what each covers, and how it was seen to fail: against the
+  unfixed code, or by breaking <what>> | none (<why>)
 Exercised: <flows, commands or renders, with screenshots or output>
 Dismissed: <finding>: <reason>
 A person must still check:

@@ -26,8 +26,7 @@ and the smallest and largest value the input allows. This finds the off-by-one,
 the `<` that should be `<=`, and overflow.
 
 - "1 to 100": test `0, 1, 2` and `99, 100, 101`.
-- Strings and lists: empty, one item, the maximum length, one over it, exactly
-  full.
+- Strings and lists: empty, one item, the maximum length, one over it.
 - Time, pages and money: zero, negative, the point where a value rolls over, the
   last digit of precision.
 - Most regressions live here. Test boundaries first on any comparison or limit.
@@ -35,8 +34,8 @@ the `<` that should be `<=`, and overflow.
 ## Decision tables
 
 When the behaviour depends on a combination of conditions, list the
-combinations instead of testing one condition at a time. Each column of
-conditions is a rule; each rule that can happen becomes one test. Merge the
+combinations instead of testing one condition at a time. Each row is a rule;
+each rule that can happen becomes one test. Merge the
 combinations where a condition does not matter (`–`).
 
 | Signed in? | Has credit? | In stock? | Result |

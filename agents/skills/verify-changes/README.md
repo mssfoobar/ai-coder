@@ -10,9 +10,11 @@ what was checked, by what, and what a person must still check.
 3. Has independent reviewers read the diff, each through one lens:
    correctness, failure paths, tests, security, and others the change needs.
 4. Fixes the real findings and records why the others were dismissed.
-5. Adds the tests the change was missing, each seen to fail without the fix.
+5. Adds the tests the change was missing, each seen to fail when the code
+   it covers is broken.
 6. Exercises the changed flow the way a person would use it.
-7. Repeats until a review of the final diff is clean, then reports.
+7. Repeats until a review of the final diff is clean (at most three rounds),
+   then reports.
 
 A review is independent when the reviewer did not write the change. Where the
 agent can start subagents, it starts one per lens. Where it cannot, it asks for
