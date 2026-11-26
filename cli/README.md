@@ -79,11 +79,32 @@ skill to a commit:
 | Field | What |
 | --- | --- |
 | `name` | the skill's name; it must match the `name` in its `SKILL.md` |
-| `kind` | `generic`, `aoh` or `outside` (from another organisation) |
-| `source`, `commit`, `path` | where the skill is: a git address, a full commit id and the folder in that repository |
+| `kind` | `own` (this pack's team) or `outside` (from another organisation) |
+| `source`, `commit`, `path` | where the skill is: a git address, a full commit id and the folder in that repository. An `own` skill may leave out both `source` and `commit`: it is then the pack's own repository at the commit the pack is read at (for a local file, `HEAD`, and a folder that differs from `HEAD` is refused). |
 | `licence` | the skill's licence. For our own skills it is the `LICENSE` file at the root of this repository: proprietary, for ST Engineering staff only. The bundle carries the licence file it finds beside the skill or at its repository's root. |
 | `hash` | the skill's content hash, as the open skills CLI computes it; `--write-hashes` fills an empty one |
 | `requires` | optional: the names of other skills in the manifest that this skill needs. The bundler pulls them in and puts each skill after the skills it requires. A required skill the manifest does not list, or a chain of `requires` that comes back to where it started, stops the bundle with a message naming the skills. |
+
+## Packs
+
+A pack is a manifest with three optional keys more. `registry/manifest.json` is
+the kit's own pack. The loader is strict: a key it does not know is an error.
+
+| Key | What |
+| --- | --- |
+| `name` | a short name, used in messages and in the bundle's file name (`<name>-<version>.tar`), so two packs can share an output folder |
+| `uses` | other packs to take skills from: each entry has `source`, a full `commit` and the `path` of the pack file, and `skills`, the names to take (left out: all). Each named skill brings what it `requires`. Used packs may use others; a pack that comes back into its own chain is refused. Only skills cross: a used pack's `prerequisites` never do. `skills` may be empty when `uses` is not. |
+| `prerequisites` | the tools the project needs: `name`, `command` (a bare program name), `args`, `minVersion`, and optional `install` text; or `name` and `anyOf`, a list of such tools of which one must be ready |
+
+`aikit skills bundle --pack <file>` resolves `uses` before bundling. The
+snapshot in the bundle records, for each skill, the pack it came from, and
+carries the root pack's `prerequisites`.
+
+`aikit check --pack <file> [--json]` runs the root pack's tools, each by its
+bare name with its `args`, no shell, 5 seconds each, and reads the first `N.N`
+or `N.N.N` in its output. It prints what needs doing, with the next step, or
+every row with `--json`; it exits 1 when anything needs doing. It never reads
+`uses` and never runs the `install` text.
 
 ## Extensions
 
