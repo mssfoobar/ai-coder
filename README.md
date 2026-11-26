@@ -67,6 +67,8 @@ a history, and each new report shows what changed.
 | `agents/skills/agent-readiness/` | The readiness assessment skill |
 | `agents/skills/agent-readiness/references/criteria.json` | The criteria table (version 1.1) |
 | `agents/skills/agent-context/` | The agent-context skill: writes and maintains a repository's instructions for AI agents (`AGENTS.md`) |
+| `cli/` | AI Kit (`aikit`): bundles skills and carries them to a site with no internet |
+| `registry/manifest.json` | The skills a bundle may hold, each pinned to a commit |
 | `AGENTS.md` | How to work in this repository |
 
 To read the criteria as a document:
