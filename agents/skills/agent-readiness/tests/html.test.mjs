@@ -362,7 +362,7 @@ test('a report finished against another copy or version of the table renders by 
     for (const fn of [renderMarkdown, renderHtml]) {
       const out = decode(fn(report, { table }));
       assert.ok(out.includes(note), `${fn.name}, ${name}: the note`);
-      assert.equal(/Start here|To do/.test(out), false, `${fn.name}, ${name}: no to-do list`);
+      assert.equal(/Start here|To do|Application coverage/.test(out), false, `${fn.name}, ${name}: no to-do list and no application coverage`);
       if (table === ctx.table) assert.equal(out.includes(crit('pr_templates').title), false, `${fn.name}, ${name}: no wording from this table`);
     }
   }

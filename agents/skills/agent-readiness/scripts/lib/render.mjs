@@ -301,13 +301,15 @@ export function renderMarkdown(finished, { table }) {
     ...outcomeLines(report),
     ...historyLines(report),
     ...spotCheckLines(report),
-    '## Application coverage',
-    '',
-    'Applications passing out of those assessed, per application-scope criterion; a does-not-apply skip is not counted.',
-    '',
-    // Coverage reads application scope from the table, so only a report on this very table gets it.
-    ...(view.matches ? coverageLines(report, table) : []),
-    '',
+    // Coverage reads application scope from the table, so only a report on this very table gets the section.
+    ...(view.matches ? [
+      '## Application coverage',
+      '',
+      'Applications passing out of those assessed, per application-scope criterion; a does-not-apply skip is not counted.',
+      '',
+      ...coverageLines(report, table),
+      '',
+    ] : []),
     '## Applications',
     '',
     '| Application | Stack | Size | Has code | Selection |',
