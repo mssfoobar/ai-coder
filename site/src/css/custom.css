@@ -392,6 +392,60 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--rule); }
 .markdown tr { border: 0; background: none; }
 .markdown td[align='right'], .markdown th[align='right'] { font-variant-numeric: tabular-nums; }
 
+/* Table numbers and the total row */
+.markdown td.n, .markdown th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.markdown tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid var(--ink); }
+.markdown caption { caption-side: bottom; text-align: left; font-size: 0.9375rem; color: var(--ink-2); padding-top: 0.6rem; }
+
+/* ---------- Figures ---------- */
+.markdown figure { margin: 1.5rem 0 0; }
+.markdown figure > figcaption { font-size: 0.9375rem; color: var(--ink-2); margin-top: 0.6rem; }
+
+/* The report, top to bottom */
+.sheet { border: 1.5px solid var(--ink); background: var(--paper); }
+.sheet-row { display: grid; grid-template-columns: 2.75rem 12rem 1fr; align-items: baseline; gap: 0 0.5rem; padding: 0.7rem 0.9rem 0.65rem 0; border-bottom: 1px solid var(--rule); }
+.sheet-row:last-child { border-bottom: 0; }
+.sheet-row b { font: 800 1rem var(--frame); text-align: center; }
+.sheet-row strong { font: 700 1.0625rem var(--frame); }
+.sheet-row span { font-size: 0.9688rem; }
+.sheet-row.first-to-read { background: var(--first); color: var(--ink); border-block: 1.5px solid var(--ink); }
+.sheet-row.tall { padding-block: 1.4rem; }
+.sheet-row.taller { padding-block: 2.1rem; }
+.sheet-row.shut { background: var(--panel); color: var(--ink-2); }
+
+/* Boxes joined by arrows */
+.flow { display: grid; grid-template-columns: 1fr 2.25rem 1fr 2.25rem 1fr; align-items: stretch; }
+.box { border: 1.5px solid var(--ink); padding: 0.8rem 0.9rem 0.75rem; }
+.box strong { display: block; font: 700 1.0625rem/1.25 var(--frame); }
+.box > span { display: block; font-size: 0.9375rem; line-height: 1.4; color: var(--ink-2); margin-top: 0.3rem; }
+.box--asks { border-style: dashed; }
+.box--out { background: var(--first); }
+.box--out > span { color: var(--ink); }
+.arrow { display: grid; place-items: center; color: var(--ink); }
+.arrow svg { width: 1.75rem; height: 1.75rem; }
+.flow-asks { display: grid; grid-template-columns: 1fr 2.25rem 1fr 2.25rem 1fr; margin-top: 0.75rem; }
+.flow-asks .box { grid-column: 1; }
+.markdown .flow-asks p { grid-column: 3 / 6; margin: 0; align-self: center; font-size: 0.9375rem; color: var(--ink-2); }
+
+/* Two columns: goes in, stays out */
+.in-out { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.markdown .in-out ul { margin: 0.5rem 0 0; padding-left: 1.1rem; font-size: 0.9688rem; line-height: 1.45; }
+.markdown .in-out li + li { margin-top: 0.3rem; }
+
+/* The start-here items by stage: each part carries its stage's mark and line colour */
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.split-part { border: 1.5px solid var(--ink); border-top: 0.7rem solid var(--stretch); padding: 0.8rem 0.9rem 0.75rem; }
+.markdown .split-head { position: relative; margin: 0; padding: 0.15rem 0 0 2.2rem; min-height: 1.6rem; font: 700 1.0625rem/1.3 var(--frame); }
+.split-head .mark { width: 1.6rem; height: 1.6rem; font-size: 0.8125rem; border-width: 0.2rem; padding-top: 0.08rem; }
+.markdown .split ul { margin: 0.6rem 0 0; padding-left: 1.1rem; font-size: 0.9688rem; line-height: 1.45; }
+.markdown .split li + li { margin-top: 0.3rem; }
+
+/* A criterion, quoted from the table */
+.markdown .criterion { margin: 1.25rem 0 0; border: 1px solid var(--rule); padding: 0.9rem 1.1rem; }
+.markdown .criterion > figcaption { font: 700 0.75rem var(--frame); letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 0.35rem; }
+.criterion blockquote { margin: 0; padding: 0; border: 0; color: var(--ink); }
+.markdown .criterion blockquote p { margin: 0; }
+
 /* ---------- The foot line to the next stop ---------- */
 .onward { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 4.5rem; padding-top: 3rem; font-family: var(--frame); }
 .onward::before { content: ''; position: absolute; left: 0; right: 1.1rem; top: 0.75rem; height: 0.7rem;
@@ -469,6 +523,12 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--rule); }
   .strip b { font-weight: 600; display: inline-block; padding: 0.25rem 0.35rem 0.15rem 0; }
   .strip a[aria-current='page'] b { background: var(--ink); color: var(--paper); padding-left: 0.35rem; font-weight: 700; }
 
+  .sheet-row { grid-template-columns: 2.25rem 1fr; }
+  .sheet-row span { grid-column: 2; }
+  .flow, .flow-asks, .in-out, .split { grid-template-columns: 1fr; }
+  .flow .arrow { padding: 0.3rem 0; transform: rotate(90deg); }
+  .flow-asks .box, .markdown .flow-asks p { grid-column: 1; }
+  .markdown .flow-asks p { margin-top: 0.6rem; }
   .onward { margin-top: 3.5rem; grid-template-columns: 1fr; gap: 0.25rem; }
   .onward-next { grid-column: 1; }
   .markdown table { font-size: 0.9688rem; }

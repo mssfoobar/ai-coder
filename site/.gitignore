@@ -1,3 +1,4 @@
 build/
 .docusaurus/
 .cache-loader/
+src/data/kit-facts.json

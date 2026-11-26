@@ -4,11 +4,74 @@ title: Set your repository up
 sidebar_label: Set up
 ---
 
+import Note from '@site/src/components/Note';
+import Say from '@site/src/components/Say';
+import { Criterion, StartHereSplit } from '@site/src/components/Facts';
+import { InOut } from '@site/src/components/Figures';
+
 # Set your repository up
 
-Start from your report. Open its "Start here" list and work through it in
-order.
+Start from your report. Open its "Start here" list and work through it in order. This page takes you
+through stage 1, Set up, and points you to stage 2, Check.
 
-## Check
+<StartHereSplit />
 
-Stage 2: nothing merges unchecked.
+## Write AGENTS.md with the kit {#agents-md}
+
+`AGENTS.md` is the file an agent reads first, on every task. The kit's `agent-context` skill writes
+it with you. Install it the way you installed the assessment: copy the folder
+`agents/skills/agent-context` from the kit into `.claude/skills/`. Then:
+
+<Say>Write an AGENTS.md for this repository.</Say>
+
+It reads the repository, asks you a few questions and proposes the file as a diff. It never rewrites
+your instructions without asking, and it does not touch a file that exists before you say yes.
+
+`AGENTS.md` is recommended, not required. If your team keeps its instructions in another file, the
+skill applies the same rules to that file.
+
+## What goes in and what stays out {#in-out}
+
+The file holds what stays true. A fact that changes every week becomes a link to where it lives.
+
+<InOut />
+
+### A note for Claude Code {#claude-md}
+
+A `CLAUDE.md` in your repository, or in any folder above it, makes Claude Code read that file and
+skip `AGENTS.md`, without saying so. Either fix works: add a one-line `CLAUDE.md` that holds
+`@AGENTS.md`, or set **Project instructions** to `claude-md-and-agents-md` in Claude Code's
+`/config`.
+
+## One command to set up, one command to test {#one-command}
+
+The assessment looks for both. In its own words:
+
+<Criterion id="one_command_setup" />
+
+<Criterion id="tests_runnable" />
+
+If you do not have them yet, ask your agent to propose them:
+
+<Say>Propose one command that sets up and starts what this repository needs, and one command that runs all its tests. Show me the change before you make it.</Say>
+
+## Check {#check}
+
+Stage 2: nothing merges unchecked. The kit's `verify-changes` skill checks a change before it
+merges. Independent reviewers read the diff, real findings are fixed, test gaps are closed and the
+changed flow is run. Install it the same way, from `agents/skills/verify-changes`. Then:
+
+<Say>Verify this branch before I open the pull request.</Say>
+
+Who may merge stays your team's rule. Write it in your `AGENTS.md`.
+
+## Run the assessment again {#again}
+
+Run it into the same folder as before. The new report shows what changed, and the next items to do.
+
+<Note plate="Not built yet" notBuilt>
+
+One request that does all of this for you, and the set-up for stage 3, Specify. Until then, you take
+these steps yourself.
+
+</Note>

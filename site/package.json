@@ -7,7 +7,9 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "prestart": "node scripts/kit-facts.mjs",
     "start": "docusaurus start",
+    "prebuild": "node scripts/kit-facts.mjs",
     "build": "docusaurus build",
     "serve": "docusaurus serve",
     "clear": "docusaurus clear",
