@@ -15,7 +15,7 @@ concurrency:
 jobs:
   test:
     name: test
-    runs-on: ubuntu-latest
+    runs-on: arc-runner
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,7 +34,7 @@ jobs:
   # scanner; the next one installs from it with no network at all.
   e2e-connected:
     name: e2e connected phase
-    runs-on: ubuntu-latest
+    runs-on: arc-runner
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -126,7 +126,7 @@ jobs:
 
   site:
     name: site
-    runs-on: ubuntu-latest
+    runs-on: arc-runner
     timeout-minutes: 20
     defaults:
       run:
