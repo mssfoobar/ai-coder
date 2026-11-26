@@ -1,1 +1,481 @@
-/* Stock Docusaurus styling until the look is decided (D453). */
+/* AI Coder: the line. Transit wayfinding in ST Engineering's colours (D453, as changed on 26 Nov:
+   the line look, no yellow). Each brand colour below is from ST Engineering's own stylesheet
+   (www.stengg.com/bundle.css, its --ste-* and --color-* tokens) or its logo; a value marked
+   "derived" is mixed from them. Contrast ratios are WCAG 2 ratios against the ground named. */
+
+@import '@fontsource-variable/overpass/wght.css';
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght-italic.css';
+@import '@fontsource-variable/atkinson-hyperlegible-mono/wght.css';
+
+:root {
+  /* The brand */
+  --ste-navy: #062760;        /* --ste-blue */
+  --ste-red: #e63c4f;         /* --ste-red, the logo's red */
+  --ste-blue: #2787ea;        /* --ste-new-blue */
+  --ste-link: #1573d1;        /* --color-body-link-base */
+  --ste-ocean: #00a9ce;       /* --ste-ocean */
+  --ste-light-blue: #23b9db;  /* --ste-light-blue */
+  --ste-link-dark: #3d90e4;   /* --color-body-link-base-inverted */
+
+  /* The line: one colour for each stage. The assessment sits beside the line, so it has none.
+     The colour names the stage; state is carried by the mark and a word, never by colour.
+     Every stretch is edged in ink, so its shape holds whatever its fill. */
+  --line-set-up: var(--ste-red);
+  --line-check: var(--ste-blue);
+  --line-specify: var(--ste-ocean);
+  --line-share: var(--ste-navy);
+
+  /* The sign band: navy in both themes, white lettering, a red edge below */
+  --band: var(--ste-navy);
+  --on-band: #ffffff;         /* 14.3:1 on navy */
+  --band-edge: var(--ste-red);
+
+  --paper: #ffffff;
+  --panel: #f0f7fd;           /* --color-card-fill, a pale blue */
+  --ink: #0b1526;             /* derived: navy at its darkest, 18.3:1 on paper */
+  --ink-2: #4a5568;           /* derived: 7.5:1 on paper, 6.9:1 on panel */
+  --rule: #d3dce8;            /* derived, decorative only */
+  --link-rule: var(--ste-blue);       /* 3.7:1 on paper */
+  --link-hover: var(--ste-link);      /* 4.8:1 on paper */
+  --sign: var(--ste-navy);    /* code panels, both themes */
+  --on-sign: #eef2f7;         /* 12.7:1 on navy */
+  --sign-2: #a9b8d0;          /* derived: comments and labels on navy, 7.1:1 */
+  --sign-edge: #2a4a80;       /* derived: hairlines on navy */
+  --button: var(--ste-navy);  /* white on navy 14.3:1 */
+  --on-button: #ffffff;
+  --button-hover: var(--ste-link);    /* white on it 4.8:1 */
+  --on-button-hover: #ffffff;
+  --focus: var(--ste-link);   /* 4.8:1 on paper */
+  --first: #dcebfb;           /* derived: the row or box to read first */
+  --selection: #cfe3fa;       /* derived */
+
+  --frame: 'Overpass Variable', 'Helvetica Neue', Arial, sans-serif;
+  --read: 'Atkinson Hyperlegible Next Variable', 'Helvetica Neue', Arial, sans-serif;
+  --code: 'Atkinson Hyperlegible Mono Variable', ui-monospace, Menlo, monospace;
+
+  --measure: 38.5rem;         /* about 68 characters of the reading face */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Docusaurus's own variables, mapped onto the tokens */
+  --ifm-navbar-height: 4rem;
+  --ifm-background-color: var(--paper);
+  --ifm-background-surface-color: var(--paper);
+  --ifm-font-color-base: var(--ink);
+  --ifm-heading-color: var(--ink);
+  --ifm-color-primary: var(--ink);
+  --ifm-link-color: var(--ink);
+  --ifm-link-hover-color: var(--link-hover);
+  --ifm-font-family-base: var(--read);
+  --ifm-heading-font-family: var(--frame);
+  --ifm-font-family-monospace: var(--code);
+  --ifm-font-size-base: 106.25%;      /* 17px body */
+  --ifm-line-height-base: 1.6;
+  --ifm-code-font-size: 0.9em;
+  --ifm-global-radius: 0;
+  --ifm-code-border-radius: 0;
+  --ifm-toc-border-color: var(--rule);
+  --ifm-color-emphasis-300: var(--rule);
+  --ifm-hr-background-color: var(--rule);
+  --ifm-menu-color: var(--ink);
+  --ifm-menu-color-active: var(--ink);
+  --ifm-menu-color-background-active: var(--panel);
+  --ifm-menu-color-background-hover: var(--panel);
+  --ifm-navbar-background-color: var(--band);
+  --ifm-navbar-link-color: var(--on-band);
+  --ifm-navbar-link-hover-color: var(--on-band);
+  --ifm-navbar-shadow: none;
+  --ifm-table-border-color: var(--rule);
+  --ifm-table-stripe-background: transparent;
+  --docusaurus-highlighted-code-line-bg: rgb(255 255 255 / 0.1);
+  --doc-sidebar-width: 17rem;
+  color-scheme: light;
+}
+/* Infima sets its dark values on [data-theme='dark']; point them back at the tokens */
+html[data-theme='dark'] {
+  --ifm-background-color: var(--paper);
+  --ifm-background-surface-color: var(--paper);
+  --ifm-font-color-base: var(--ink);
+  --ifm-heading-color: var(--ink);
+  --ifm-color-primary: var(--ink);
+  --ifm-link-color: var(--ink);
+  --ifm-link-hover-color: var(--link-hover);
+  --ifm-toc-border-color: var(--rule);
+  --ifm-color-emphasis-300: var(--rule);
+  --ifm-hr-background-color: var(--rule);
+  --ifm-menu-color: var(--ink);
+  --ifm-menu-color-active: var(--ink);
+  --ifm-menu-color-background-active: var(--panel);
+  --ifm-menu-color-background-hover: var(--panel);
+  --ifm-navbar-background-color: var(--band);
+  --ifm-navbar-link-color: var(--on-band);
+  --ifm-navbar-link-hover-color: var(--on-band);
+  --ifm-table-stripe-background: transparent;
+}
+
+html[data-theme='dark'] {
+  --line-share: #3a5f9e;      /* derived: navy lifted so the stretch shows on the dark ground */
+  --paper: #0c111b;           /* derived */
+  --panel: #151c29;           /* derived */
+  --ink: #eef2f7;             /* 16.8:1 on paper */
+  --ink-2: #aab4c3;           /* 9.0:1 on paper, 8.2:1 on panel */
+  --rule: #2b3547;
+  --link-rule: var(--ste-link-dark);  /* 5.7:1 on paper */
+  --link-hover: var(--ste-light-blue);/* 8.1:1 on paper */
+  --button: var(--ste-light-blue);    /* navy on it 6.2:1 */
+  --on-button: var(--ste-navy);
+  --button-hover: var(--ink);
+  --on-button-hover: var(--ste-navy);
+  --focus: var(--ste-light-blue);     /* 8.1:1 on paper */
+  --first: var(--ste-navy);   /* light ink on navy 12.7:1 */
+  --selection: #1d3b66;
+  color-scheme: dark;
+}
+
+/* ---------- Base ---------- */
+html { scroll-padding-top: calc(var(--ifm-navbar-height) + 1.5rem); }
+/* Name the reading face here, not only through Infima's variable: the minifier drops an
+   @font-face whose family it cannot see in use (tests/line.test.mjs guards this). */
+body { background: var(--paper); color: var(--ink); font-family: var(--read); text-rendering: optimizeLegibility; }
+em, i { font-family: var(--read); font-style: italic; }
+::selection { background: var(--selection); color: var(--ink); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+h1, h2, h3, h4 { font-family: var(--frame); color: var(--ink); text-wrap: balance; }
+.markdown h1:first-child, .markdown header h1 { font-weight: 800; font-size: 2.625rem; line-height: 1.08; letter-spacing: -0.02em; margin: 0; }
+.markdown h2 { font-weight: 800; font-size: 1.625rem; line-height: 1.2; letter-spacing: -0.01em; margin: 3.25rem 0 0; }
+.markdown h3 { font-weight: 700; font-size: 1.1875rem; line-height: 1.3; margin: 2rem 0 0; }
+.markdown p, .markdown ul, .markdown ol { margin: 1rem 0 0; }
+.markdown > header + p, .markdown .lede { font-size: 1.25rem; line-height: 1.5; margin-top: 1.25rem; }
+.markdown li + li { margin-top: 0.4rem; }
+.markdown li::marker { color: var(--ink-2); font-family: var(--frame); font-weight: 700; }
+.markdown { --ifm-h1-vertical-rhythm-bottom: 0; }
+
+a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--link-rule);
+    text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a:hover { color: var(--link-hover); text-decoration-color: currentColor; text-decoration-thickness: 3px; }
+
+code { font-family: var(--code); background: var(--panel); border: 1px solid var(--rule); padding: 0.1em 0.35em; vertical-align: baseline; }
+
+/* ---------- The sign band (the navbar) ---------- */
+.navbar {
+  height: var(--ifm-navbar-height);
+  padding: 0 clamp(1rem, 3vw, 2.5rem);
+  background: var(--band);
+  color: var(--on-band);
+  border-bottom: 3px solid var(--band-edge);
+  font-family: var(--frame);
+}
+.navbar :focus-visible { outline-color: var(--on-band); }
+.navbar__inner, .navbar__items { height: 100%; }
+.navbar__brand { color: var(--on-band); gap: 0.6rem; margin-right: 2.5rem; height: auto; text-decoration: none; }
+.navbar__brand:hover { color: var(--on-band); text-decoration: underline; text-decoration-color: var(--band-edge); text-decoration-thickness: 3px; }
+.navbar__logo { height: 1.25rem; width: 1.25rem; margin: 0; }
+.navbar__logo img { display: block; }
+.navbar__title { font-weight: 800; font-size: 1.375rem; letter-spacing: -0.01em; }
+.navbar__items:not(.navbar__items--right) > .navbar__link { align-items: center; align-self: stretch;
+  padding: 0 0.9rem; font-weight: 600; font-size: 1rem; text-decoration: none;
+  border-block: 5px solid transparent;
+}
+.navbar__items:not(.navbar__items--right) > .navbar__link:hover { color: var(--on-band); border-bottom-color: rgb(255 255 255 / 0.45); }
+.navbar__items:not(.navbar__items--right) > .navbar__link--active { color: var(--on-band); border-bottom-color: var(--band-edge); font-weight: 800; }
+.navbar__items--right { gap: 1rem; }
+.navbar__item.band-kit { color: var(--on-band); font-weight: 600; font-size: 0.9375rem; padding: 0;
+  text-decoration: underline; text-decoration-color: rgb(255 255 255 / 0.6); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.navbar__item.band-kit:hover { color: var(--on-band); text-decoration-color: var(--band-edge); }
+.navbar__item.band-kit svg { display: none; }
+.navbar__item.band-plate { padding: 0; }
+@media (min-width: 997px) {
+  .navbar__items:not(.navbar__items--right) > .navbar__link { display: flex; }
+  .navbar__item.band-plate { display: flex; }
+}
+.plate {
+  display: inline-block; font: 700 0.6875rem/1 var(--frame); letter-spacing: 0.07em; text-transform: uppercase;
+  padding: 0.4rem 0.5rem 0.3rem; background: var(--ink); color: var(--paper); white-space: nowrap;
+}
+.plate--band { background: var(--on-band); color: var(--band); }
+/* The theme switch and the menu button: square icon buttons */
+.navbar [class*='colorModeToggle'] button,
+.navbar__toggle {
+  width: 2.5rem; height: 2.5rem; border-radius: 0; color: var(--on-band);
+  border: 2px solid transparent; place-items: center;
+}
+.navbar [class*='colorModeToggle'] button { display: inline-grid; }
+.navbar [class*='colorModeToggle'] button:hover,
+.navbar__toggle:hover { background: none; border-color: var(--on-band); }
+.navbar__toggle { margin-right: 0.25rem; }
+/* The phone menu (stock sidebar), in the band's world */
+.navbar-sidebar { background: var(--paper); }
+.navbar-sidebar__brand { background: var(--band); height: var(--ifm-navbar-height); padding: 0 1rem; border-bottom: 3px solid var(--band-edge); box-shadow: none; }
+.navbar-sidebar__back { background: var(--panel); font-family: var(--frame); font-weight: 700; border-radius: 0; color: var(--ink); }
+.navbar-sidebar .menu__link { font-family: var(--frame); font-weight: 600; border-radius: 0; text-decoration: none; padding: 0.7rem 0.75rem; }
+.navbar-sidebar .menu__link--active { font-weight: 800; background: var(--panel); color: var(--ink); }
+.navbar-sidebar .menu__link:hover { color: var(--ink); }
+.navbar-sidebar .plate--band { background: var(--ink); color: var(--paper); margin: 0.75rem; }
+.navbar-sidebar__close { color: var(--on-band); }
+
+/* ---------- Buttons ---------- */
+.ac-button {
+  display: inline-flex; align-items: center; gap: 0.65rem;
+  font: 700 1.0625rem/1 var(--frame); padding: 1rem 1.25rem 0.9rem;
+  background: var(--button); color: var(--on-button); border: 2px solid var(--button);
+  text-decoration: none;
+}
+.ac-button:hover { background: var(--button-hover); color: var(--on-button-hover); border-color: var(--button-hover); text-decoration: none; }
+.ac-button svg { width: 1.1rem; height: 1.1rem; }
+
+/* ---------- The marks ---------- */
+.mark {
+  position: absolute; left: 0; top: 0; z-index: 1; width: 2.2rem; height: 2.2rem; border-radius: 50%;
+  display: grid; place-items: center; font: 800 1.0625rem/1 var(--frame); padding-top: 0.12rem;
+  background: var(--paper); color: var(--ink); border: 0.25rem solid var(--ink);
+}
+.mark.mark--solid { background: var(--ink); color: var(--paper); }
+.mark.mark--diamond { border-radius: 0; transform: rotate(45deg); width: 1.7rem; height: 1.7rem; left: 0.25rem; top: 0.25rem;
+  background: var(--ink); border: 0.32rem solid var(--ink); padding: 0; }
+
+.stop--set-up { --stretch: var(--line-set-up); }
+.stop--check { --stretch: var(--line-check); }
+.stop--specify { --stretch: var(--line-specify); }
+.stop--share { --stretch: var(--line-share); }
+
+/* ---------- Home: the line map ---------- */
+.docs-doc-id-index main > .container { max-width: 82rem; padding: 0 clamp(1rem, 3vw, 2.5rem) 5rem !important; }
+.docs-doc-id-index .markdown h1:first-child { font-size: 3.5rem; max-width: 46rem; }
+
+.opening { padding: 3.25rem 0 2.75rem; display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 2rem 4rem; align-items: end; }
+.markdown .opening .lede { max-width: 47rem; }
+.opening .actions { margin-top: 1.75rem; }
+.needs { border: 1.5px solid var(--ink); padding: 0 1.1rem 0.5rem; }
+.needs .plate { margin-left: -1.1rem; }
+.markdown .needs ul { margin: 0.35rem 0 0; padding: 0; list-style: none; font-size: 1rem; line-height: 1.45; }
+.markdown .needs li { padding: 0.6rem 0; margin: 0; border-bottom: 1px solid var(--rule); }
+.markdown .needs li:last-child { border-bottom: 0; }
+
+.markdown h2.map-title { margin: 0 0 1.75rem; }
+.markdown .map { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1.2fr repeat(4, 1fr); }
+.markdown .map-stop { position: relative; padding: 3.1rem 1.5rem 0 0; margin: 0; }
+/* This stop's stretch of line, in its stage's colour, running on to the next stop */
+.map-stop::before {
+  content: ''; position: absolute; left: 1rem; right: -1rem; top: 0.75rem; height: 0.7rem;
+  background: var(--stretch); border-block: 2px solid var(--ink);
+}
+/* The assessment is beside the line: a thin walkway joins it to stage 1 */
+.map-stop.stretch--walk::before { left: 2.6rem; right: 0.4rem; top: 0.95rem; height: 0; background: none;
+  border: 0; border-top: 0.25rem dotted var(--ink); }
+/* Not built yet: whole dashes, starting after this mark and ending before the next */
+.map-stop.stretch--dashed::before {
+  left: 2.5rem; right: 0.2rem; border: 0;
+  background:
+    linear-gradient(90deg, transparent 0 2px, var(--stretch) 2px calc(62% - 2px), transparent calc(62% - 2px)) 0 2px / 1.7rem calc(100% - 4px) round no-repeat,
+    linear-gradient(90deg, var(--ink) 0 62%, transparent 62%) 0 0 / 1.7rem 100% round no-repeat;
+}
+/* The last stop: a short stub carries its colour, then the line ends */
+.map-stop:last-child::before { right: auto; width: 6.8rem; }
+.markdown .map-stop h3 { margin: 0; font-size: 1.375rem; font-weight: 800; }
+.markdown .map-stop p { margin: 0.5rem 0 0; font-size: 1rem; line-height: 1.5; }
+.markdown .map-stop dl { margin: 0.9rem 0 0; font-size: 0.9375rem; line-height: 1.45; }
+.map-stop dt { font: 700 0.75rem var(--frame); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); margin-top: 0.7rem; }
+.map-stop dd { margin: 0.1rem 0 0; }
+.state-plate {
+  display: inline-flex; margin-top: 0.55rem;
+  font: 700 0.6875rem/1 var(--frame); letter-spacing: 0.07em; text-transform: uppercase;
+  padding: 0.4rem 0.5rem 0.3rem; border: 1.5px solid var(--ink); color: var(--ink);
+}
+.is-ready > .state-plate { background: var(--ink); color: var(--paper); }
+.markdown .map-key { display: flex; gap: 1.75rem; flex-wrap: wrap; margin: 2.25rem 0 0; padding: 0.9rem 0 0;
+  border-top: 1px solid var(--rule); font-size: 0.9375rem; color: var(--ink-2); list-style: none; }
+.markdown .map-key li { display: inline-flex; align-items: center; gap: 0.55rem; margin: 0; }
+.key { width: 1rem; height: 1rem; border: 0.17rem solid var(--ink); border-radius: 50%; background: var(--paper); flex: none; }
+.key.key--solid { background: var(--ink); }
+.key.key--diamond { border-radius: 0; transform: rotate(45deg) scale(0.82); background: var(--ink); border-width: 0.2rem; }
+
+.lower { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4rem; margin-top: 1rem; }
+.markdown .lower h2 { font-size: 1.375rem; margin-top: 3rem; padding-top: 1rem; border-top: 3px solid var(--ink); }
+.markdown .lower ul { margin: 0.9rem 0 0; padding: 0; list-style: none; }
+.markdown .lower li { padding: 0.6rem 0; margin: 0; border-bottom: 1px solid var(--rule); }
+.markdown .lower li:last-child { border-bottom: 0; }
+
+/* ---------- Content pages ---------- */
+.theme-doc-breadcrumbs { display: none; }
+main[class*='docMainContainer'] > .container { padding: 2.5rem clamp(1.25rem, 4vw, 4rem) 5rem !important; }
+html:not(.docs-doc-id-index) .theme-doc-markdown > *:not(header),
+html:not(.docs-doc-id-index) .onward { max-width: var(--measure); }
+
+/* The rail: the line, down the left of a wide screen */
+.theme-doc-sidebar-container { border-right: 1px solid var(--rule) !important; background: var(--panel); }
+.rail {
+  position: sticky; top: 0; height: 100vh; overflow: auto;
+  padding: calc(var(--ifm-navbar-height) + 2rem) 1.25rem 3rem 1.5rem; font-family: var(--frame);
+}
+.rail-top { display: block; font-weight: 600; font-size: 1rem; margin: 0 0 1.5rem; }
+.rail-title { font: 700 0.75rem var(--frame); letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 0.9rem; }
+.route { list-style: none; margin: 0; padding: 0; }
+.route li { position: relative; padding-bottom: 0.55rem; }
+.route li::before {          /* the stretch of line down to the next stop */
+  content: ''; position: absolute; left: 0.55rem; top: 2rem; bottom: -0.45rem; width: 0.5rem;
+  background: var(--stretch); border-inline: 1.5px solid var(--ink);
+}
+.route li.stretch--walk::before { left: 0.7rem; width: 0; top: 2.05rem; bottom: -0.35rem; background: none; border: 0;
+  border-left: 0.2rem dotted var(--ink); }
+.route li.stretch--dashed::before {
+  top: 2.25rem; bottom: -0.2rem; border: 0;
+  background:
+    linear-gradient(180deg, transparent 0 1.5px, var(--stretch) 1.5px calc(62% - 1.5px), transparent calc(62% - 1.5px)) 1.5px 0 / calc(100% - 3px) 0.8rem no-repeat round,
+    linear-gradient(180deg, var(--ink) 0 62%, transparent 62%) 0 0 / 100% 0.8rem no-repeat round;
+}
+.route li.stretch--dashed { padding-bottom: 1.3rem; }   /* room for at least two dashes */
+.route li:last-child::before { bottom: auto; height: 1.6rem; }
+.route a, .route .later { display: block; position: relative; padding: 0.68rem 0.5rem 0.55rem 2.5rem; color: var(--ink);
+  text-decoration: none; font-weight: 600; font-size: 1rem; line-height: 1.3; }
+.route a:hover { background: var(--paper); color: var(--ink); text-decoration: underline; text-decoration-color: var(--link-rule); }
+.route .later { color: var(--ink-2); }
+.route .later small { display: block; font: 700 0.6875rem var(--frame); letter-spacing: 0.06em; text-transform: uppercase; margin-top: 0.15rem; }
+.route .mark { width: 1.6rem; height: 1.6rem; top: 0.42rem; font-size: 0.8125rem; border-width: 0.2rem; padding-top: 0.08rem; }
+.route .mark.mark--diamond { width: 1.25rem; height: 1.25rem; left: 0.18rem; top: 0.6rem; border-width: 0.24rem; padding: 0; }
+.route a[aria-current='page'] { font-weight: 800; }
+.here { display: inline-block; margin: 0 0 0.2rem 2.5rem; }
+.rail-more { margin: 1.75rem 0 0; padding-top: 1.1rem; border-top: 1px solid var(--rule); font-size: 0.9375rem; }
+.rail-more a { font-weight: 600; }
+
+/* The strip: the same line under the band on a narrow screen */
+.strip { display: none; }
+
+/* The contents list */
+.toc { position: sticky; top: calc(var(--ifm-navbar-height) + 2.75rem); font-family: var(--frame); }
+.toc-title { font: 700 0.75rem var(--frame); letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 0.6rem; }
+.toc > div { position: static; max-height: none; overflow: visible; }
+.toc .table-of-contents { border-left: 2px solid var(--rule); padding: 0; font-size: 0.9375rem; }
+.toc .table-of-contents li { margin: 0; }
+.toc .table-of-contents__link { display: block; padding: 0.3rem 0 0.3rem 0.9rem; margin-left: -2px; border-left: 2px solid transparent;
+  color: var(--ink-2); text-decoration: none; font-weight: 500; }
+.toc .table-of-contents__link:hover { color: var(--ink); border-left-color: var(--ink); }
+.toc .table-of-contents__link--active { color: var(--ink); font-weight: 700; border-left-color: var(--ink); }
+.theme-doc-toc-mobile { border: 1px solid var(--rule); border-radius: 0; background: var(--panel); font-family: var(--frame); }
+
+/* Notes: a bordered box with a sign plate, never a coloured side stripe */
+.note { border: 1.5px solid var(--ink); margin-top: 1.5rem; padding: 0 1.1rem 1rem; }
+.note .plate { margin-left: -1.1rem; }
+.markdown .note p { margin-top: 0.7rem; }
+.note--not-built { border-style: dashed; }
+.note--not-built .plate { background: var(--paper); color: var(--ink); border: 1.5px dashed var(--ink); border-top: 0; border-left: 0; }
+/* Stock notes (admonitions) in the same shape */
+.theme-admonition { border: 1.5px solid var(--ink); border-radius: 0; background: var(--paper); box-shadow: none; color: var(--ink); }
+.theme-admonition [class*='admonitionHeading'] { font: 700 0.6875rem/1 var(--frame); letter-spacing: 0.07em; color: var(--ink); }
+.theme-admonition svg { fill: var(--ink); }
+
+/* Code: a dark sign panel in both themes */
+.theme-code-block { border-radius: 0; box-shadow: none; border: 1px solid var(--sign); margin-top: 1.25rem; }
+html[data-theme='dark'] .theme-code-block { border-color: var(--rule); }
+.theme-code-block pre { border-radius: 0; font: 400 0.9rem/1.6 var(--code); }
+.theme-code-block [class*='codeBlockTitle'] { background: var(--sign); color: var(--sign-2); border-bottom: 1px solid var(--sign-edge);
+  font: 700 0.6875rem var(--frame); letter-spacing: 0.07em; text-transform: uppercase; }
+.theme-code-block button { border-radius: 0; border: 1.5px solid var(--sign-edge); color: var(--on-sign); background: var(--sign); opacity: 1; }
+.theme-code-block button:hover { background: var(--ste-light-blue); color: var(--ste-navy); border-color: var(--ste-light-blue); }
+.theme-code-block :focus-visible { outline-color: var(--ste-light-blue); }
+.theme-code-block ::selection { background: var(--sign-edge); color: #ffffff; }
+
+/* What a reader says to their agent */
+.say { margin: 1.25rem 0 0; padding: 1rem 1.25rem; background: var(--panel); border: 1px solid var(--rule); }
+.say figcaption { font: 700 0.75rem var(--frame); letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 0.35rem; }
+.say blockquote { margin: 0; padding: 0; border: 0; font-size: 1.1875rem; line-height: 1.45; color: var(--ink); }
+.say blockquote > p { margin: 0; }
+
+/* Tables */
+.markdown table { display: table; border-collapse: collapse; width: 100%; margin-top: 1.25rem; font-size: 1rem; }
+.markdown table thead tr { border-bottom: 2px solid var(--ink); }
+.markdown th { font: 700 0.75rem var(--frame); letter-spacing: 0.07em; text-transform: uppercase; text-align: left; color: var(--ink-2);
+  background: var(--panel); padding: 0.6rem 0.75rem 0.5rem; border: 0; }
+.markdown td { padding: 0.6rem 0.75rem; border: 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.markdown tr { border: 0; background: none; }
+.markdown td[align='right'], .markdown th[align='right'] { font-variant-numeric: tabular-nums; }
+
+/* ---------- The foot line to the next stop ---------- */
+.onward { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 4.5rem; padding-top: 3rem; font-family: var(--frame); }
+.onward::before { content: ''; position: absolute; left: 0; right: 1.1rem; top: 0.75rem; height: 0.7rem;
+  background: var(--stretch, var(--ink)); border-block: 2px solid var(--ink); }
+.onward.is-assessment::before { height: 0; background: none; border: 0; border-top: 0.25rem dotted var(--ink); top: 0.95rem; }
+.onward a { text-decoration: none; display: block; padding: 0.4rem 0.25rem; }
+.onward a:hover { color: var(--ink); }
+.onward small { display: block; font: 700 0.75rem var(--frame); letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2); }
+.onward a > span:not(.mark) { font-weight: 800; font-size: 1.25rem; }
+.onward a:hover > span:not(.mark) { text-decoration: underline; text-decoration-color: var(--link-rule); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.onward-next { grid-column: 2; text-align: right; }
+/* The next stop's mark sits where the line ends, at the top right of the foot line */
+.onward .mark { left: auto; right: 0; top: 0; }
+.onward .mark.mark--diamond { right: 0.25rem; top: 0.25rem; }
+
+/* ---------- The foot ---------- */
+.foot { border-top: 1px solid var(--rule); padding: 1.5rem clamp(1rem, 3vw, 2.5rem); font-size: 0.9375rem; color: var(--ink-2);
+  display: flex; gap: 1.5rem; flex-wrap: wrap; justify-content: space-between; }
+
+/* ---------- Narrower screens ---------- */
+@media (max-width: 1180px) {
+  :root { --doc-sidebar-width: 15rem; }
+  .theme-doc-toc-desktop { display: none; }
+  [class*='docItemCol'] { max-width: 100% !important; }
+}
+/* Docusaurus switches to its phone layout below 997px: the band keeps the name, the theme switch
+   and the menu; the rail gives way to the strip. */
+@media (max-width: 996px) {
+  :root { --ifm-navbar-height: 3.5rem; }
+  .navbar__brand { margin-right: 0; }
+  .navbar__toggle { display: inline-grid; }
+  .navbar__title { font-size: 1.25rem; }
+  .navbar__items--right > .navbar__item { display: none; }
+  .markdown h1:first-child { font-size: 2.125rem; }
+  .docs-doc-id-index .markdown h1:first-child { font-size: 2.375rem; }
+  .markdown h2 { font-size: 1.4375rem; margin-top: 2.75rem; }
+  .markdown > header + p, .markdown .lede { font-size: 1.125rem; }
+  .opening { padding: 2rem 0; grid-template-columns: 1fr; }
+
+  .markdown .map { grid-template-columns: 1fr; }
+  .markdown .map-stop { padding: 0.2rem 0 2.25rem 3.25rem; }
+  .map-stop::before { left: 0.75rem; right: auto; top: 1rem; bottom: -1rem; width: 0.7rem; height: auto; border-block: 0; border-inline: 2px solid var(--ink); }
+  .map-stop.stretch--walk::before { left: 0.97rem; width: 0; height: auto; top: 2.6rem; bottom: 0.4rem; border: 0; border-left: 0.25rem dotted var(--ink); }
+  .map-stop.stretch--dashed::before {
+    left: 0.75rem; right: auto; top: 2.5rem; bottom: 0.2rem; border: 0;
+    background:
+      linear-gradient(180deg, transparent 0 2px, var(--stretch) 2px calc(62% - 2px), transparent calc(62% - 2px)) 2px 0 / calc(100% - 4px) 1.7rem no-repeat round,
+      linear-gradient(180deg, var(--ink) 0 62%, transparent 62%) 0 0 / 100% 1.7rem no-repeat round;
+  }
+  .map-stop:last-child::before { width: 0.7rem; bottom: auto; height: 6.8rem; }
+  .markdown .map-key { gap: 0.6rem 1.5rem; margin-top: 0.5rem; }
+  .lower { grid-template-columns: 1fr; gap: 0; }
+  .markdown .lower h2 { margin-top: 2.5rem; }
+
+  main[class*='docMainContainer'] > .container, .docs-doc-id-index main > .container { padding: 0 1rem 3.5rem !important; }
+  .strip { display: block; margin: 0 -1rem 1.5rem; background: var(--panel); border-bottom: 1px solid var(--rule); padding: 0.9rem 1rem 0.7rem; font-family: var(--frame); }
+  .strip ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); }
+  .strip li { position: relative; padding-top: 2rem; font-size: 0.75rem; font-weight: 600; line-height: 1.2; }
+  .strip li::before { content: ''; position: absolute; left: 0.6rem; right: -0.6rem; top: 0.5rem; height: 0.5rem;
+    background: var(--stretch); border-block: 1.5px solid var(--ink); }
+  .strip li.stretch--walk::before { left: 1.75rem; right: 0.15rem; top: 0.65rem; height: 0; background: none; border: 0; border-top: 0.2rem dotted var(--ink); }
+  .strip li.stretch--dashed::before { left: 1.75rem; right: 0.15rem; border: 0;
+    background:
+      linear-gradient(90deg, transparent 0 1.5px, var(--stretch) 1.5px calc(62% - 1.5px), transparent calc(62% - 1.5px)) 0 1.5px / 0.8rem calc(100% - 3px) round no-repeat,
+      linear-gradient(90deg, var(--ink) 0 62%, transparent 62%) 0 0 / 0.8rem 100% round no-repeat; }
+  .strip li:last-child::before { right: auto; width: 2.4rem; }
+  .strip .mark { width: 1.5rem; height: 1.5rem; font-size: 0.75rem; border-width: 0.19rem; padding-top: 0.06rem; }
+  .strip .mark.mark--diamond { width: 1.15rem; height: 1.15rem; left: 0.18rem; top: 0.18rem; border-width: 0.22rem; padding: 0; }
+  .strip a, .strip .later { color: var(--ink); text-decoration: none; display: block; }
+  .strip .later { color: var(--ink-2); }
+  .strip b { font-weight: 600; display: inline-block; padding: 0.25rem 0.35rem 0.15rem 0; }
+  .strip a[aria-current='page'] b { background: var(--ink); color: var(--paper); padding-left: 0.35rem; font-weight: 700; }
+
+  .onward { margin-top: 3.5rem; grid-template-columns: 1fr; gap: 0.25rem; }
+  .onward-next { grid-column: 1; }
+  .markdown table { font-size: 0.9688rem; }
+}
+
+@media print {
+  .navbar { position: static; }
+  .theme-doc-sidebar-container, .strip, .toc, .navbar [class*='colorModeToggle'], .navbar__toggle { display: none !important; }
+  .theme-code-block, .theme-code-block pre { background: #fff !important; color: #000 !important; border: 1px solid #000; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ac-button, .route a, .theme-code-block button, .navbar__toggle, .navbar [class*='colorModeToggle'] button {
+    transition: background-color 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease);
+  }
+}

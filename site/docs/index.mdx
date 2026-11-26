@@ -2,11 +2,60 @@
 slug: /
 title: Start here
 sidebar_label: Start here
+displayed_sidebar: null
+hide_table_of_contents: true
 ---
+
+import Button from '@site/src/components/Button';
+import LineMap from '@site/src/components/LineMap';
+
+<div className="opening">
+<div>
 
 # Start here
 
-AI Coder helps a team build software with AI coding agents. You start by
-finding where your repository stands today.
+<p className="lede">
+  AI Coder is a kit and a method for teams that want to build with AI coding agents and do not know
+  where to begin. Find where your repository stands, then take one stage at a time.
+</p>
 
-[Assess your repository](./assess.mdx)
+<div className="actions">
+  <Button to="/assess">Assess your repository</Button>
+</div>
+
+</div>
+
+<aside className="needs" aria-label="What you need">
+  <span className="plate">What you need</span>
+  <ul>
+    <li>A coding agent that reads skills. Claude Code first; others are welcome.</li>
+    <li>Node.js 22 or later.</li>
+    <li>Access to the kit's private repository, and the GitHub command-line tool (`gh`) signed in.</li>
+  </ul>
+</aside>
+</div>
+
+<h2 className="map-title">The method on one line</h2>
+
+<LineMap />
+
+<div className="lower">
+<section>
+
+## If you manage a team
+
+- Ask for the to-do list, before and after. It shows what the team fixed.
+- Treat the score as a summary of the list, not as a target.
+- Let the team take one stage at a time.
+
+</section>
+<section>
+
+## Not here yet
+
+- A one-command install. For now you copy one folder.
+- The guided set-up for stage 3.
+- Pages for stages 3 and 4. They follow the pilot team.
+
+</section>
+</div>

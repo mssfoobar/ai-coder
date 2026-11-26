@@ -1,13 +1,26 @@
 import type { Config } from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
+import type { PrismTheme } from 'prism-react-renderer';
+
+// Code sits on a dark sign panel in both themes (the navy of ST Engineering's palette).
+// Comments in a quiet blue-grey, strings in the palette's light blue; the rest is plain.
+const signPanel: PrismTheme = {
+  plain: { color: '#eef2f7', backgroundColor: '#062760' },
+  styles: [
+    { types: ['comment', 'prolog', 'doctype', 'cdata'], style: { color: '#a9b8d0', fontStyle: 'italic' } },
+    { types: ['string', 'attr-value', 'char', 'regex', 'url'], style: { color: '#23b9db' } },
+    { types: ['keyword', 'builtin', 'function', 'variable', 'constant', 'number', 'boolean'], style: { color: '#ffffff', fontWeight: '700' } },
+    { types: ['punctuation', 'operator'], style: { color: '#c7d2e2' } },
+  ],
+};
 
 const config: Config = {
   title: 'AI Coder',
   tagline: 'Build with AI coding agents. Start by finding where you stand.',
 
-  // PLACEHOLDER: the host name waits on a decision (D451). `.invalid` can never
-  // resolve, so nothing built from this can be mistaken for the real address.
-  url: 'https://ai-coder-host-pending.invalid',
+  // The host (D451).
+  url: 'https://aicoder.agilopshub.com',
+  favicon: 'img/roundel.svg',
   baseUrl: '/',
   trailingSlash: false,
 
@@ -48,8 +61,21 @@ const config: Config = {
     colorMode: {
       respectPrefersColorScheme: true,
     },
+    prism: {
+      theme: signPanel,
+      darkTheme: signPanel,
+    },
+    // The sign band: the site name, the three pages, then the kit, a "Staff only" plate and the theme switch.
     navbar: {
       title: 'AI Coder',
+      logo: { alt: '', src: 'img/roundel.svg', width: 20, height: 20 },
+      items: [
+        { to: '/', label: 'Start here', position: 'left', activeBaseRegex: '^/$' },
+        { to: '/assess', label: 'Assess', position: 'left' },
+        { to: '/set-up', label: 'Set up', position: 'left' },
+        { href: 'https://github.com/mssfoobar/ai-coder', label: 'The kit on GitHub', position: 'right', className: 'band-kit' },
+        { type: 'html', position: 'right', value: '<span class="plate plate--band">Staff only</span>', className: 'band-plate' },
+      ],
     },
   } satisfies Preset.ThemeConfig,
 };
