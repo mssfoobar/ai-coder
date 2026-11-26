@@ -105,11 +105,31 @@ adds two keys:
 | Key | What |
 | --- | --- |
 | `skills[].accepted` | scanner hits a person reviewed and accepted as correct: each entry has `rule` (the scanner's rule id, such as `PE3`), `file` (inside the skill folder), optional `message` (text the hit must contain) and `reason` (why the hit is correct as written, so a reviewer can check it against the file) |
+| `skills[].partial` | files the scanner could read only in part, each reviewed by a person: `file` (inside the skill folder), `code` (the scanner's reason code, such as `static_parse_limit` or `opaque_content`) and `reason` (why the file is safe as written) |
 | `prerequisites[].versionPattern` | for a tool whose first number is not its own: literal text, then one of `(\d+\.\d+\.\d+)`, `(\d+\.\d+(?:\.\d+)?)` or `(\d+\.\d+)`. Write a backslash before a character a regular expression treats specially. govulncheck prints Go's version first, so `govulncheck@v(\d+\.\d+\.\d+)`. Nothing else is allowed, so a pattern cannot keep `check` busy |
 
 A version 1 file that uses either key is refused, naming the key. Raise the
 format version with any change that a reader of the older format would get
 wrong.
+
+### Partly read files
+
+By default the bundler runs the scanner with `--fail-on-incomplete`, so a skill
+with a file the scanner could read only in part fails, whatever its score. A
+skill with a `partial` list is scanned without that flag, and the bundler checks
+the report itself:
+
+- every file the scanner read only in part (each exception other than a missing
+  reference) must be named by an entry with the same file and reason code;
+- every entry must name such a file: one that names nothing is stale or wrong;
+- every analyzer the scanner reports as degraded must be one a named file
+  affected; a limitation no file explains fails the skill;
+- an analysis the scanner could not finish fails the skill.
+
+A named partial file does not change the score: a skill over the line still
+fails. The snapshot records the analysis status and how many reviewed partial
+files the skill has (`scan.analysis`, `scan.partialFiles`). Like `accepted`, the
+list travels with the skill.
 
 ### Accepted hits
 

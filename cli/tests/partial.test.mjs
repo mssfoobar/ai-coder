@@ -1,0 +1,126 @@
+// A pack's reviewed partly read files: a skill the scanner could read only in
+// part passes when every such file is named and reviewed, and an entry that
+// names no partly read file stops the bundle.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { readTar } from '../lib/tar.mjs';
+import { buildBundle } from '../lib/bundle.mjs';
+import { parseManifest } from '../lib/manifest.mjs';
+import { FAKE_SCANNER, fakePackBundle, packRepos } from './fixtures/registry.mjs';
+import { scratch } from './fixtures/scratch.mjs';
+
+const LIMIT = { timeout: 120_000 };
+const snapshotOf = (file) => JSON.parse(readTar(readFileSync(file)).find((e) => e.name === 'manifest.json').data);
+const PARSE = { file: 'PARTIAL-static_parse_limit', code: 'static_parse_limit', reason: 'A TypeScript sample builds a URL in a template literal; read in full by a person, no shell.' };
+const IMAGE = { file: 'PARTIAL-opaque_content', code: 'opaque_content', reason: 'The product logo, a PNG; an image carries no instructions.' };
+
+// The app pack at format 2, its own skill holding the given partly read files.
+function partialApp(t, files, partial, more = {}) {
+  const fx = packRepos(t);
+  fx.app.commit(Object.fromEntries(files.map((f) => [`skills/app-skill/${f}`, 'x'])), 'partly read');
+  const pack = { ...structuredClone(fx.appPack), version: 2 };
+  if (partial) pack.skills[0].partial = partial;
+  Object.assign(pack.skills[0], more);
+  fx.writeApp(pack);
+  return fx;
+}
+const appSkill = (r) => snapshotOf(r.file).skills.find((s) => s.name === 'app-skill');
+
+test('without a partial list, a partly read skill fails, as before', LIMIT, (t) => {
+  const fx = partialApp(t, [PARSE.file]);
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /app-skill: failed the scan: score 0/);
+});
+
+test('with every partly read file named, the skill passes and the snapshot says so', LIMIT, (t) => {
+  const fx = partialApp(t, [PARSE.file, IMAGE.file], [PARSE, IMAGE]);
+  const skill = appSkill(fakePackBundle(fx.appFile, fx.out));
+  assert.deepEqual([skill.scan.analysis, skill.scan.partialFiles], ['partial', 2]);
+  assert.deepEqual(skill.partial, [PARSE, IMAGE]);
+});
+
+test('refused: a partly read file the list does not name, naming it', LIMIT, (t) => {
+  const fx = partialApp(t, [PARSE.file, IMAGE.file], [PARSE]);
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /app-skill: the scanner read these files only in part, and no reviewed partial entry names them: opaque_content in PARTIAL-opaque_content/);
+});
+
+test('refused: an entry naming a file the scanner read in full', LIMIT, (t) => {
+  const fx = partialApp(t, [PARSE.file], [PARSE, { ...PARSE, file: 'SKILL.md' }]);
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /app-skill: partial entries that name no file the scanner read only in part, remove or correct them: static_parse_limit in SKILL\.md/);
+});
+
+test('refused: the right file with the wrong reason code', LIMIT, (t) => {
+  const fx = partialApp(t, [PARSE.file], [{ ...PARSE, code: 'opaque_content' }]);
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /no reviewed partial entry names them: static_parse_limit in PARTIAL-static_parse_limit/);
+});
+
+test('refused: an entry on a skill the scanner read in full', LIMIT, (t) => {
+  const fx = partialApp(t, [], [PARSE]);
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /partial entries that name no file the scanner read only in part, remove or correct them: static_parse_limit in PARTIAL-static_parse_limit/);
+});
+
+test('refused: a degraded analyzer that no named file explains', LIMIT, (t) => {
+  const fx = partialApp(t, [PARSE.file, 'LIMITATION'], [PARSE]);
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /app-skill: the scanner reports limitations no partial file explains: Analyzer static_patterns_prompt_injection status: degraded\./);
+});
+
+test('refused: an analysis the scanner could not finish', LIMIT, (t) => {
+  const fx = partialApp(t, [PARSE.file, 'FATAL'], [PARSE]);
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /the scanner could not finish its analysis \(status failed\)/);
+});
+
+test('a named partial file does not lower the score: a skill over the line still fails', LIMIT, (t) => {
+  const fx = partialApp(t, [PARSE.file, 'FLAG-ME'], [PARSE]);
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /app-skill: failed the scan: score 75/);
+});
+
+test('partial and accepted work together', LIMIT, (t) => {
+  const fx = partialApp(t, [PARSE.file, 'FLAG-ME'], [PARSE], { accepted: [{ rule: 'E2', file: 'FLAG-ME', reason: 'A test marker.' }] });
+  const skill = appSkill(fakePackBundle(fx.appFile, fx.out));
+  assert.deepEqual([skill.scan.score, skill.scan.acceptedHits, skill.scan.partialFiles], [0, 1, 1]);
+});
+
+test('the scanner runs without --fail-on-incomplete only for a skill with a partial list', LIMIT, (t) => {
+  const fx = partialApp(t, [PARSE.file], [PARSE]);
+  const log = join(scratch(t, 'log-'), 'scanner.log');
+  buildBundle({ packFile: fx.appFile, version: 'v0.1.0', outDir: fx.out, scanner: FAKE_SCANNER, env: { ...process.env, FAKE_SCANNER_MODE: 'clean', FAKE_SCANNER_LOG: log } });
+  const calls = readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l).args).filter((a) => a[0] === 'scan');
+  assert.ok(!calls.find((a) => a[1].endsWith('skills/app-skill')).includes('--fail-on-incomplete'));
+  assert.ok(calls.find((a) => a[1].endsWith('skills/base')).includes('--fail-on-incomplete'));
+});
+
+test('a used pack\'s partial list travels with its skill', LIMIT, (t) => {
+  const fx = packRepos(t, {
+    platformFiles: { 'skills/tools/PARTIAL-static_parse_limit': 'x' },
+    platformPack: { version: 2, skills: [
+      { name: 'base', kind: 'own', path: 'skills/base', licence: 'MIT' },
+      { name: 'tools', kind: 'own', path: 'skills/tools', licence: 'MIT', requires: ['base'], partial: [PARSE] },
+      { name: 'extra', kind: 'own', path: 'skills/extra', licence: 'MIT' },
+    ] },
+  });
+  const tools = snapshotOf(fakePackBundle(fx.appFile, fx.out).file).skills.find((s) => s.name === 'tools');
+  assert.deepEqual([tools.pack, tools.scan.partialFiles], ['platform', 1]);
+});
+
+const base = () => ({ version: 2, registry: 'https://github.com/acme/app.git', skills: [{ name: 's', kind: 'own', path: 's', licence: 'MIT', partial: [{ ...PARSE }] }] });
+const refused = [
+  ['at format 1', (p) => { p.version = 1; }, /"partial" needs format version 2/],
+  ['an empty list', (p) => { p.skills[0].partial = []; }, /partial must be a non-empty list/],
+  ['a file outside the skill folder', (p) => { p.skills[0].partial[0].file = '../x.ts'; }, /file must be a path inside the skill folder/],
+  ['a code that is not a reason code', (p) => { p.skills[0].partial[0].code = 'Static Parse'; }, /code must be the scanner's reason code/],
+  ['reference_missing, which never makes an analysis partial', (p) => { p.skills[0].partial[0].code = 'reference_missing'; }, /reference_missing never makes an analysis partial/],
+  ['no reason', (p) => { p.skills[0].partial[0].reason = ''; }, /reason must say/],
+  ['an unknown key', (p) => { p.skills[0].partial[0].line = 3; }, /partial\[0\]: unknown key "line"/],
+  ['the same file and code twice', (p) => { p.skills[0].partial.push({ ...PARSE }); }, /names static_parse_limit in PARTIAL-static_parse_limit twice/],
+];
+for (const [what, fn, message] of refused) {
+  test(`refused in the pack: ${what}`, () => {
+    const p = base();
+    fn(p);
+    assert.throws(() => parseManifest(p), message);
+  });
+}
+test('a pack with a partial list loads', () => {
+  assert.doesNotThrow(() => parseManifest(base()));
+});

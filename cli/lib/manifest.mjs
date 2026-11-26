@@ -20,7 +20,8 @@ export const VERSION_ARGS = ['--version', '-version', 'version', '-V', '-v'];
 
 // The format's version is `version`, not the pack's. Version 1 is the format
 // as packs first shipped; version 2 adds a skill's `accepted` scanner hits and a
-// tool's `versionPattern`. A key from a later version in an earlier file is
+// tool's `versionPattern`, and a skill's `partial` files the scanner could not
+// read in full. A key from a later version in an earlier file is
 // refused, so a reader can tell from `version` alone what a file may hold.
 export const FORMATS = [1, 2];
 const KEYS = {
@@ -30,8 +31,11 @@ const KEYS = {
   tool: ['name', 'command', 'args', 'minVersion', 'install'],
   group: ['name', 'anyOf'],
   accepted: ['rule', 'file', 'message', 'reason'],
+  partial: ['file', 'code', 'reason'],
 };
-const SINCE_2 = { skill: ['accepted'], tool: ['versionPattern'] };
+const SINCE_2 = { skill: ['accepted', 'partial'], tool: ['versionPattern'] };
+// A scanner reason code for a partly read file, such as static_parse_limit.
+const REASON_CODE = /^[a-z][a-z_]{2,63}$/;
 // A scanner rule id, such as PE3 or AST5.
 const RULE = /^[A-Z]{1,6}[0-9]{0,3}$/;
 const MAX_PATTERN = 200;
@@ -75,6 +79,26 @@ function checkAccepted(list, where) {
     if (others.includes(text)) fail(at, `accepts ${a.rule} in ${a.file} twice`);
     if (others.length && (text === '' || others.includes(''))) fail(at, `overlaps another entry for ${a.rule} in ${a.file}: an entry with no message already covers every such hit there`);
     seen.set(spot, [...others, text]);
+  });
+}
+
+// Files the scanner could read only in part, each reviewed by a person: the
+// file inside the skill folder, the scanner's reason code, and why the file is
+// safe as written.
+function checkPartial(list, where) {
+  if (!Array.isArray(list) || list.length === 0) fail(where, 'partial must be a non-empty list');
+  const seen = new Set();
+  list.forEach((p, j) => {
+    const at = `${where}.partial[${j}]`;
+    if (!isObject(p)) fail(at, 'must be an object');
+    onlyKeys(p, KEYS.partial, at);
+    if (!isInsidePath(p.file)) fail(at, 'file must be a path inside the skill folder');
+    if (typeof p.code !== 'string' || !REASON_CODE.test(p.code)) fail(at, 'code must be the scanner\'s reason code, such as static_parse_limit');
+    if (p.code === 'reference_missing') fail(at, 'reference_missing never makes an analysis partial; leave it out');
+    if (typeof p.reason !== 'string' || p.reason.trim() === '' || p.reason.length > 300) fail(at, 'reason must say, in at most 300 characters, why a person judged the file safe');
+    const key = `${p.code} ${p.file}`;
+    if (seen.has(key)) fail(at, `names ${p.code} in ${p.file} twice`);
+    seen.add(key);
   });
 }
 
@@ -125,6 +149,7 @@ function checkEntry(s, i, snapshot, format) {
   if (s.hash !== undefined && (typeof s.hash !== 'string' || !HASH.test(s.hash))) fail(where, 'hash must be empty or 64 lowercase hex characters');
   if (s.requires !== undefined) checkNames(s.requires, where, 'requires');
   if (s.accepted !== undefined) checkAccepted(s.accepted, where);
+  if (s.partial !== undefined) checkPartial(s.partial, where);
 }
 
 function checkUse(u, i) {

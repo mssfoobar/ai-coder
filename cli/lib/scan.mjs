@@ -16,7 +16,32 @@ export const SCANNER = {
 // (transitive references, dependency downloads) and no baseline the skill ships.
 // SkillSpector's own policy decides the failing level: exit 1 when the risk score
 // is above 50 or the analysis is incomplete, exit 2 when it cannot finish.
-const scanArgs = (dir, report) => ['scan', dir, '--no-llm', '--format', 'json', '--output', report, '--fail-on-incomplete'];
+// With no reviewed partial files, the scanner itself fails a skill it could not
+// read in full. With them, aikit checks the report instead (checkPartial).
+const scanArgs = (dir, report, partial) => ['scan', dir, '--no-llm', '--format', 'json', '--output', report, ...(partial.length ? [] : ['--fail-on-incomplete'])];
+
+// The scanner calls an analysis complete when its only exceptions are missing
+// references (a file the skill writes, or another skill's). Every other
+// exception names a file and a reason code, and each must be one a person
+// reviewed. Each entry must name a real exception, and every analyzer the
+// scanner reports as degraded must be one that a named file's exception
+// affected: a limitation no file explains is not a partly read file.
+const CAVEAT = 'reference_missing';
+const DEGRADED = /^Analyzer (\S+) status: degraded\.$/;
+function checkPartial(partial, report) {
+  const c = report.analysis_completeness;
+  if (!c || c.execution_successful === false || c.status === 'failed') throw new Error(`the scanner could not finish its analysis (status ${c?.status ?? 'missing'}); a partial-file entry cannot cover that`);
+  const exceptions = (c.ledger_exceptions ?? []).filter((e) => e.reason_code !== CAVEAT);
+  const names = (e) => partial.some((p) => p.file === e.path && p.code === e.reason_code);
+  const uncovered = exceptions.filter((e) => !names(e));
+  if (uncovered.length) throw new Error(`the scanner read these files only in part, and no reviewed partial entry names them: ${uncovered.map((e) => `${e.reason_code} in ${e.path ?? '(no file)'}`).join('; ')}`);
+  const stale = partial.filter((p) => !exceptions.some((e) => e.path === p.file && e.reason_code === p.code));
+  if (stale.length) throw new Error(`partial entries that name no file the scanner read only in part, remove or correct them: ${stale.map((p) => `${p.code} in ${p.file}`).join('; ')}`);
+  const explained = new Set(exceptions.flatMap((e) => e.analyzers ?? []));
+  const unexplained = (c.limitations ?? []).filter((l) => !explained.has(DEGRADED.exec(l)?.[1]));
+  if (unexplained.length) throw new Error(`the scanner reports limitations no partial file explains: ${unexplained.join('; ')}`);
+  return { files: new Set(exceptions.map((e) => e.path)).size, status: c.status };
+}
 
 // A skill's accepted hits, as the scanner's own baseline (format 2): each entry
 // becomes one rule on its rule id, its exact file and, when given, text the hit
@@ -75,13 +100,14 @@ function checkVersion(command, env) {
 }
 
 // `command` defaults to `skillspector` on PATH. `workDir` holds the report.
-// `accepted` is the skill's reviewed accepted hits, from its home pack.
-export function scanSkill(dir, { command = SCANNER.tool, env = process.env, workDir, accepted = [] }) {
+// `accepted` is the skill's reviewed accepted hits, and `partial` its reviewed
+// partly read files, both from its home pack.
+export function scanSkill(dir, { command = SCANNER.tool, env = process.env, workDir, accepted = [], partial = [] }) {
   const clean = scannerEnv(env);
   checkVersion(command, clean);
   const scratch = mkdtempSync(join(workDir, 'scan-'));
   const reportFile = join(scratch, 'report.json');
-  const args = scanArgs(dir, reportFile);
+  const args = scanArgs(dir, reportFile, partial);
   if (accepted.length) {
     const baseline = join(scratch, 'accepted.json');
     writeFileSync(baseline, JSON.stringify(baselineFor(accepted)));
@@ -106,5 +132,6 @@ export function scanSkill(dir, { command = SCANNER.tool, env = process.env, work
     throw new Error(`the scanner crashed (exit ${r.status ?? r.signal}): ${(r.stderr || r.stdout).trim().slice(-500)}`);
   }
   if (!report || report.execution_successful === false) throw new Error('the scanner exited cleanly but left no readable report');
-  return { tool: SCANNER.tool, version: SCANNER.version, result: 'pass', seconds, report, accepted: acceptedCount.entries, acceptedHits: acceptedCount.hits };
+  const analysis = partial.length ? checkPartial(partial, report) : { files: 0, status: report.analysis_completeness?.status };
+  return { tool: SCANNER.tool, version: SCANNER.version, result: 'pass', seconds, report, accepted: acceptedCount.entries, acceptedHits: acceptedCount.hits, partialFiles: analysis.files, analysis: analysis.status };
 }
