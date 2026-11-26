@@ -2,11 +2,14 @@
 // doing. Only the pack you point at: a used pack's tools describe its own
 // project, and they name programs to run. No network: `uses` is never read.
 //
-// Each tool runs by its bare name from PATH, with its `args`, no shell, under a
-// time limit. Its version is the first N.N or N.N.N in its standard output,
+// Each tool runs by its bare name from PATH, with its one version argument (the
+// loader allows nothing else), no shell, from an empty folder, under a time limit. Its version is the first N.N or N.N.N in its standard output,
 // then its standard error, compared as numbers with `minVersion`. The `install`
 // text is printed, never run.
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { COMMAND, loadManifest } from './manifest.mjs';
 
 export const TIMEOUT_MS = 5000;
@@ -34,11 +37,11 @@ export function readVersion(stdout, stderr) {
 }
 
 // One tool: { name, command, status, found, minVersion, install? }.
-export function probeTool(tool, { env = process.env, timeoutMs = TIMEOUT_MS } = {}) {
+export function probeTool(tool, { env = process.env, timeoutMs = TIMEOUT_MS, cwd } = {}) {
   // The loader refuses a bad name; this guards a caller that skipped it.
   if (!COMMAND.test(tool.command)) throw new Error(`${tool.name}: command must be a bare program name`);
   const row = { name: tool.name, command: tool.command, minVersion: tool.minVersion, ...(tool.install ? { install: tool.install } : {}) };
-  const r = spawnSync(tool.command, tool.args ?? [], { env, encoding: 'utf8', timeout: timeoutMs, shell: false, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1024 * 1024 });
+  const r = spawnSync(tool.command, tool.args ?? [], { cwd, env, encoding: 'utf8', timeout: timeoutMs, shell: false, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1024 * 1024 });
   if (r.error?.code === 'ENOENT' || r.error?.code === 'EACCES') return { ...row, status: 'missing', found: null };
   if (r.error?.code === 'ETIMEDOUT' || (r.signal && r.status === null)) return { ...row, status: 'timeout', found: null };
   if (r.error) return { ...row, status: 'unreadable', found: null, detail: r.error.message };
@@ -48,12 +51,18 @@ export function probeTool(tool, { env = process.env, timeoutMs = TIMEOUT_MS } = 
 }
 
 // Every prerequisite: a tool row, or an anyOf row that is ok when one member is.
-export function checkPrerequisites(prerequisites, options) {
-  return prerequisites.map((p) => {
-    if (!p.anyOf) return probeTool(p, options);
-    const members = p.anyOf.map((m) => probeTool(m, options));
-    return { name: p.name, status: members.some((m) => m.status === 'ok') ? 'ok' : 'failed', members };
-  });
+// The tools run from an empty scratch folder, so none acts on the project.
+export function checkPrerequisites(prerequisites, options = {}) {
+  const cwd = mkdtempSync(join(tmpdir(), 'aikit-check-'));
+  try {
+    return prerequisites.map((p) => {
+      if (!p.anyOf) return probeTool(p, { ...options, cwd });
+      const members = p.anyOf.map((m) => probeTool(m, { ...options, cwd }));
+      return { name: p.name, status: members.some((m) => m.status === 'ok') ? 'ok' : 'failed', members };
+    });
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
 }
 
 export function checkPack(file, options) {

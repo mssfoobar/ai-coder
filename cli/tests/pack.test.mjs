@@ -19,7 +19,7 @@ const fullPack = () => ({
   ],
   prerequisites: [
     { name: 'Go', command: 'go', args: ['version'], minVersion: '1.26.11', install: 'see go.dev' },
-    { name: 'Python', anyOf: [{ name: 'Python 3', command: 'python3', args: ['--version'], minVersion: '3.10' }, { name: 'Python', command: 'python', minVersion: '3.10.0' }] },
+    { name: 'Python', anyOf: [{ name: 'Python 3', command: 'python3', args: ['--version'], minVersion: '3.10' }, { name: 'Python', command: 'python', args: ['-V'], minVersion: '3.10.0' }] },
   ],
 });
 
@@ -78,7 +78,11 @@ const refused = [
   ['a command holding a slash', (p) => { p.prerequisites[0].command = '/bin/go'; }, /command must be a bare program name/],
   ['a command holding a space', (p) => { p.prerequisites[0].command = 'go version'; }, /command must be a bare program name/],
   ['a command holding a semicolon', (p) => { p.prerequisites[0].command = 'go;id'; }, /command must be a bare program name/],
-  ['args that are not strings', (p) => { p.prerequisites[0].args = [1]; }, /args must be a list of strings/],
+  ['args that are not strings', (p) => { p.prerequisites[0].args = [1]; }, /args must be exactly one of/],
+  ['args left out (make with no argument runs its default target)', (p) => { delete p.prerequisites[0].args; }, /args must be exactly one of/],
+  ['args that run code: python3 -c', (p) => { p.prerequisites[0].args = ['-c', 'import os']; }, /args must be exactly one of/],
+  ['args that are not a version question: install', (p) => { p.prerequisites[0].args = ['install']; }, /args must be exactly one of/],
+  ['two version arguments', (p) => { p.prerequisites[0].args = ['--version', '--version']; }, /args must be exactly one of/],
   ['a minVersion that is not N.N or N.N.N', (p) => { p.prerequisites[0].minVersion = 'latest'; }, /minVersion/],
   ['an empty anyOf', (p) => { p.prerequisites[1].anyOf = []; }, /anyOf must be a non-empty list/],
 ];

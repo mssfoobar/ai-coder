@@ -13,6 +13,10 @@ const REGISTRY = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\.
 // A bare program name: no path, no space, nothing a shell would read.
 export const COMMAND = /^[A-Za-z0-9._+-]+$/;
 const MIN_VERSION = /^\d+\.\d+(\.\d+)?$/;
+// The one argument a tool is run with: a version question, nothing else. A bare
+// program name alone would still let a pack run `python3 -c <code>`, `node -e`,
+// or `make` with no argument (its default target).
+export const VERSION_ARGS = ['--version', '-version', 'version', '-V', '-v'];
 
 const KEYS = {
   pack: ['version', 'name', 'registry', 'uses', 'skills', 'prerequisites'],
@@ -85,7 +89,7 @@ function checkTool(p, where) {
   onlyKeys(p, KEYS.tool, where);
   if (typeof p.name !== 'string' || p.name.trim() === '') fail(where, 'name is required');
   if (typeof p.command !== 'string' || !COMMAND.test(p.command)) fail(where, 'command must be a bare program name: letters, digits, ".", "_", "+" or "-"');
-  if (p.args !== undefined && (!Array.isArray(p.args) || p.args.some((a) => typeof a !== 'string'))) fail(where, 'args must be a list of strings');
+  if (!Array.isArray(p.args) || p.args.length !== 1 || !VERSION_ARGS.includes(p.args[0])) fail(where, `args must be exactly one of ${VERSION_ARGS.map((a) => JSON.stringify(a)).join(', ')}`);
   if (typeof p.minVersion !== 'string' || !MIN_VERSION.test(p.minVersion)) fail(where, 'minVersion must look like 1.2 or 1.2.3');
   if (p.install !== undefined && (typeof p.install !== 'string' || p.install.trim() === '')) fail(where, 'install must be text');
 }

@@ -106,13 +106,33 @@ for (const [what, command] of [['a slash', '/bin/sh'], ['a space', 'good x'], ['
   test(`S7 refused before anything runs: a command holding ${what}`, (t) => {
     const marker = join(scratch(t, 'mark-'), 'ran');
     const p = tools(t, { mark: `: > ${marker}\necho 1.0.0`, good: 'echo 1.0.0' });
-    const r = cli(['check', '--pack', packFile(t, [tool('mark', '1.0'), { name: 'bad', command, minVersion: '1.0' }])], p.env);
+    const r = cli(['check', '--pack', packFile(t, [tool('mark', '1.0'), { name: 'bad', command, args: ['--version'], minVersion: '1.0' }])], p.env);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /command must be a bare program name/);
     assert.ok(!existsSync(marker), 'a tool ran before the pack was refused');
   });
 }
 
+test('S7 a pack cannot give a tool code to run: refused before anything runs', (t) => {
+  const marker = join(scratch(t, 'mark-'), 'ran');
+  const p = tools(t, { mark: `: > ${marker}\necho 1.0.0`, sh2: 'echo 1.0.0' });
+  const r = cli(['check', '--pack', packFile(t, [tool('mark', '1.0'), { name: 'shell', command: 'sh2', args: ['-c', `: > ${marker}`], minVersion: '1.0' }])], p.env);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /args must be exactly one of/);
+  assert.ok(!existsSync(marker));
+});
+
+test('S7 a tool runs from an empty folder, not the project', (t) => {
+  const log = join(scratch(t, 'log-'), 'cwd');
+  const p = tools(t, { where: `pwd > ${log}\nls -A >> ${log}\necho 1.0.0` });
+  checkPrerequisites([tool('where', '1.0')], { env: p.env });
+  const [dir, ...listing] = readFileSync(log, 'utf8').split('\n').filter(Boolean);
+  assert.notEqual(dir, process.cwd());
+  assert.deepEqual(listing, []);
+});
+
+// The loader allows only one version argument; this proves, below the loader,
+// that no shell ever reads an argument.
 test('S7 an argument holding ";" reaches the tool as one literal argument', (t) => {
   const dir = scratch(t, 'log-');
   const log = join(dir, 'args');
