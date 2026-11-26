@@ -265,6 +265,14 @@ test('both renderings list the start-here criteria in the table\'s order with th
   assert.ok(textOf(todoItemOf(html, 'work_item_defined')).includes('Run the assessment again and declare tracker access at the start.'), 'a criterion not checked says how to have it checked');
 });
 
+test('a start-here item that is done links to the What passed heading, an open one to its own evidence', () => {
+  const { html } = render(richer());
+  const start = elementAt(html, html.indexOf('<ol class="todo">'));
+  const links = [...start.matchAll(/<a href="#([^"]+)">/g)].map((m) => m[1]);
+  assert.deepEqual(links, [...TABLE.startHere.criteria.slice(0, 6).map(() => 'done'), 'c-agent_sandboxing'], 'six done items to #done, the open one to its fold');
+  assert.ok(html.indexOf('<h2 id="done">') > 0 && html.includes('<summary id="c-agent_sandboxing"'), 'both targets exist, outside any closed fold for #done');
+});
+
 test('the "proposal, not confirmed" sentence shows only while the start-here order is proposed', () => {
   assert.equal(TABLE.startHere.status, 'confirmed', 'fixture: the bundled order is confirmed');
   // A table whose order is still a proposal, as table 1.0's was: its reports render against it.

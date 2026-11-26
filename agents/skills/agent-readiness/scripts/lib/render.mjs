@@ -305,7 +305,8 @@ export function renderMarkdown(finished, { table }) {
     '',
     'Applications passing out of those assessed, per application-scope criterion; a does-not-apply skip is not counted.',
     '',
-    ...coverageLines(report, table),
+    // Coverage reads application scope from the table, so only a report on this very table gets it.
+    ...(view.matches ? coverageLines(report, table) : []),
     '',
     '## Applications',
     '',

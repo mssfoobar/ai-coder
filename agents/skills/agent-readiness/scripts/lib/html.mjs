@@ -85,7 +85,8 @@ function proposalHtml(p) {
 }
 
 function todoItem(item, n) {
-  const link = item.state === 'none' ? null : anchor(item.criterion);
+  // An open item links to its evidence; a done one to the What passed heading, since its own fold sits inside a closed one.
+  const link = item.state === 'none' ? null : item.state === 'pass' || item.state === 'na' ? 'done' : anchor(item.criterion);
   const title = link ? `<a href="#${link}">${esc(item.title)}</a>` : esc(item.title);
   const count = item.scope === 'app' && item.counted > 0 ? ` <span class="muted small">${esc(item.passing)} of ${esc(item.counted)} ${item.counted === 1 ? 'application passes' : 'applications pass'}</span>` : '';
   const head = `<div class="head">${n ? `<span class="n">${n}.</span>` : ''}${title}${badge(item.state, STATE_WORD[item.state])}${count}</div>`;

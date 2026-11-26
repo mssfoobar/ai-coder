@@ -452,7 +452,7 @@ read. Otherwise it throws `Cannot render this report:` and one line per
 problem. A report finished against another criteria table (an older version
 such as 1.0, or the same version whose `provenance.table.sha256` differs from
 the given table's) still renders, by identifier only and with no to-do list
-(see *Report on another table version* below), so it is never shown with
+(see *A report on another table* below), so it is never shown with
 another table's wording. A
 renderer trusts the report's scores: a hand-edited `readiness.json` renders as
 edited, and checking it again needs the checkout (`validateReport`). It does
@@ -510,9 +510,10 @@ computed from the verdicts and the proposals alone:
 
 - **Start here.** The criteria the table names in `startHere.criteria`, in that
   order, each with its state, whether it is done or not. The bundled order is
-  `confirmed`. For a report on a table whose `startHere.status` is `proposed`
-  (table 1.0), both renderings say that the order is a proposal and has not
-  been confirmed. A table with no `startHere` gives no such section.
+  `confirmed`. Rendered with a table whose `startHere.status` is `proposed`
+  (as table 1.0's was), both renderings say that the order is a proposal and
+  has not been confirmed. The skill carries only its own table, so a 1.0
+  report rendered by this release gets no to-do list and no such sentence. A table with no `startHere` gives no such section.
   A start-here item that is done shows the summary it passed on, so a caveat
   the assessor recorded stays beside "Done".
 - **To do.** Every other criterion that is not passing, by category in table
@@ -586,12 +587,18 @@ Both renderings explain each verdict entry in plain words, from one view model
   per application (or one for the repository), each with its result word, its
   summary, its line and detail, and its ways.
 
-When the report's `tableVersion` differs from the table's (a hand-edited
-`readiness.json`, since a report on another table file is refused), neither
-rendering shows that table's wording or way numbers: each way reads by its id,
-there is no to-do list, the HTML gives no criterion an anchor, and both say so
-once: "Note: This report used criteria table 0.9, not 1.0, so its criteria and
-ways are shown by identifier only." An entry that names a criterion, way or
+### A report on another table
+
+When the report was finished against another criteria table (its
+`tableVersion` differs, as for a table 1.0 report, or its
+`provenance.table.sha256` differs from the given table's), neither rendering
+shows that table's wording or way numbers: each way reads by its id, there is
+no to-do list and no application coverage, the HTML gives no criterion an
+anchor, and both say so once: "Note: This report used criteria table 1.0, not
+1.1, so its criteria and ways are shown by identifier only." For the same
+version with another hash the note reads "Note: This report used another copy
+of criteria table 1.1 than this skill carries, so its criteria and ways are
+shown by identifier only." An entry that names a criterion, way or
 override the table does not have (a way checked before an unreachability skip
 included) reads the same way, and the note lists the ids ("Note: Criteria table
 1.0 doesn't have pr_templates.d9, so it is shown by identifier only.").
