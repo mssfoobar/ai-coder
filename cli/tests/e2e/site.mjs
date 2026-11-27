@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 // The site phase of the air-gap test: no network. A scratch home and git config,
-// a bare repository on disk as the site's git server, and a scratch project.
-// It imports the tool file and the bundle, applies the printed npm and git
-// settings, runs the printed `npx skills add` lines, compares the lock with the manifest, then restores
-// from the lock in a clean copy of the project. Writes <dir>/site.json and exits
-// non-zero on any failure.
+// one bare repository on disk per bundle as the site's git server, and one
+// scratch project. It imports the tool file and each bundle, applies the printed
+// npm and git settings, runs every printed `npx skills add` line in the one
+// project, compares the lock with each bundle's snapshot, then restores from the
+// lock in a clean copy of the project. Writes <dir>/site.json and exits non-zero
+// on any failure. connected.json lists the bundles (`bundles`), or names one
+// (`bundleFile`, `snapshot`). AIKIT_E2E_SKIP_SETTING=<pack name> leaves that
+// pack's git setting out, to prove the setting is what makes it install.
 //
 //   node cli/tests/e2e/site.mjs <dir>
 // With AIKIT_E2E_REQUIRE_ISOLATION=1 it also fails unless a public fetch fails.
@@ -18,12 +21,13 @@ import { OPEN_CLI } from '../../lib/tool.mjs';
 const BIN = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'bin', 'aikit.mjs');
 const dir = resolve(process.argv[2] ?? '');
 const connected = JSON.parse(readFileSync(join(dir, 'connected.json'), 'utf8'));
+const bundles = connected.bundles ?? [{ bundleFile: connected.bundleFile, snapshot: connected.snapshot }];
+const allSkills = bundles.flatMap((b) => b.snapshot.skills);
 const site = join(dir, 'site');
 rmSync(site, { recursive: true, force: true });
 const home = join(site, 'home');
-const server = join(site, 'server', 'skills.git');
 const project = join(site, 'project');
-for (const d of [home, server, project]) mkdirSync(d, { recursive: true });
+for (const d of [home, project]) mkdirSync(d, { recursive: true });
 
 const result = { steps: [], ok: false };
 const step = (name, data) => {
@@ -67,7 +71,7 @@ function lockHashes(projectDir) {
 
 function compare(projectDir, label) {
   const locked = lockHashes(projectDir);
-  const rows = connected.snapshot.skills.map((s) => {
+  const rows = allSkills.map((s) => {
     const installed = join(projectDir, '.agents', 'skills', s.name);
     const disk = existsSync(installed) ? skillHash(installed) : null;
     return { name: s.name, manifest: s.hash, lock: locked[s.name]?.lock ?? null, disk, source: locked[s.name]?.source, ref: locked[s.name]?.ref };
@@ -97,18 +101,28 @@ try {
   step('aikit tool import, again', { status: again.status, stdout: again.stdout });
   if (again.status !== 0 || !again.stdout.includes('nothing to do')) throw new Error('a second tool import was not a no-op');
 
-  spawnSync('git', ['init', '-q', '--bare', server], { env });
-  const imported = spawnSync(process.execPath, [BIN, 'mirror', 'import', join(dir, connected.bundleFile), '--to', `file://${server}`], { env, encoding: 'utf8' });
-  step('aikit mirror import', { status: imported.status, stdout: imported.stdout, stderr: imported.stderr });
-  if (imported.status !== 0) throw new Error('import failed');
-  const lines = imported.stdout.split('\n');
-  const setting = lines.find((l) => l.startsWith('git config --global '));
-  const adds = lines.filter((l) => l.includes(` ${OPEN_CLI} add `));
-  if (!setting || adds.length !== connected.snapshot.skills.length) throw new Error('import did not print the git setting and one add line per skill');
-
-  const applied = sh(setting, project);
-  step('apply git setting', { line: setting, status: applied.status });
-  if (applied.status !== 0) throw new Error('git setting failed');
+  const adds = [];
+  for (const b of bundles) {
+    const label = b.snapshot.name ?? 'skills';
+    const server = join(site, 'server', `${label}.git`);
+    mkdirSync(server, { recursive: true });
+    spawnSync('git', ['init', '-q', '--bare', server], { env });
+    const imported = spawnSync(process.execPath, [BIN, 'mirror', 'import', join(dir, b.bundleFile), '--to', `file://${server}`], { env, encoding: 'utf8' });
+    step(`aikit mirror import (${label})`, { status: imported.status, stdout: imported.stdout, stderr: imported.stderr });
+    if (imported.status !== 0) throw new Error(`import of ${label} failed`);
+    const lines = imported.stdout.split('\n');
+    const setting = lines.find((l) => l.startsWith('git config --global '));
+    const own = lines.filter((l) => l.includes(` ${OPEN_CLI} add `));
+    if (!setting || own.length !== b.snapshot.skills.length) throw new Error(`import of ${label} did not print the git setting and one add line per skill`);
+    adds.push(...own);
+    if (process.env.AIKIT_E2E_SKIP_SETTING === label) {
+      step(`git setting left out (${label})`, { line: setting });
+      continue;
+    }
+    const applied = sh(setting, project);
+    step(`apply git setting (${label})`, { line: setting, status: applied.status });
+    if (applied.status !== 0) throw new Error('git setting failed');
+  }
   spawnSync('git', ['init', '-q', project], { env });
   for (const line of adds) {
     const r = sh(line, project);

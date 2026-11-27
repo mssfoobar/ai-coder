@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 import { realpathSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { buildBundle } from '../lib/bundle.mjs';
+import { checkPack, todoList } from '../lib/check.mjs';
 import { hashFiles, skillFiles } from '../lib/hash.mjs';
 import { importBundle } from '../lib/import.mjs';
 import { NAME, VERSION, envName, EXTENSION_PREFIX } from '../lib/name.mjs';
@@ -32,15 +33,28 @@ const hash = {
   },
 };
 
+// The root pack's tool list as a to-do list. Exit 1 when anything needs doing.
+const check = {
+  usage: 'check --pack <file> [--json]',
+  options: { pack: { type: 'string' }, json: { type: 'boolean' } },
+  required: ['pack'],
+  run: (o) => {
+    const r = checkPack(resolve(o.pack));
+    console.log(o.json ? JSON.stringify(r, null, 2) : todoList(r).join('\n'));
+    if (!r.ok) process.exitCode = 1;
+  },
+};
+
 const BUILT_INS = {
   skills: {
     bundle: {
-      usage: 'skills bundle --manifest <file> --version <vX.Y.Z> --out <dir> [--skill <name>]... [--write-hashes]',
-      options: { manifest: { type: 'string' }, version: { type: 'string' }, out: { type: 'string' }, skill: { type: 'string', multiple: true }, 'write-hashes': { type: 'boolean' } },
-      required: ['manifest', 'version', 'out'],
+      usage: 'skills bundle --pack <file> --version <vX.Y.Z> --out <dir> [--skill <name>]... [--write-hashes]   (--manifest is another spelling of --pack)',
+      options: { pack: { type: 'string' }, manifest: { type: 'string' }, version: { type: 'string' }, out: { type: 'string' }, skill: { type: 'string', multiple: true }, 'write-hashes': { type: 'boolean' } },
+      required: ['version', 'out'],
       run: (o) => {
+        if ((o.pack === undefined) === (o.manifest === undefined)) throw new Error('give the pack with --pack (or --manifest), once');
         const r = buildBundle({
-          manifestFile: resolve(o.manifest), version: o.version, outDir: resolve(o.out), skills: o.skill ?? [], writeHashes: o['write-hashes'] === true,
+          packFile: resolve(o.pack ?? o.manifest), version: o.version, outDir: resolve(o.out), skills: o.skill ?? [], writeHashes: o['write-hashes'] === true,
           scanner: process.env[envName('SCANNER')] || undefined, log: (line) => console.log(line),
         });
         console.log(`wrote ${r.file} (${r.size} bytes)`);
@@ -81,6 +95,7 @@ const BUILT_INS = {
     },
   },
   hash,
+  check,
 };
 
 // A built-in is either one command (`hash`) or a group of subcommands.

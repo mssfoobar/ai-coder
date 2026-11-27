@@ -11,7 +11,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const COMMIT = 'a'.repeat(40);
 
 const entry = (over = {}) => ({
-  name: 'one', kind: 'generic', source: 'file:///x', commit: COMMIT,
+  name: 'one', kind: 'own', source: 'file:///x', commit: COMMIT,
   path: 'skills/one', licence: 'MIT', hash: '', ...over,
 });
 const manifest = (skills, over = {}) => ({ version: 1, registry: 'https://github.com/acme/skills.git', skills, ...over });
@@ -23,7 +23,7 @@ test('a valid manifest loads', () => {
 
 test('the real registry/manifest.json loads', () => {
   const m = loadManifest(join(ROOT, 'registry', 'manifest.json'));
-  assert.deepEqual(m.skills.map((s) => s.kind), ['generic', 'generic', 'outside', 'outside']);
+  assert.deepEqual(m.skills.map((s) => s.kind), ['own', 'own', 'outside', 'outside']);
 });
 
 const refused = [
@@ -54,7 +54,7 @@ test('refused: a duplicate name', () => {
 });
 
 test('refused: an unknown version, no skills, or a registry that is not a GitHub address', () => {
-  assert.throws(() => parseManifest(manifest([entry()], { version: 2 })), /version/);
+  assert.throws(() => parseManifest(manifest([entry()], { version: 3 })), /version/);
   assert.throws(() => parseManifest(manifest([])), /skills/);
   assert.throws(() => parseManifest(manifest([entry()], { registry: 'https://example.com/x.git' })), /registry/);
 });

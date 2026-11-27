@@ -28,6 +28,14 @@ for (const page of pages) {
   });
 }
 
+test('each page names its own address on the live host as its canonical link', () => {
+  // The host is https://aicoder.agilopshub.com (D451). A search engine or a shared link reads this address.
+  for (const [file, path] of [['index.html', '/'], ['assess.html', '/assess'], ['set-up.html', '/set-up']]) {
+    const links = [...read(join(build, file)).matchAll(/<link\b[^>]*rel="canonical"[^>]*>/g)].map((m) => /href="([^"]*)"/.exec(m[0])?.[1]);
+    assert.deepEqual(links, [`https://aicoder.agilopshub.com${path}`], file);
+  }
+});
+
 test('each page has a different title', () => {
   const titles = pages.map((p) => /<title\b[^>]*>([\s\S]*?)<\/title>/.exec(read(join(build, p.file)))?.[1]);
   assert.equal(new Set(titles).size, pages.length, `titles repeat: ${titles.join(' / ')}`);

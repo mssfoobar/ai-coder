@@ -1,6 +1,6 @@
-// The method's line: the assessment beside it and the four stages on it (D454, D455).
-// This is the one home of the stage names, their sentences and their states. Every page
-// (the map, the rail, the strip, the foot line) draws from this list.
+// The method: the assessment and the four stages that follow it (D454, D455).
+// This is the one home of the stage names, their sentences and their states. Every drawing of the
+// method (the stairs on the home page, the rail, the strip, the way on) reads this list.
 
 import facts from './kit-facts.json';
 
@@ -15,7 +15,7 @@ export interface Stop {
   kind: 'assessment' | 'stage';
   /** The stage number; the assessment has none. */
   number?: 1 | 2 | 3 | 4;
-  /** The short name, used on the band, the rail and the strip. */
+  /** The short name, used in the header, the rail and the strip. */
   name: string;
   /** The page title, where the stop has a page. */
   title?: string;
@@ -95,7 +95,7 @@ export const stateWords: Record<State, string> = {
   'not-built': 'Not built yet',
 };
 
-/** The pages, in reading order, for the foot line's back and next. */
+/** The pages, in reading order, for the back and next links at the end of a page. */
 export const pages = [
   { path: '/', name: 'Start here' },
   { path: '/assess', name: 'Assess your repository', stop: 'assess' },

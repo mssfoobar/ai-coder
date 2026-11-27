@@ -95,12 +95,12 @@ export function Criterion({ id }: { id: string }) {
   if (!c) throw new Error(`Criterion: "${id}" is not a start-here item of the criteria table`);
   return (
     <figure className="criterion">
-      <figcaption>From the criteria table</figcaption>
       <blockquote>
         <p>
           <strong>{c.title}.</strong> {c.reason}
         </p>
       </blockquote>
+      <figcaption>From the criteria table</figcaption>
     </figure>
   );
 }
@@ -115,7 +115,7 @@ export function BetaNote() {
   const note = skills['agent-readiness'].betaNote;
   if (!note) return null;
   return (
-    <Note plate="Beta">
+    <Note label="Beta">
       <p>{note}</p>
     </Note>
   );
