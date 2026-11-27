@@ -1,0 +1,46 @@
+version: 2
+
+# Fewer, bigger dependency PRs (AOH-10888): one weekly PR per ecosystem for
+# routine updates and one for security fixes, Monday 08:30 Singapore time.
+#
+# Cooldown (supply-chain hardening, as in ops-hub): wait out a release's first
+# days before adopting it, so a compromised or yanked release is caught first.
+# npm waits 14 / 7 / 3 days for a major / minor / patch, Actions 7. It delays
+# version updates only: security fixes open at once.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:30"
+      timezone: Asia/Singapore
+    open-pull-requests-limit: 2
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+      actions-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  # The docs site, the repository's only npm project.
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:30"
+      timezone: Asia/Singapore
+    open-pull-requests-limit: 3
+    cooldown:
+      semver-major-days: 14
+      semver-minor-days: 7
+      semver-patch-days: 3
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
