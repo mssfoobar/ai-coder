@@ -3,6 +3,7 @@
 import React from 'react';
 import CodeBlock from '@theme/CodeBlock';
 import facts from '../data/kit-facts.json';
+import { installCommandsFor } from '../data/install';
 import { startHereByStage } from '../data/stages';
 import Note from './Note';
 
@@ -12,6 +13,7 @@ const titleOf = (id: string) => criteria.startHere.find((c) => c.id === id)?.tit
 export const CriteriaCount = () => <>{criteria.count}</>;
 export const TableVersion = () => <>{criteria.tableVersion}</>;
 export const StartHereCount = () => <>{criteria.startHere.length}</>;
+export const CategoryCount = () => <>{criteria.categories.length}</>;
 
 /** The eight categories and how many criteria each holds, with the total. */
 export function CategoryTable() {
@@ -53,7 +55,7 @@ export function StartHereList() {
   );
 }
 
-/** The start-here items split between stage 1 (you set up) and stage 2 (guard a change). */
+/** The start-here items split between stage 1 (you put in place) and stage 2 (protect a change). */
 export function StartHereSplit() {
   return (
     <figure>
@@ -61,7 +63,7 @@ export function StartHereSplit() {
         <div className="split-part stop--set-up">
           <p className="split-head">
             <span className="mark mark--solid" aria-hidden="true">1</span>
-            <span className="sr-only">Stage 1: </span>Set up: you set these up
+            <span className="sr-only">Stage 1: </span>Set up
           </p>
           <ul>
             {startHereByStage['set-up'].map((id) => (
@@ -72,7 +74,7 @@ export function StartHereSplit() {
         <div className="split-part stop--check">
           <p className="split-head">
             <span className="mark mark--solid" aria-hidden="true">2</span>
-            <span className="sr-only">Stage 2: </span>Check: these guard a change
+            <span className="sr-only">Stage 2: </span>Check
           </p>
           <ul>
             {startHereByStage.check.map((id) => (
@@ -82,8 +84,9 @@ export function StartHereSplit() {
         </div>
       </div>
       <figcaption>
-        The {criteria.startHere.length} start-here items of the report, by the stage that covers them. Titles as the
-        criteria table words them.
+        The {criteria.startHere.length} "Start here" items of the report, under the stage that covers each one. You put
+        the items under Set up in place. The items under Check then protect every change. The titles are the ones the
+        report uses.
       </figcaption>
     </figure>
   );
@@ -105,18 +108,19 @@ export function Criterion({ id }: { id: string }) {
   );
 }
 
-/** The install commands, exactly as the README gives them. */
-export function InstallBlock() {
-  return <CodeBlock language="sh">{install.commands}</CodeBlock>;
+type SkillName = keyof typeof skills;
+
+/** The install commands: exactly as the README gives them, or the same commands for the skills named. */
+export function InstallBlock({ skills: names }: { skills?: SkillName[] }) {
+  return <CodeBlock language="sh">{names ? installCommandsFor(install.commands, skills, names) : install.commands}</CodeBlock>;
 }
 
-/** The assessment's beta note, in the skill's own words. */
-export function BetaNote() {
-  const note = skills['agent-readiness'].betaNote;
-  if (!note) return null;
-  return (
-    <Note label="Beta">
-      <p>{note}</p>
-    </Note>
-  );
+/**
+ * The note that the assessment is in beta. It shows only while the skill's SKILL.md says
+ * `status: beta`. The words are the page's: a plain reading of the skill's own beta note, which
+ * tests/facts.test.mjs pins, so that a change to the skill's note is noticed and the page reworded.
+ */
+export function BetaNote({ children }: { children: React.ReactNode }) {
+  if (skills['agent-readiness'].status !== 'beta') return null;
+  return <Note label="Beta">{children}</Note>;
 }

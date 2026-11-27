@@ -259,9 +259,10 @@ main[class*='docMainContainer'] .row > .col--3 { padding-left: 2rem; }
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto auto; padding-top: 3.25rem; }
 .opening { grid-area: 1 / 1 / 2 / 4; position: relative; z-index: 1; align-self: start; padding-right: 2.5rem;
   padding-bottom: calc(2 * var(--unit) + var(--head) + 2.25rem); }
-.markdown .opening .lede { max-width: 36rem; }
+.markdown .opening .lede { max-width: var(--measure); }
 .markdown .lede p { margin: 0; }
-.opening .actions { margin-top: 2rem; }
+.opening .actions { margin-top: 2rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; }
+.opening .actions a:not(.ac-button) { font-family: var(--frame); font-weight: 600; }
 
 .climb-index { display: none; }
 .markdown .map { grid-column: 1 / -1; grid-row: 1 / span 2; display: grid; grid-template-columns: subgrid; grid-template-rows: subgrid;
@@ -278,9 +279,8 @@ main[class*='docMainContainer'] .row > .col--3 { padding-left: 2rem; }
 /* The ground line, and under it what each one is */
 .step-detail { border-top: 3px solid var(--ink); padding: 1.15rem 1.75rem 0 0; }
 .markdown .step-detail p { margin: 0; font-size: 1rem; line-height: 1.5; }
-.markdown .step-detail dl { margin: 0.25rem 0 0; font-size: 0.9375rem; line-height: 1.45; }
-.step-detail dt { font: 700 0.8125rem var(--frame); color: var(--ink-2); margin-top: 0.8rem; }
-.step-detail dd { margin: 0.1rem 0 0; }
+/* What the kit gives you for the stage: one smaller sentence under what you do */
+.markdown .step-detail .step-kit { margin-top: 0.7rem; font-size: 0.9375rem; line-height: 1.45; color: var(--ink-2); }
 .markdown .step-detail .step-link { margin-top: 0.9rem; font-family: var(--frame); font-weight: 600; font-size: 0.9375rem; }
 
 .markdown .map-key { grid-column: 1 / -1; display: flex; gap: 0.6rem 1.75rem; flex-wrap: wrap; margin: 2.25rem 0 0; padding: 0;
@@ -290,6 +290,15 @@ main[class*='docMainContainer'] .row > .col--3 { padding-left: 2rem; }
 .key.key--open { background: none; border: 1.5px dashed var(--red); }
 .key.key--datum { clip-path: polygon(0 10%, 100% 10%, 50% 95%); }
 html[data-theme='dark'] .key.key--open { border-color: var(--red-ink); }
+
+/* What a first assessment looks like: three rows on the same five columns as the stairs. The
+   words take two columns and stay in view while their picture, in the other three, scrolls past. */
+.markdown .seen-intro { max-width: var(--measure); }
+.seen-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 3.5rem; }
+.seen-intro + .seen-row { margin-top: 2.5rem; }
+.seen-words { grid-column: 1 / 3; align-self: start; position: sticky; top: calc(var(--ifm-navbar-height) + 2rem); padding-right: 2.5rem; }
+.markdown .seen-words h3 { margin: 0; font-size: 1.375rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; }
+.markdown .seen-row .shot { grid-column: 3 / 6; margin: 0; }
 
 .lower { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.5rem; margin-top: 1.5rem; }
 .markdown .lower h2 { font-size: 1.375rem; margin-top: 3.5rem; }
@@ -408,19 +417,6 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--code-edge); }
 .markdown figure { margin: 1.5rem 0 0; }
 .markdown figure > figcaption { font-size: 0.9375rem; color: var(--ink-2); margin-top: 0.6rem; }
 
-/* The report, top to bottom: a drawing of a page */
-.sheet { border: 1.5px solid var(--ink); background: var(--paper); }
-.sheet-row { display: grid; grid-template-columns: 2.75rem 12rem 1fr; align-items: center; gap: 0 0.5rem; padding: 0.7rem 0.9rem 0.7rem 0; border-bottom: 1px solid var(--rule); }
-.sheet-row:last-child { border-bottom: 0; }
-.sheet-row b { font: 800 1rem var(--frame); text-align: center; color: var(--ink-2); }
-.sheet-row strong { font: 700 1.0625rem var(--frame); }
-.sheet-row span { font-size: 0.9688rem; line-height: 1.45; }
-.sheet-row.first-to-read { background: var(--tint); }
-.sheet-row.first-to-read b { color: var(--red-ink); }
-.sheet-row.tall { padding-block: 1.4rem; }
-.sheet-row.taller { padding-block: 2.1rem; }
-.sheet-row.shut { background: var(--panel); color: var(--ink-2); }
-
 /* Boxes joined by arrows */
 .flow { display: grid; grid-template-columns: 1fr 2.25rem 1fr 2.25rem 1fr; align-items: stretch; }
 .box { background: var(--panel); padding: 0.85rem 1rem 0.9rem; }
@@ -443,6 +439,22 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--code-edge); }
 .markdown .split-head { display: flex; align-items: center; gap: 0.6rem; }
 .markdown .in-out ul, .markdown .split ul { margin: 0.8rem 0 0; padding: 0 1.5rem 0 1.1rem; font-size: 0.9688rem; line-height: 1.45; }
 .markdown .in-out li + li, .markdown .split li + li { margin-top: 0.3rem; }
+
+/* ---------- Pictures of real screens ---------- */
+/* The report in a browser, or the agent in a terminal (Shot.tsx). A hairline marks the picture off
+   from the page. A terminal is dark in both themes, like a code block; a report has a light and a
+   dark file and the one that matches the theme shows. The picture is a link to itself at full size. */
+.markdown .shot { margin: 1.5rem 0 0; }
+.shot-frame { display: block; border: 1px solid var(--edge); background: var(--paper); cursor: zoom-in; }
+.shot-frame img { display: block; width: 100%; height: auto; }
+.shot.shot--terminal .shot-frame { border-color: var(--code-bg); background: var(--code-bg); }
+html[data-theme='dark'] .shot.shot--terminal .shot-frame { border-color: var(--code-edge); }
+/* The light file shows unless the theme is dark. A page with JavaScript off has no data-theme and
+   is light, so the dark file is hidden without one. The doubled class outranks ".shot-frame". */
+.shot-frame.only-dark { display: none; }
+html[data-theme='dark'] .shot-frame.only-dark { display: block; }
+html[data-theme='dark'] .shot-frame.only-light { display: none; }
+.shot-hint { display: none; }
 
 /* A criterion, quoted from the table: set in from a hairline, with where it comes from after it */
 .markdown .criterion { margin: 1.25rem 0 0; padding: 0.1rem 0 0.1rem 1.1rem; border-left: 1px solid var(--edge); }
@@ -503,6 +515,9 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--code-edge); }
   html[data-theme='dark'] .step-top .mark.mark--open, html[data-theme='dark'] .step.is-not-built:not(:last-child) .step-top .mark { border-color: var(--red-ink); }
   .step-top .mark.mark--datum { width: 1.5rem; height: 1.25rem; margin-bottom: 0.7rem; }
   .step-detail { border-top: 0; padding: 0.6rem 0 0; }
+  .seen-row { display: block; margin-top: 2.75rem; }
+  .seen-words { position: static; padding: 0; max-width: var(--measure); }
+  .markdown .seen-row .shot { margin-top: 1.25rem; max-width: var(--measure); }
 }
 
 /* The stairs with every name under its step: the strip on a content page, the small drawing on the
@@ -528,6 +543,7 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--code-edge); }
 
   .lower { grid-template-columns: 1fr; gap: 0; margin-top: 0.5rem; max-width: var(--measure); }
   .page-mark { display: none; }
+  .shot .shot-hint { display: inline; }
   .container.lost { padding: 2.5rem 1rem 3.5rem; }
   .markdown .lower h2 { margin-top: 3rem; }
 
@@ -537,8 +553,6 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--code-edge); }
   .strip a[aria-current='page'] { font-weight: 800; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 4px; }
   html[data-theme='dark'] .strip a[aria-current='page'] { text-decoration-color: var(--red-ink); }
 
-  .sheet-row { grid-template-columns: 2.25rem 1fr; }
-  .sheet-row span { grid-column: 2; }
   .flow, .flow-asks, .in-out, .split { grid-template-columns: 1fr; }
   .in-out .box, .split-part { display: block; }
   .in-out .box + .box, .split-part + .split-part { margin-top: 1.5rem; }

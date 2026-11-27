@@ -6,73 +6,135 @@ sidebar_label: Set up
 
 import Note from '@site/src/components/Note';
 import Say from '@site/src/components/Say';
-import { Criterion, StartHereSplit } from '@site/src/components/Facts';
+import Shot from '@site/src/components/Shot';
+import { Criterion, InstallBlock, StartHereSplit } from '@site/src/components/Facts';
 import { InOut } from '@site/src/components/Figures';
 
 # Set your repository up
 
-Start from your report. Open its "Start here" list and work through it in order. This page takes you
-through stage 1, Set up, and points you to stage 2, Check.
+This page takes you through stage 1 of the method, Set up, and then introduces stage 2, Check.
+Begin with the report from your assessment. Its "Start here" list names the things to do first, and
+the lists below show which stage covers each of them.
 
 <StartHereSplit />
 
-## Write AGENTS.md with the kit {#agents-md}
+CI is short for continuous integration: a service that runs your checks on every change.
+"Sandboxed" means that the agent runs inside limits on what it can reach and change.
 
-`AGENTS.md` is the file an agent reads first, on every task. The kit's `agent-context` skill writes
-it with you. Install it the way you installed the assessment: copy the folder
-`agents/skills/agent-context` from the kit into `.claude/skills/`. Then:
+## Before you start {#before}
+
+This page uses two more skills from the kit: `agent-context` in step 1 and `verify-changes` in
+step 3. Copy both into your repository now. Run these commands from the root of your repository.
+They download the kit to a temporary folder and copy the two folders into `.claude/skills/`. They
+are for Claude Code. For another agent, copy the folders to the place the
+[Assess page](/assess#install) names.
+
+<InstallBlock skills={['agent-context', 'verify-changes']} />
+
+## Step 1. Write AGENTS.md with the kit {#agents-md}
+
+`AGENTS.md` is a file at the root of your repository that holds your team's instructions for AI
+agents. An agent reads it at the start of every task. The kit's `agent-context` skill writes the
+file with you. Give your agent this request:
 
 <Say>Write an AGENTS.md for this repository.</Say>
 
-It reads the repository, asks you a few questions and proposes the file as a diff. It never rewrites
-your instructions without asking, and it does not touch a file that exists before you say yes.
+The agent reads your repository first. Then it asks you a few questions about things the repository
+does not show, such as how a change gets reviewed.
+
+<Shot name="terminal-questions" />
+
+From the repository and your answers, the agent proposes the file and shows it to you. It tells you
+what it left out and why, and it commits nothing until you say yes. If your repository already has
+an instructions file, the agent shows you its changes as a diff and does not touch the file before
+you agree.
+
+<Shot name="terminal-proposal" />
 
 `AGENTS.md` is recommended, not required. If your team keeps its instructions in another file, the
 skill applies the same rules to that file.
 
-## What goes in and what stays out {#in-out}
+## What belongs in AGENTS.md {#in-out}
 
-The file holds what stays true. A fact that changes every week becomes a link to where it lives.
+The file holds what stays true: what the repository is for, the guidelines your team follows and
+the ways of working it has agreed. A fact that keeps changing, such as a version number, stays out.
+In its place the file has a link to where that fact is kept.
 
 <InOut />
 
-### A note for Claude Code {#claude-md}
+### If your team uses Claude Code {#claude-md}
 
-A `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in the folder where you start Claude Code,
-or in any folder above it, makes Claude Code read that file and skip `AGENTS.md`, without saying so.
-A developer's own uncommitted `CLAUDE.local.md` is enough. Either fix works: add a one-line `CLAUDE.md` that holds
-`@AGENTS.md`, or set **Project instructions** to `claude-md-and-agents-md` in Claude Code's
-`/config`.
+By default, Claude Code reads `AGENTS.md` only when it finds no `CLAUDE.md`. If it finds a file
+named `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in the folder where you start it, or in
+any folder above that one, it reads that file and skips `AGENTS.md`. It does not tell you that it
+did. A developer's own uncommitted `CLAUDE.local.md` is enough to cause this. Your personal
+`~/.claude/CLAUDE.md` does not count: Claude Code loads it alongside `AGENTS.md`.
 
-## One command to set up, one command to test {#one-command}
+There are two ways to fix it, and either one works:
 
-The assessment looks for both. In its own words:
+- Add a `CLAUDE.md` that holds one line, `@AGENTS.md`.
+- In Claude Code, open `/config` and set **Project instructions** to `claude-md-and-agents-md`.
+
+## Step 2. Add one command to set up and one to run the tests {#one-command}
+
+The assessment looks for two commands: one that sets up and starts what the repository needs, and
+one that runs its tests. The criteria table gives the reason for each:
 
 <Criterion id="one_command_setup" />
 
 <Criterion id="tests_runnable" />
 
-If you do not have them yet, ask your agent to propose them:
+If your repository does not have these two commands yet, ask your agent to propose them:
 
 <Say>Propose one command that sets up and starts what this repository needs, and one command that runs all its tests. Show me the change before you make it.</Say>
 
-## Check {#check}
+## Step 3. Check every change before it merges {#check}
 
-Stage 2: nothing merges unchecked. The kit's `verify-changes` skill checks a change before it
-merges. Independent reviewers read the diff, real findings are fixed, test gaps are closed and the
-changed flow is run. Install it the same way, from `agents/skills/verify-changes`. Then:
+This is stage 2 of the method, Check. Its rule is that no change merges before it has been checked.
+
+The kit's `verify-changes` skill checks a change for you. Your agent asks reviewers that did not
+write the change to read it. In Claude Code the reviewers are separate agents that it starts, and a
+review by a person counts too. Your agent then fixes the findings that are real, adds tests where
+they were missing, and runs the part of the product that changed to see that it works. It ends with
+one report of what was checked.
+
+When a change is ready, give your agent this request:
 
 <Say>Verify this branch before I open the pull request.</Say>
 
-Who may merge stays your team's rule. Write it in your `AGENTS.md`.
+The skill does not decide who may merge. That stays your team's rule, and the place to write it
+down is your `AGENTS.md`.
 
-## Run the assessment again {#again}
+The skill's report is evidence that a review took place. Your team, or the assessment, may count
+only a review that the service that hosts your repository, such as GitHub, shows: for example an
+approval on the pull request. The skill's report does not replace that review.
 
-Run it into the same folder as before. The new report shows what changed, and the next items to do.
+Stage 2 has three more parts, and all three are on the "Start here" list:
+
+- Your checks run automatically on every change. This is what CI does.
+- Secrets, such as passwords and keys, stay out of the repository.
+- The agent runs in a sandbox, which limits what it can reach and change.
+
+Your assessment report says what it found for each of them and what to do.
+
+## Step 4. Run the assessment again {#again}
+
+Ask for the assessment again, in a new session with your agent, and have the agent write the report
+to the same folder as before. The session that made the changes should not be the one that assesses
+them.
+
+In the new report, the "Start here" items you have finished are marked "Done", and the items that
+are still open show what to do next. The report also lists what changed since the last one it can
+be compared with.
+
+<Shot name="report-second" />
+
+After the "Start here" list, go on to the report's next part, "To do". It holds every other
+criterion that is not done yet.
 
 <Note label="Not built yet" notBuilt>
 
-One request that does all of this for you, and the set-up for stage 3, Specify. Until then, you take
-these steps yourself.
+One request that does all of these steps for you, and the set-up for stage 3, Specify. Until they
+are built, you take the steps on this page yourself.
 
 </Note>

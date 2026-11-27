@@ -8,6 +8,8 @@ hide_table_of_contents: true
 
 import Button from '@site/src/components/Button';
 import Climb from '@site/src/components/Climb';
+import Shot from '@site/src/components/Shot';
+import { CriteriaCount, StartHereCount } from '@site/src/components/Facts';
 
 <div className="climb">
 <div className="opening">
@@ -16,13 +18,15 @@ import Climb from '@site/src/components/Climb';
 
 <div className="lede">
 
-AI Coder is a kit and a method for teams that want to build with AI coding agents and do not know
-where to begin. Find where your repository stands, then take one stage at a time.
+AI Coder is a method and a kit for teams that are starting to build software with AI coding agents,
+such as Claude Code. The method is an assessment of your repository, then the four stages drawn
+below. Most of the kit is skills: written instructions for your agent.
 
 </div>
 
 <div className="actions">
   <Button to="/assess">Assess your repository</Button>
+  <a href="#first">See what a first assessment looks like</a>
 </div>
 
 </div>
@@ -31,32 +35,93 @@ where to begin. Find where your repository stands, then take one stage at a time
 
 </div>
 
+<div className="seen">
+
+## What your first assessment looks like {#first}
+
+<div className="seen-intro">
+
+These pictures are from a real run of the kit on a small sample repository named parcel-tracker.
+Your repository will get its own report, and the steps will be the same.
+
+</div>
+
+<section className="seen-row">
+<div className="seen-words">
+
+### You ask your agent to assess the repository
+
+You start your coding agent in your repository and ask it, in plain words, to assess the
+repository's readiness for AI coding agents. Before it starts the assessment, the agent tells you
+what it plans to read and asks you to agree.
+
+</div>
+<Shot name="terminal-scope" />
+</section>
+
+<section className="seen-row">
+<div className="seen-words">
+
+### The agent writes a report
+
+The agent checks your repository against <CriteriaCount /> criteria and writes a report named
+`readiness.html` to a folder outside the repository. You open the report in your browser.
+
+Near the top is a list with the heading "Start here". It holds up to <StartHereCount /> things to do
+first, in order. Each one says what the agent found and what to do about it.
+
+</div>
+<Shot name="report-start-here" />
+</section>
+
+<section className="seen-row">
+<div className="seen-words">
+
+### You fix the first items and assess again
+
+When you have fixed a few items, you ask for the assessment again. The new report marks what is
+now done, so you can see what your work changed.
+
+For this sample we used the kit to write the instructions file from stage 1, set the tests to run
+automatically on every change, and then assessed the repository a second time.
+
+</div>
+<Shot name="report-second" />
+</section>
+
+</div>
+
 <div className="lower">
 <section>
 
 ## What you need
 
-- A coding agent that reads skills. Claude Code first; others are welcome.
-- Node.js 22 or later.
-- Access to the kit's private repository, and the GitHub command-line tool (`gh`) signed in.
+- A coding agent that can read skills. The kit is written for Claude Code first, and it works with
+  other agents that can read files and run commands.
+- Node.js version 22 or later.
+- Access to the kit's private repository on GitHub, and the GitHub command-line tool (`gh`) signed in.
 
 </section>
 <section>
 
 ## If you manage a team
 
-- Ask for the to-do list, before and after. It shows what the team fixed.
-- Treat the score as a summary of the list, not as a target.
-- Let the team take one stage at a time.
+- Ask the team for its to-do list before the work starts and again after it. Comparing the two
+  shows you what the team fixed.
+- The report also gives a score. Read it as a short summary of the to-do list, and do not set it as
+  a target.
+- Let the team finish one stage before it starts the next.
 
 </section>
 <section>
 
-## Not here yet
+## Not built yet
 
-- A one-command install. For now you copy one folder.
-- The guided set-up for stage 3.
-- Pages for stages 3 and 4. They follow the pilot team.
+- Installing the kit with one command. For now you copy a folder for each skill into your
+  repository.
+- The guided set-up for stage 3, Specify.
+- Pages on this site for stages 3 and 4. They will be written once the first team to try the kit
+  has shown what teams need.
 
 </section>
 </div>

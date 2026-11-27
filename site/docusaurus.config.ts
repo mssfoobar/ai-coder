@@ -16,7 +16,7 @@ const codePanel: PrismTheme = {
 
 const config: Config = {
   title: 'AI Coder',
-  tagline: 'Build with AI coding agents. Start by finding where you stand.',
+  tagline: 'A method and a kit for teams that are starting to build software with AI coding agents.',
 
   // The host (D451).
   url: 'https://aicoder.agilopshub.com',

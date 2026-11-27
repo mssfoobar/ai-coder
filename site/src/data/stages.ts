@@ -1,5 +1,5 @@
 // The method: the assessment and the four stages that follow it (D454, D455).
-// This is the one home of the stage names, their sentences and their states. Every drawing of the
+// This is the one home of the stage names, what each one says and their states. Every drawing of the
 // method (the stairs on the home page, the rail, the strip, the way on) reads this list.
 
 import facts from './kit-facts.json';
@@ -21,12 +21,13 @@ export interface Stop {
   title?: string;
   /** Where the stop's link goes. A stop that is not built has none. */
   href?: string;
+  /** The words of the link under the stop on the home page. A page's title is used when this is left out. */
+  linkText?: string;
   state: State;
-  sentence: string;
-  youDo?: string;
-  youGet?: string;
-  /** The kit part, as words; a skill name is wrapped in code by the map. */
-  kit: { skill?: string; words?: string };
+  /** What you do at this stop, in full sentences. */
+  what: string;
+  /** What the kit gives you for it: one sentence, with the kit's own name for the part set as code. */
+  kit: { before?: string; code?: string; after: string };
 }
 
 export const stops: Stop[] = [
@@ -37,10 +38,8 @@ export const stops: Stop[] = [
     title: 'Assess your repository',
     href: '/assess',
     state: skillState('agent-readiness'),
-    sentence:
-      'Find where you are. Your agent reads your repository and writes a to-do list. It changes nothing. Do it before you start and again after each stage.',
-    youGet: `A report that names up to ${facts.criteria.startHere.length} things to do first.`,
-    kit: { skill: 'agent-readiness' },
+    what: `Your agent reads your repository and writes a report: a to-do list that begins with up to ${facts.criteria.startHere.length} things to do first. You run the assessment before you start, and again after each stage.`,
+    kit: { before: 'The kit\'s ', code: 'agent-readiness', after: ' skill does the assessment.' },
   },
   {
     id: 'set-up',
@@ -50,9 +49,8 @@ export const stops: Stop[] = [
     title: 'Set your repository up',
     href: '/set-up',
     state: skillState('agent-context'),
-    sentence: 'Tell the agent how your repository works.',
-    youDo: 'Write the instructions an agent reads first. Make set-up one command and the tests one command.',
-    kit: { skill: 'agent-context' },
+    what: 'You write down how your repository works, in a file that an agent reads at the start of every task.',
+    kit: { before: 'The kit\'s ', code: 'agent-context', after: ' skill writes the file with you.' },
   },
   {
     id: 'check',
@@ -60,11 +58,10 @@ export const stops: Stop[] = [
     number: 2,
     name: 'Check',
     href: '/set-up#check',
+    linkText: 'Check a change before it merges',
     state: skillState('verify-changes'),
-    sentence: 'Nothing merges unchecked.',
-    youDo:
-      'Run the checks on every change. Have each change reviewed by someone who did not write it. Keep secrets out and the agent in a sandbox.',
-    kit: { skill: 'verify-changes' },
+    what: 'Every change is checked before it merges: your automated checks run on it, and someone who did not write it reviews it.',
+    kit: { before: 'The kit\'s ', code: 'verify-changes', after: ' skill reviews a change before it merges.' },
   },
   {
     id: 'specify',
@@ -72,9 +69,8 @@ export const stops: Stop[] = [
     number: 3,
     name: 'Specify',
     state: 'not-built',
-    sentence: 'Agree the change in plain words before the code.',
-    youDo: 'Write a short specification. A person approves it before the agent builds.',
-    kit: { words: 'A guided set-up' },
+    what: 'Before the agent writes any code, you write a short description of the change you want, called a specification, and a person approves it.',
+    kit: { after: 'The kit will have a guided set-up for this stage. It is not built yet.' },
   },
   {
     id: 'share',
@@ -82,10 +78,12 @@ export const stops: Stop[] = [
     number: 4,
     name: 'Share',
     state: 'not-built',
-    sentence: 'Turn what your team knows into skills.',
-    youDo:
-      'Write down how your team does a kind of work, as a skill any agent can load. Carry skills to other teams.',
-    kit: { skill: 'aikit', words: 'carries skills today; the rest is being built.' },
+    what: 'You write down how your team does one kind of work as a skill that any agent can follow, and you pass your skills on to other teams.',
+    kit: {
+      before: 'The kit\'s command-line tool, ',
+      code: 'aikit',
+      after: ', already carries skills to a workplace that has no internet connection. The rest of this stage is not built yet.',
+    },
   },
 ];
 

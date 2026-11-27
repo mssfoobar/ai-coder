@@ -38,6 +38,19 @@ test('the home map names the assessment and the four stages, in order, each with
   assert.deepEqual(states, [word('agent-readiness'), word('agent-context'), word('verify-changes'), 'Not built yet', 'Not built yet']);
 });
 
+test('under each one the home map says what you do and what the kit gives, in whole sentences', () => {
+  const map = between(page('index.html'), '<ol class="map"', 'ol');
+  const details = map.split(/<li\b[^>]*>/).slice(1).map((stop) => [...stop.matchAll(/<p( class="step-kit")?>([\s\S]*?)<\/p>/g)].map((m) => [Boolean(m[1]), text(m[2])]));
+  assert.equal(details.length, 5);
+  for (const paragraphs of details) {
+    assert.deepEqual(paragraphs.map(([kit]) => kit), [false, true], 'one paragraph on what you do, then one on the kit');
+    for (const [, words] of paragraphs) assert.match(words, /^[A-Z].{40,}\.$/, `"${words}" is not a sentence`);
+  }
+  // The kit's own name for a part is set as code, after words that say what the part is.
+  const named = [...map.matchAll(/<p class="step-kit">([\s\S]*?)<\/p>/g)].map((m) => /<code>([^<]*)<\/code>/.exec(m[1])?.[1]);
+  assert.deepEqual(named, ['agent-readiness', 'agent-context', 'verify-changes', undefined, 'aikit']);
+});
+
 test('the assessment is the mark on the ground, a ready stage a solid step and one not built an open step', () => {
   const map = between(page('index.html'), '<ol class="map"', 'ol');
   const marks = [...map.matchAll(/class="mark (mark--[a-z]+)"/g)].map((m) => m[1]);
