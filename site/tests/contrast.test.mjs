@@ -78,6 +78,16 @@ test('code colours in the Prism theme are the tokens, and each passes on the cod
   for (const c of colours) assert.ok(contrast(c, ground) >= 4.5, `${c} on the code panel is ${contrast(c, ground).toFixed(2)}:1`);
 });
 
+test('the focus ring of the code in a code panel is drawn inside the panel', () => {
+  // The ring's colour is chosen for the dark panel (the pair is in the list above). Outside the
+  // panel's edge it would sit on the page, where that colour is 2.0:1 in the light theme.
+  const rule = /\.theme-code-block pre:focus-visible\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+  const offset = /outline-offset:\s*(-?[\d.]+)px/.exec(rule)?.[1];
+  const width = /:focus-visible\s*\{\s*outline:\s*([\d.]+)px/.exec(css)?.[1];
+  assert.ok(offset && width, 'the ring\'s width and the code\'s outline-offset are set in px');
+  assert.ok(Number(offset) <= -Number(width), `outline-offset ${offset}px leaves part of a ${width}px ring outside the panel`);
+});
+
 test('the check can fail: mid-grey on white is below 4.5:1, and black on white is 21:1', () => {
   assert.ok(contrast('#888888', '#ffffff') < 4.5);
   assert.equal(Math.round(contrast('#000000', '#ffffff')), 21);
