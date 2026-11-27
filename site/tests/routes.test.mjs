@@ -28,6 +28,23 @@ for (const page of pages) {
   });
 }
 
+test('each page names its own address on the live host as its canonical link', () => {
+  // The host is https://aicoder.agilopshub.com (D451). A search engine or a shared link reads this address.
+  for (const [file, path] of [['index.html', '/'], ['assess.html', '/assess'], ['set-up.html', '/set-up']]) {
+    const links = [...read(join(build, file)).matchAll(/<link\b[^>]*rel="canonical"[^>]*>/g)].map((m) => /href="([^"]*)"/.exec(m[0])?.[1]);
+    assert.deepEqual(links, [`https://aicoder.agilopshub.com${path}`], file);
+  }
+});
+
+test('the page for an address the site does not have keeps the look and links to the three pages', () => {
+  const html = read(join(build, '404.html'));
+  const main = /<main\b[^>]*class="[^"]*\blost\b[^"]*"[^>]*>([\s\S]*?)<\/main>/.exec(html)?.[1];
+  assert.ok(main, '404.html does not use the site\'s own "lost" page');
+  assert.deepEqual([...main.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => text(m[1])), ['There is no page here']);
+  assert.deepEqual([...main.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map((m) => m[1]), ['/', '/assess', '/set-up']);
+  assert.match(main, /<div class="stairs"/);
+});
+
 test('each page has a different title', () => {
   const titles = pages.map((p) => /<title\b[^>]*>([\s\S]*?)<\/title>/.exec(read(join(build, p.file)))?.[1]);
   assert.equal(new Set(titles).size, pages.length, `titles repeat: ${titles.join(' / ')}`);

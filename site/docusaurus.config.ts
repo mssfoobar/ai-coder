@@ -1,13 +1,26 @@
 import type { Config } from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
+import type { PrismTheme } from 'prism-react-renderer';
+
+// Code sits on a dark panel in both themes. Comments in grey, strings in a light red; the rest is
+// plain. The values match --on-code, --code-2 and --code-string in custom.css.
+const codePanel: PrismTheme = {
+  plain: { color: '#f4f1f1', backgroundColor: '#1a1516' },
+  styles: [
+    { types: ['comment', 'prolog', 'doctype', 'cdata'], style: { color: '#b0a8a9', fontStyle: 'italic' } },
+    { types: ['string', 'attr-value', 'char', 'regex', 'url'], style: { color: '#ff9d92' } },
+    { types: ['keyword', 'builtin', 'function', 'variable', 'constant', 'number', 'boolean'], style: { color: '#ffffff', fontWeight: '700' } },
+    { types: ['punctuation', 'operator'], style: { color: '#d6cfd0' } },
+  ],
+};
 
 const config: Config = {
   title: 'AI Coder',
   tagline: 'Build with AI coding agents. Start by finding where you stand.',
 
-  // PLACEHOLDER: the host name waits on a decision (D451). `.invalid` can never
-  // resolve, so nothing built from this can be mistaken for the real address.
-  url: 'https://ai-coder-host-pending.invalid',
+  // The host (D451).
+  url: 'https://aicoder.agilopshub.com',
+  favicon: 'img/stairs.svg',
   baseUrl: '/',
   trailingSlash: false,
 
@@ -48,8 +61,21 @@ const config: Config = {
     colorMode: {
       respectPrefersColorScheme: true,
     },
+    prism: {
+      theme: codePanel,
+      darkTheme: codePanel,
+    },
+    // The header: the site name, the three pages, then the kit, a "Staff only" tag and the theme switch.
     navbar: {
       title: 'AI Coder',
+      logo: { alt: '', src: 'img/stairs.svg', width: 22, height: 22 },
+      items: [
+        { to: '/', label: 'Start here', position: 'left', activeBaseRegex: '^/$' },
+        { to: '/assess', label: 'Assess', position: 'left' },
+        { to: '/set-up', label: 'Set up', position: 'left' },
+        { href: 'https://github.com/mssfoobar/ai-coder', label: 'The kit on GitHub', position: 'right', className: 'head-kit' },
+        { type: 'html', position: 'right', value: '<span class="tag">Staff only</span>', className: 'head-tag' },
+      ],
     },
   } satisfies Preset.ThemeConfig,
 };
