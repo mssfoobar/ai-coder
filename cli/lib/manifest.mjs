@@ -30,12 +30,18 @@ const KEYS = {
   use: ['source', 'commit', 'path', 'skills'],
   tool: ['name', 'command', 'args', 'minVersion', 'install'],
   group: ['name', 'anyOf'],
-  accepted: ['rule', 'file', 'message', 'reason'],
-  partial: ['file', 'code', 'reason'],
+  accepted: ['rule', 'file', 'message', 'reason', 'fileHash'],
+  partial: ['file', 'code', 'reason', 'fileHash'],
 };
 const SINCE_2 = { skill: ['accepted', 'partial'], tool: ['versionPattern'] };
 // A scanner reason code for a partly read file, such as static_parse_limit.
 const REASON_CODE = /^[a-z][a-z_]{2,63}$/;
+// The SHA-256 of a reviewed file, as `aikit hash --files` prints it: a review
+// covers those bytes only.
+const FILE_HASH = /^[0-9a-f]{64}$/;
+const checkFileHash = (h, at) => {
+  if (typeof h !== 'string' || !FILE_HASH.test(h)) fail(at, 'fileHash must be the 64-character SHA-256 of the file as reviewed (aikit hash <skill folder> --files)');
+};
 // A scanner rule id, such as PE3 or AST5.
 const RULE = /^[A-Z]{1,6}[0-9]{0,3}$/;
 const MAX_PATTERN = 200;
@@ -73,6 +79,7 @@ function checkAccepted(list, where) {
     if (!isInsidePath(a.file)) fail(at, 'file must be a path inside the skill folder');
     if (a.message !== undefined && (typeof a.message !== 'string' || a.message.trim() === '' || a.message.length > 200 || /[\r\n]/.test(a.message))) fail(at, 'message must be one line of text, at most 200 characters');
     if (typeof a.reason !== 'string' || a.reason.trim() === '' || a.reason.length > 300) fail(at, 'reason must say, in at most 300 characters, why the hit is correct as written');
+    checkFileHash(a.fileHash, at);
     const spot = `${a.rule} ${a.file.toLowerCase()}`;
     const others = seen.get(spot) ?? [];
     const text = (a.message ?? '').toLowerCase();
@@ -96,6 +103,7 @@ function checkPartial(list, where) {
     if (typeof p.code !== 'string' || !REASON_CODE.test(p.code)) fail(at, 'code must be the scanner\'s reason code, such as static_parse_limit');
     if (p.code === 'reference_missing') fail(at, 'reference_missing never makes an analysis partial; leave it out');
     if (typeof p.reason !== 'string' || p.reason.trim() === '' || p.reason.length > 300) fail(at, 'reason must say, in at most 300 characters, why a person judged the file safe');
+    checkFileHash(p.fileHash, at);
     const key = `${p.code} ${p.file}`;
     if (seen.has(key)) fail(at, `names ${p.code} in ${p.file} twice`);
     seen.add(key);

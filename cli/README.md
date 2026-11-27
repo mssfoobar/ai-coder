@@ -104,13 +104,32 @@ adds two keys:
 
 | Key | What |
 | --- | --- |
-| `skills[].accepted` | scanner hits a person reviewed and accepted as correct: each entry has `rule` (the scanner's rule id, such as `PE3`), `file` (inside the skill folder), optional `message` (text the hit must contain) and `reason` (why the hit is correct as written, so a reviewer can check it against the file) |
-| `skills[].partial` | files the scanner could read only in part, each reviewed by a person: `file` (inside the skill folder), `code` (the scanner's reason code, such as `static_parse_limit` or `opaque_content`) and `reason` (why the file is safe as written) |
+| `skills[].accepted` | scanner hits a person reviewed and accepted as correct: each entry has `rule` (the scanner's rule id, such as `PE3`), `file` (inside the skill folder), optional `message` (text the hit must contain), `reason` (why the hit is correct as written, so a reviewer can check it against the file) and `fileHash` (the file's hash as reviewed) |
+| `skills[].partial` | files the scanner could read only in part, each reviewed by a person: `file` (inside the skill folder), `code` (the scanner's reason code, such as `static_parse_limit` or `opaque_content`), `reason` (why the file is safe as written) and `fileHash` (the file's hash as reviewed) |
 | `prerequisites[].versionPattern` | for a tool whose first number is not its own: literal text, then one of `(\d+\.\d+\.\d+)`, `(\d+\.\d+(?:\.\d+)?)` or `(\d+\.\d+)`. Write a backslash before a character a regular expression treats specially. govulncheck prints Go's version first, so `govulncheck@v(\d+\.\d+\.\d+)`. Nothing else is allowed, so a pattern cannot keep `check` busy |
 
 A version 1 file that uses either key is refused, naming the key. Raise the
 format version with any change that a reader of the older format would get
 wrong.
+
+### A review covers the bytes reviewed
+
+Each `accepted` and `partial` entry records `fileHash`, the SHA-256 of its file
+as the person reviewed it (with the line-ending normalization the skill hash
+uses). Before it scans a skill, the bundler checks every entry: a file whose
+hash differs, or that is gone, stops the bundle, naming the entry. Without this,
+a later change to the file would pass under the old approval.
+
+To record or refresh a hash, after reading the file:
+
+- `aikit hash <skill folder> --files` prints every file's hash
+  (`fileHashes`, by path in the skill);
+- `aikit skills reviews --pack <file> [--json]` fetches each skill at its pin
+  and lists every entry as `ok`, `changed` or `missing`, with the file's current
+  hash. It exits 1 while any entry needs a new review.
+
+Neither command writes the pack: a person reads the file again and copies the
+new hash in.
 
 ### Partly read files
 

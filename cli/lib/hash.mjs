@@ -77,3 +77,8 @@ export const skillHash = (dir) => hashFiles(skillFiles(dir));
 
 // Plain SHA-256 of bytes, for checksum lists.
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
+
+// Each hashed file's own SHA-256, by its path in the skill: the hash a reviewed
+// accepted hit or partial file records. It covers the same normalized bytes as
+// the skill hash, so a file the skill hash leaves out has none.
+export const fileHashes = (files) => Object.fromEntries(files.map((f) => [f.path, sha256(f.content)]));

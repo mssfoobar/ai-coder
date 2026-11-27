@@ -4,6 +4,10 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildBundle } from '../../lib/bundle.mjs';
+import { sha256 } from '../../lib/hash.mjs';
+
+// The fileHash a review of a file holding `text` records.
+export const fileHash = (text) => sha256(Buffer.from(text));
 import { scratch, skillMd, sourceRepo } from './scratch.mjs';
 
 export const FAKE_SCANNER = join(dirname(fileURLToPath(import.meta.url)), 'fake-scanner.mjs');

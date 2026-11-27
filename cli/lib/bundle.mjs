@@ -9,6 +9,7 @@ import { hashFiles, sha256, skillFiles } from './hash.mjs';
 import { checkSkillName, selectSkills } from './manifest.mjs';
 import { resolvePack } from './resolve.mjs';
 import { scanSkill } from './scan.mjs';
+import { requireReviewed } from './reviews.mjs';
 import { FIXED_COMMIT_ENV, runGit } from './git.mjs';
 import { writeTar } from './tar.mjs';
 import { NAME, VERSION } from './name.mjs';
@@ -49,6 +50,7 @@ function processEntry(entry, { work, repo, scanner, env }) {
   const files = skillFiles(dir);
   const hash = hashFiles(files);
   if (entry.hash && entry.hash !== hash) throw new Error(`hash ${hash} differs from the manifest's ${entry.hash}`);
+  requireReviewed(entry, files);
   const scan = scanSkill(dir, { command: scanner, env, workDir: work, accepted: entry.accepted ?? [], partial: entry.partial ?? [] });
   if (hashFiles(skillFiles(dir)) !== hash) throw new Error('the scanner changed the skill folder');
   const repoRoot = dir.slice(0, dir.length - entry.path.length - 1);

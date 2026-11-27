@@ -5,7 +5,11 @@ import { realpathSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { buildBundle } from '../lib/bundle.mjs';
 import { checkPack, todoList } from '../lib/check.mjs';
-import { hashFiles, skillFiles } from '../lib/hash.mjs';
+import { fileHashes, hashFiles, skillFiles } from '../lib/hash.mjs';
+import { describe, listReviews } from '../lib/reviews.mjs';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { importBundle } from '../lib/import.mjs';
 import { NAME, VERSION, envName, EXTENSION_PREFIX } from '../lib/name.mjs';
 import { COMMAND_NAME, findExtension, listExtensions, runExtension } from '../lib/plug.mjs';
@@ -14,9 +18,11 @@ import { importTool, packTool } from '../lib/tool.mjs';
 // A shared helper for extensions: it prints one JSON object on standard output.
 // That output is the contract with extensions: removing or renaming a field
 // breaks them.
+// With --files, also each file's own hash: what a reviewed accepted hit or
+// partial file records as `fileHash`.
 const hash = {
-  usage: 'hash <skill folder>',
-  options: {},
+  usage: 'hash <skill folder> [--files]',
+  options: { files: { type: 'boolean' } },
   required: [],
   positionals: 1,
   run: (o, [dir]) => {
@@ -29,7 +35,7 @@ const hash = {
     }
     if (!isDir) throw new Error(`${dir} is not a folder`);
     const files = skillFiles(full);
-    console.log(JSON.stringify({ dir: full, hash: hashFiles(files), files: files.length }));
+    console.log(JSON.stringify({ dir: full, hash: hashFiles(files), files: files.length, ...(o.files ? { fileHashes: fileHashes(files) } : {}) }));
   },
 };
 
@@ -59,6 +65,31 @@ const BUILT_INS = {
         });
         console.log(`wrote ${r.file} (${r.size} bytes)`);
         for (const e of r.entries) console.log(`  ${e.name}  ${e.size}`);
+      },
+    },
+    // Each reviewed accepted hit and partial file, and whether its file still
+    // has the hash recorded at review. Prints; never writes the pack.
+    reviews: {
+      usage: 'skills reviews --pack <file> [--json]',
+      options: { pack: { type: 'string' }, json: { type: 'boolean' } },
+      required: ['pack'],
+      run: (o) => {
+        const work = mkdtempSync(join(tmpdir(), `${NAME}-reviews-`));
+        try {
+          const rows = listReviews(resolve(o.pack), { work });
+          if (o.json) {
+            console.log(JSON.stringify(rows, null, 2));
+          } else {
+            for (const r of rows) {
+              console.log(`${r.state.padEnd(7)} ${r.skill}: ${describe(r)}`);
+              if (r.state === 'changed') console.log(`        after re-reviewing ${r.file}, set its fileHash to ${r.current}`);
+            }
+            console.log(rows.length ? `${rows.filter((r) => r.state !== 'ok').length} of ${rows.length} reviews need a new review` : 'no reviewed entries in this pack');
+          }
+          if (rows.some((r) => r.state !== 'ok')) process.exitCode = 1;
+        } finally {
+          rmSync(work, { recursive: true, force: true });
+        }
       },
     },
   },

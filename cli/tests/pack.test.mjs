@@ -45,7 +45,7 @@ test('a pack with uses may have an empty skills list', () => {
 });
 
 const v2 = () => ({ ...fullPack(), version: 2 });
-const ACCEPTED = { rule: 'PE3', file: 'references/auth.md', reason: 'Names the SDK\'s token type; no privilege change.' };
+const ACCEPTED = { rule: 'PE3', file: 'references/auth.md', reason: 'Names the SDK\'s token type; no privilege change.', fileHash: 'a'.repeat(64) };
 
 test('format 2 loads accepted hits and a version pattern; format 1 refuses both by name', () => {
   const p = v2();

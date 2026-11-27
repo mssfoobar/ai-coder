@@ -9,13 +9,13 @@ import { readTar } from '../lib/tar.mjs';
 import { buildBundle } from '../lib/bundle.mjs';
 import { parseManifest } from '../lib/manifest.mjs';
 import { resolvePack } from '../lib/resolve.mjs';
-import { FAKE_SCANNER, fakePackBundle, packRepos } from './fixtures/registry.mjs';
-import { scratch } from './fixtures/scratch.mjs';
+import { FAKE_SCANNER, fakePackBundle, fileHash, packRepos } from './fixtures/registry.mjs';
+import { scratch, skillMd } from './fixtures/scratch.mjs';
 
 const LIMIT = { timeout: 120_000 };
 const snapshotOf = (file) => JSON.parse(readTar(readFileSync(file)).find((e) => e.name === 'manifest.json').data);
-const PARSE = { file: 'PARTIAL-static_parse_limit', code: 'static_parse_limit', reason: 'A TypeScript sample builds a URL in a template literal; read in full by a person, no shell.' };
-const IMAGE = { file: 'PARTIAL-opaque_content', code: 'opaque_content', reason: 'The product logo, a PNG; an image carries no instructions.' };
+const PARSE = { file: 'PARTIAL-static_parse_limit', code: 'static_parse_limit', reason: 'A TypeScript sample builds a URL in a template literal; read in full by a person, no shell.', fileHash: fileHash('x') };
+const IMAGE = { file: 'PARTIAL-opaque_content', code: 'opaque_content', reason: 'The product logo, a PNG; an image carries no instructions.', fileHash: fileHash('x') };
 
 // The app pack at format 2, its own skill holding the given partly read files.
 function partialApp(t, files, partial, more = {}) {
@@ -47,7 +47,7 @@ test('refused: a partly read file the list does not name, naming it', LIMIT, (t)
 });
 
 test('refused: an entry naming a file the scanner read in full', LIMIT, (t) => {
-  const fx = partialApp(t, [PARSE.file], [PARSE, { ...PARSE, file: 'SKILL.md' }]);
+  const fx = partialApp(t, [PARSE.file], [PARSE, { ...PARSE, file: 'SKILL.md', fileHash: fileHash(skillMd('app-skill')) }]);
   assert.throws(() => fakePackBundle(fx.appFile, fx.out), /app-skill: partial entries that name no exception the scanner reported, remove or correct them: static_parse_limit in SKILL\.md/);
 });
 
@@ -57,8 +57,8 @@ test('refused: the right file with the wrong reason code', LIMIT, (t) => {
 });
 
 test('refused: an entry on a skill the scanner read in full', LIMIT, (t) => {
-  const fx = partialApp(t, [], [PARSE]);
-  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /partial entries that name no exception the scanner reported, remove or correct them: static_parse_limit in PARTIAL-static_parse_limit/);
+  const fx = partialApp(t, [], [{ ...PARSE, file: 'SKILL.md', fileHash: fileHash(skillMd('app-skill')) }]);
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /partial entries that name no exception the scanner reported, remove or correct them: static_parse_limit in SKILL\.md/);
 });
 
 test('refused: a degraded analyzer that no named file explains', LIMIT, (t) => {
@@ -107,7 +107,7 @@ test('a named partial file does not lower the score: a skill over the line still
 });
 
 test('partial and accepted work together', LIMIT, (t) => {
-  const fx = partialApp(t, [PARSE.file, 'FLAG-ME'], [PARSE], { accepted: [{ rule: 'E2', file: 'FLAG-ME', reason: 'A test marker.' }] });
+  const fx = partialApp(t, [PARSE.file, 'FLAG-ME'], [PARSE], { accepted: [{ rule: 'E2', file: 'FLAG-ME', reason: 'A test marker.', fileHash: fileHash('x') }] });
   const skill = appSkill(fakePackBundle(fx.appFile, fx.out));
   assert.deepEqual([skill.scan.score, skill.scan.acceptedHits, skill.scan.partialFiles], [0, 1, 1]);
 });
