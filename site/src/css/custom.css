@@ -456,9 +456,3 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--code-edge); }
   }
   .ac-button svg, .onward svg { transition: transform 0.25s var(--ease); }
 }
-/* The one moment of motion: when the home page opens on a wide screen, the steps rise from the
-   ground in order. Nothing is hidden if the animation never runs. */
-@keyframes rise { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
-@media (prefers-reduced-motion: no-preference) and (min-width: 1100px) {
-  .step-top .mark:not(.mark--datum) { animation: rise 0.7s var(--ease) backwards; animation-delay: calc(var(--n) * 90ms); }
-}
