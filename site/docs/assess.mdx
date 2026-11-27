@@ -5,15 +5,66 @@ sidebar_label: Assess
 ---
 
 import Note from '@site/src/components/Note';
+import Say from '@site/src/components/Say';
+import { BetaNote, CategoryTable, CriteriaCount, InstallBlock, StartHereList } from '@site/src/components/Facts';
+import { ReadsFlow, ReportSheet } from '@site/src/components/Figures';
 
 # Assess your repository
 
-Your coding agent reads your repository and gives you a to-do list. The list
-matters more than the score.
+Your coding agent reads your repository against <CriteriaCount /> criteria and gives you a to-do list.
+The list matters more than the score.
 
-<Note label="Beta">
+<BetaNote />
 
-Verdicts follow a fixed table and the arithmetic is checked. How closely two runs agree on the same
-repository has not been measured yet. Read a report as a structured first pass.
+## What you get {#get}
+
+One page, `readiness.html`, that opens from your disk. It reads from top to bottom in the order you
+should act.
+
+<ReportSheet />
+
+### What it puts first
+
+<StartHereList />
+
+## What it reads {#reads}
+
+Tracked files and git history. It does not run your code, install anything or contact a network,
+unless you allow it.
+
+<ReadsFlow />
+
+## What it checks {#checks}
+
+<CategoryTable />
+
+## Install it {#install}
+
+You need a coding agent that reads skills, Node.js 22 or later, and the GitHub command-line tool
+(`gh`) signed in with access to the kit. From the root of your repository, for Claude Code:
+
+<InstallBlock />
+
+For another agent, copy the same folder to where that agent looks for skills. That is often
+`.agents/skills/`. To install it for yourself across all your repositories, use `~/.claude/skills/`
+instead.
+
+<Note label="Not built yet" notBuilt>
+
+A one-command install. This section changes when it is ready.
 
 </Note>
+
+## Run it {#run}
+
+<Say>Assess this repository's readiness for AI coding agents.</Say>
+
+1. The agent agrees the scope with you: what to read, and whether it may read your forge and tracker.
+2. It tells you which applications it found.
+3. It checks each criterion and writes the report to a folder outside your repository.
+4. Open `readiness.html`.
+
+## Run it again {#again}
+
+Fix a few things, then run it again into the same folder. The reports become a history, and each
+new one shows what changed.

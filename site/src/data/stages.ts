@@ -2,7 +2,13 @@
 // This is the one home of the stage names, their sentences and their states. Every drawing of the
 // method (the stairs on the home page, the rail, the strip, the way on) reads this list.
 
+import facts from './kit-facts.json';
+
 export type State = 'ready' | 'beta' | 'not-built';
+
+/** A kit skill is ready, or ready in beta when its SKILL.md says `status: beta`. */
+const skillState = (name: keyof typeof facts.skills): State =>
+  facts.skills[name].status === 'beta' ? 'beta' : 'ready';
 
 export interface Stop {
   id: 'assess' | 'set-up' | 'check' | 'specify' | 'share';
@@ -30,10 +36,10 @@ export const stops: Stop[] = [
     name: 'Assess',
     title: 'Assess your repository',
     href: '/assess',
-    state: 'beta',
+    state: skillState('agent-readiness'),
     sentence:
       'Find where you are. Your agent reads your repository and writes a to-do list. It changes nothing. Do it before you start and again after each stage.',
-    youGet: 'A report that names up to seven things to do first.',
+    youGet: `A report that names up to ${facts.criteria.startHere.length} things to do first.`,
     kit: { skill: 'agent-readiness' },
   },
   {
@@ -43,7 +49,7 @@ export const stops: Stop[] = [
     name: 'Set up',
     title: 'Set your repository up',
     href: '/set-up',
-    state: 'ready',
+    state: skillState('agent-context'),
     sentence: 'Tell the agent how your repository works.',
     youDo: 'Write the instructions an agent reads first. Make set-up one command and the tests one command.',
     kit: { skill: 'agent-context' },
@@ -54,7 +60,7 @@ export const stops: Stop[] = [
     number: 2,
     name: 'Check',
     href: '/set-up#check',
-    state: 'ready',
+    state: skillState('verify-changes'),
     sentence: 'Nothing merges unchecked.',
     youDo:
       'Run the checks on every change. Have each change reviewed by someone who did not write it. Keep secrets out and the agent in a sandbox.',
@@ -95,5 +101,15 @@ export const pages = [
   { path: '/assess', name: 'Assess your repository', stop: 'assess' },
   { path: '/set-up', name: 'Set your repository up', stop: 'set-up' },
 ] as const;
+
+/**
+ * The start-here criteria, split between the two stages that cover them: the ones you set up
+ * (stage 1) and the ones that guard a change (stage 2). The titles come from the criteria table; a
+ * test fails if the table's start-here list and this split stop matching.
+ */
+export const startHereByStage = {
+  'set-up': ['agents_md', 'one_command_setup', 'tests_runnable'],
+  check: ['ci_checks_on_change', 'independent_review', 'secrets_kept_out', 'agent_sandboxing'],
+} as const;
 
 export const kitUrl = 'https://github.com/mssfoobar/ai-coder';
