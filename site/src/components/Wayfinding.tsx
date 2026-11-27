@@ -37,6 +37,17 @@ function Item({ stop, here, compact }: { stop: Stop; here: boolean; compact?: bo
   );
 }
 
+/** The mark of the page's own stop, large, above its title. The home page has none. */
+export function PageMark() {
+  const here = useHere();
+  const stop = stops.find((s) => s.id === here);
+  return stop ? (
+    <div className="page-mark">
+      <Mark stop={stop} />
+    </div>
+  ) : null;
+}
+
 export function Rail() {
   const here = useHere();
   return (

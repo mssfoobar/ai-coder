@@ -36,6 +36,15 @@ test('each page names its own address on the live host as its canonical link', (
   }
 });
 
+test('the page for an address the site does not have keeps the look and links to the three pages', () => {
+  const html = read(join(build, '404.html'));
+  const main = /<main\b[^>]*class="[^"]*\blost\b[^"]*"[^>]*>([\s\S]*?)<\/main>/.exec(html)?.[1];
+  assert.ok(main, '404.html does not use the site\'s own "lost" page');
+  assert.deepEqual([...main.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => text(m[1])), ['There is no page here']);
+  assert.deepEqual([...main.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map((m) => m[1]), ['/', '/assess', '/set-up']);
+  assert.match(main, /<div class="stairs"/);
+});
+
 test('each page has a different title', () => {
   const titles = pages.map((p) => /<title\b[^>]*>([\s\S]*?)<\/title>/.exec(read(join(build, p.file)))?.[1]);
   assert.equal(new Set(titles).size, pages.length, `titles repeat: ${titles.join(' / ')}`);
