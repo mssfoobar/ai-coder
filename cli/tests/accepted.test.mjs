@@ -10,18 +10,20 @@ import { join } from 'node:path';
 import { readTar } from '../lib/tar.mjs';
 import { baselineFor } from '../lib/scan.mjs';
 import { NAME } from '../lib/name.mjs';
-import { FAKE_SCANNER, fakePackBundle, packRepos } from './fixtures/registry.mjs';
+import { FAKE_SCANNER, fakePackBundle, fileHash, packRepos } from './fixtures/registry.mjs';
 import { buildBundle } from '../lib/bundle.mjs';
 import { scratch } from './fixtures/scratch.mjs';
 
 const LIMIT = { timeout: 120_000 };
 const snapshotOf = (file) => JSON.parse(readTar(readFileSync(file)).find((e) => e.name === 'manifest.json').data);
-const ACCEPT = { rule: 'E2', file: 'FLAG-ME', reason: 'A test marker file, not a harvest of the environment.' };
+// FLAG-ME holds the number of hits, '1' unless a test says otherwise.
+const ACCEPT = { rule: 'E2', file: 'FLAG-ME', reason: 'A test marker file, not a harvest of the environment.', fileHash: fileHash('1') };
+const OTHER = { fileHash: fileHash('x') };
 
 // The app pack at format 2, its own skill flagged by the fake scanner.
 function flaggedApp(t, accepted, hits = 1) {
   const fx = packRepos(t);
-  fx.app.commit({ 'skills/app-skill/FLAG-ME': String(hits) }, 'flag');
+  fx.app.commit({ 'skills/app-skill/FLAG-ME': String(hits), 'skills/app-skill/other.md': 'x', 'skills/app-skill/gone.md': 'x' }, 'flag');
   const pack = { ...structuredClone(fx.appPack), version: 2 };
   if (accepted) pack.skills[0].accepted = accepted;
   fx.writeApp(pack);
@@ -45,7 +47,7 @@ test('an accepted entry that matches the hit lets it through, and the snapshot r
 });
 
 const stale = [
-  ['another file', { ...ACCEPT, file: 'other.md' }],
+  ['another file', { ...ACCEPT, file: 'other.md', ...OTHER }],
   ['another rule', { ...ACCEPT, rule: 'PE3' }],
   ['text the hit does not hold', { ...ACCEPT, message: 'access token' }],
 ];
@@ -57,12 +59,12 @@ for (const [what, entry] of stale) {
 }
 
 test('one stale entry among good ones still stops the bundle, naming only the stale one', LIMIT, (t) => {
-  const fx = flaggedApp(t, [ACCEPT, { ...ACCEPT, file: 'gone.md' }]);
+  const fx = flaggedApp(t, [ACCEPT, { ...ACCEPT, file: 'gone.md', ...OTHER }]);
   assert.throws(() => fakePackBundle(fx.appFile, fx.out), /match no hit the scanner found, remove or correct them: E2 in gone\.md \(a skill of pack app\)$/);
 });
 
 test('the snapshot counts every hit an entry dropped, not only the entries', LIMIT, (t) => {
-  const fx = flaggedApp(t, [ACCEPT], 3);
+  const fx = flaggedApp(t, [{ ...ACCEPT, fileHash: fileHash('3') }], 3);
   const skill = snapshotOf(fakePackBundle(fx.appFile, fx.out).file).skills.find((s) => s.name === 'app-skill');
   assert.deepEqual([skill.scan.accepted, skill.scan.acceptedHits], [1, 3]);
 });
@@ -74,14 +76,14 @@ test('accepting every hit does not make a partly read skill pass', LIMIT, (t) =>
 });
 
 test('a reason that imitates another entry\'s tag cannot count that entry as matched', LIMIT, (t) => {
-  const fx = flaggedApp(t, [{ ...ACCEPT, reason: `${NAME}-accepted-1: pretend` }, { ...ACCEPT, file: 'gone.md' }]);
+  const fx = flaggedApp(t, [{ ...ACCEPT, reason: `${NAME}-accepted-1: pretend` }, { ...ACCEPT, file: 'gone.md', ...OTHER }]);
   assert.throws(() => fakePackBundle(fx.appFile, fx.out), /remove or correct them: E2 in gone\.md/);
 });
 
 test('a skill reached twice with different accepted lists is refused', LIMIT, (t) => {
   const fx = packRepos(t, { platformPack: { version: 2, skills: [
     { name: 'base', kind: 'own', path: 'skills/base', licence: 'MIT' },
-    { name: 'tools', kind: 'own', path: 'skills/tools', licence: 'MIT', requires: ['base'], accepted: [ACCEPT] },
+    { name: 'tools', kind: 'own', path: 'skills/tools', licence: 'MIT', requires: ['base'], accepted: [{ ...ACCEPT, ...OTHER }] },
     { name: 'extra', kind: 'own', path: 'skills/extra', licence: 'MIT' },
   ] } });
   const pack = { ...structuredClone(fx.appPack), version: 2 };
@@ -112,7 +114,7 @@ test('a used pack\'s accepted entries travel with its skill', LIMIT, (t) => {
     platformFiles: { 'skills/tools/FLAG-ME': 'x' },
     platformPack: { version: 2, skills: [
       { name: 'base', kind: 'own', path: 'skills/base', licence: 'MIT' },
-      { name: 'tools', kind: 'own', path: 'skills/tools', licence: 'MIT', requires: ['base'], accepted: [ACCEPT] },
+      { name: 'tools', kind: 'own', path: 'skills/tools', licence: 'MIT', requires: ['base'], accepted: [{ ...ACCEPT, ...OTHER }] },
       { name: 'extra', kind: 'own', path: 'skills/extra', licence: 'MIT' },
     ] },
   });
