@@ -105,11 +105,49 @@ adds two keys:
 | Key | What |
 | --- | --- |
 | `skills[].accepted` | scanner hits a person reviewed and accepted as correct: each entry has `rule` (the scanner's rule id, such as `PE3`), `file` (inside the skill folder), optional `message` (text the hit must contain) and `reason` (why the hit is correct as written, so a reviewer can check it against the file) |
+| `skills[].partial` | files the scanner could read only in part, each reviewed by a person: `file` (inside the skill folder), `code` (the scanner's reason code, such as `static_parse_limit` or `opaque_content`) and `reason` (why the file is safe as written) |
 | `prerequisites[].versionPattern` | for a tool whose first number is not its own: literal text, then one of `(\d+\.\d+\.\d+)`, `(\d+\.\d+(?:\.\d+)?)` or `(\d+\.\d+)`. Write a backslash before a character a regular expression treats specially. govulncheck prints Go's version first, so `govulncheck@v(\d+\.\d+\.\d+)`. Nothing else is allowed, so a pattern cannot keep `check` busy |
 
 A version 1 file that uses either key is refused, naming the key. Raise the
 format version with any change that a reader of the older format would get
 wrong.
+
+### Partly read files
+
+By default the bundler runs the scanner with `--fail-on-incomplete`, so a skill
+with a file the scanner could read only in part fails, whatever its score. A
+skill with a `partial` list is scanned without that flag, and the bundler checks
+the report itself:
+
+- every file the scanner read only in part (each exception other than a missing
+  reference) must be named by an entry with the same file and reason code;
+- every entry must name such a file: one that names nothing is stale or wrong;
+- every analyzer the scanner reports as degraded must be listed on a named
+  file's exception; a limitation no named exception lists fails the skill (an
+  image's exception lists every pattern analyzer, so naming one image explains
+  them all);
+- the scanner's own counts of files read in part or not at all may not exceed
+  the files named;
+- an analysis the scanner could not finish, an exception that is fatal or not
+  partial, and one about the scanner's own rule set all fail the skill.
+
+Most entries today are `static_parse_limit`: SkillSpector 2.13.7 reads
+JavaScript and TypeScript template literals, Python f-strings and some XML as
+shell text it cannot parse, so it leaves the file partly read. This is the known
+upstream issue [NVIDIA/SkillSpector#1165](https://github.com/NVIDIA/SkillSpector/issues/1165)
+(see also #884 and #694). Fixes are queued upstream for 2.14.0, which is not yet
+released. When the bundler's pinned scanner moves to 2.14.0, re-scan each skill
+and remove the entries that no longer match: the bundler refuses a stale entry,
+so the list must shrink then.
+
+Not every reason code means a file was read only in part. `reference_unresolved`
+means a link in the named file matched more than one bundled file: name the file
+that holds the link (often `SKILL.md`), and prefer qualifying the link instead.
+
+A named partial file does not change the score: a skill over the line still
+fails. The snapshot records the analysis status and how many reviewed partial
+files the skill has (`scan.analysis`, `scan.partialFiles`). Like `accepted`, the
+list travels with the skill.
 
 ### Accepted hits
 

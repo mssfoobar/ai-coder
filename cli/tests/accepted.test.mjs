@@ -69,7 +69,8 @@ test('the snapshot counts every hit an entry dropped, not only the entries', LIM
 
 test('accepting every hit does not make a partly read skill pass', LIMIT, (t) => {
   const fx = flaggedApp(t, [ACCEPT]);
-  assert.throws(() => fakePackBundle(fx.appFile, fx.out, { mode: 'incomplete' }), /app-skill: failed the scan: score 0/);
+  fx.app.commit({ 'skills/app-skill/PARTIAL-static_parse_limit': 'x' }, 'partly read');
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /app-skill: failed the scan: score 0/);
 });
 
 test('a reason that imitates another entry\'s tag cannot count that entry as matched', LIMIT, (t) => {
@@ -86,7 +87,7 @@ test('a skill reached twice with different accepted lists is refused', LIMIT, (t
   const pack = { ...structuredClone(fx.appPack), version: 2 };
   pack.skills.push({ name: 'tools', kind: 'outside', source: fx.platform.url, commit: fx.platformCommit, path: 'skills/tools', licence: 'MIT' });
   fx.writeApp(pack);
-  assert.throws(() => resolvePack(fx.appFile, { work: scratch(t, 'work-') }), /skill "tools" is reached twice with different accepted hits: from platform and from app/);
+  assert.throws(() => resolvePack(fx.appFile, { work: scratch(t, 'work-') }), /skill "tools" is reached twice with different accepted hits or partial files: from platform and from app/);
 });
 
 test('a message narrows the entry to hits holding that text', LIMIT, (t) => {
