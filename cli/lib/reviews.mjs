@@ -9,27 +9,39 @@ import { resolvePack } from './resolve.mjs';
 import { NAME } from './name.mjs';
 
 // Every review a skill entry holds, with the file's current hash and its state:
-// ok, changed or missing.
+// ok, changed, missing, or case (another file's path differs from it only in
+// letter case). The scanner matches an accepted entry's file without regard to
+// case, so on a case-sensitive disk an entry for run.sh would also cover a new
+// RUN.sh whose bytes nobody reviewed.
 export function reviewStates(entry, files) {
   const now = fileHashes(files);
   const rows = [
     ...(entry.accepted ?? []).map((a) => ({ list: 'accepted', what: a.rule, file: a.file, recorded: a.fileHash })),
     ...(entry.partial ?? []).map((p) => ({ list: 'partial', what: p.code, file: p.file, recorded: p.fileHash })),
   ];
+  const paths = Object.keys(now);
   return rows.map((r) => {
     const current = now[r.file] ?? null;
-    return { skill: entry.name, ...r, current, state: current === null ? 'missing' : current === r.recorded ? 'ok' : 'changed' };
+    const twins = paths.filter((p) => p !== r.file && p.toLowerCase() === r.file.toLowerCase());
+    const state = current === null ? 'missing' : twins.length ? 'case' : current === r.recorded ? 'ok' : 'changed';
+    return { skill: entry.name, ...r, current, state, ...(twins.length ? { twins } : {}) };
   });
 }
 
 const shortHash = (h) => (h ? h.slice(0, 12) : 'none');
-export const describe = (r) => `${r.list} ${r.what} in ${r.file}: ${r.state === 'missing' ? 'no such file in the skill' : `reviewed ${shortHash(r.recorded)}, now ${shortHash(r.current)}`}`;
+const STATE = {
+  // The skill hash, and so a review, leaves out metadata.json and the .git,
+  // __pycache__ and __pypackages__ folders: a hit there cannot be accepted.
+  missing: () => 'no file of that name among the skill\'s hashed files (metadata.json, .git, __pycache__ and __pypackages__ are never hashed, so a hit there cannot be accepted)',
+  case: (r) => `another file differs from it only in letter case (${r.twins.join(', ')}), and the scanner would apply the review to both; rename one`,
+};
+export const describe = (r) => `${r.list} ${r.what} in ${r.file}: ${STATE[r.state]?.(r) ?? `reviewed ${shortHash(r.recorded)}, now ${shortHash(r.current)}`}`;
 
 // Throws, naming each entry whose file changed or went, before anything is scanned.
 export function requireReviewed(entry, files) {
   const stale = reviewStates(entry, files).filter((r) => r.state !== 'ok');
   if (stale.length) {
-    throw new Error(`these files changed since they were reviewed; re-review each one, then record its new hash (${NAME} skills reviews --pack <file>): ${stale.map(describe).join('; ')}`);
+    throw new Error(`these reviewed files changed, are gone or are ambiguous; re-review each one, then record its new hash (${NAME} skills reviews --pack <file>): ${stale.map(describe).join('; ')}`);
   }
 }
 

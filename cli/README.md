@@ -129,7 +129,17 @@ To record or refresh a hash, after reading the file:
   hash. It exits 1 while any entry needs a new review.
 
 Neither command writes the pack: a person reads the file again and copies the
-new hash in.
+new hash in. Take the hash from `aikit skills reviews`, which reads the file as
+the bundler will fetch it: a local checkout can hold different line endings
+(git's `core.autocrlf`, or a `.gitattributes` `text` rule on Windows) and so a
+different hash. For a first review, record any 64-character placeholder and copy
+the current hash from the `changed` line.
+
+An entry is also refused when another file in the skill differs from its file
+only in letter case: the scanner matches files without regard to case, so the
+review would cover both. A hit in `metadata.json` or under `.git`,
+`__pycache__` or `__pypackages__` cannot be accepted, because the skill hash
+never covers those files.
 
 ### Partly read files
 

@@ -1,15 +1,13 @@
 #!/usr/bin/env node
 // The entry point: built-in commands first, then the plug.
 import { parseArgs } from 'node:util';
-import { realpathSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdtempSync, realpathSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { buildBundle } from '../lib/bundle.mjs';
 import { checkPack, todoList } from '../lib/check.mjs';
 import { fileHashes, hashFiles, skillFiles } from '../lib/hash.mjs';
 import { describe, listReviews } from '../lib/reviews.mjs';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { importBundle } from '../lib/import.mjs';
 import { NAME, VERSION, envName, EXTENSION_PREFIX } from '../lib/name.mjs';
 import { COMMAND_NAME, findExtension, listExtensions, runExtension } from '../lib/plug.mjs';
