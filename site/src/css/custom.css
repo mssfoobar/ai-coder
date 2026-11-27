@@ -1,64 +1,47 @@
-/* AI Coder: the line. Transit wayfinding in ST Engineering's colours (D453 as changed on 26 Nov:
-   the line look, no yellow; red and white lead, as on www.stengg.com).
+/* AI Coder: the climb. The method is drawn as stairs: the assessment is the ground you stand on,
+   and each stage is one step higher. Red and white, with the neutrals text and lines need (Dois,
+   26 Nov 2026). Nothing here is taken from another site.
 
-   Where each value comes from, read on 26 Nov 2026:
-   - "site": seen on www.stengg.com as rendered, in its computed styles (white surfaces, a #f3f4f6
-     grey surface, grey text, black top bar, red accents) and in its stylesheet bundle.css;
-   - "logo": the logo's red;
-   - "derived": mixed from those, for contrast. Ratios are WCAG 2, against the ground named. */
+   Ratios are WCAG 2 contrast against the ground named. tests/contrast.test.mjs recomputes every
+   pair listed there from this file's values, in light and dark. */
 
-@import '@fontsource-variable/overpass/wght.css';
+@import '@fontsource-variable/archivo/wdth.css';
 @import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
 @import '@fontsource-variable/atkinson-hyperlegible-next/wght-italic.css';
 @import '@fontsource-variable/atkinson-hyperlegible-mono/wght.css';
 
 :root {
-  /* The brand */
-  --ste-red: #e63c4f;         /* site --ste-red, the logo's red: marks, the line, underlines */
-  --red-deep: #e32137;        /* derived: the same red deepened to carry white text, 4.6:1 */
-  --ste-black: #111827;       /* site: headings and the darkest text */
+  /* Red: the stairs, the button, the tread over a heading, link underlines. One red, used as a mass. */
+  --red: #dc2a1e;             /* white on it 4.8:1; as a mark, 4.8:1 on paper and 4.4:1 on panel */
+  --on-red: #ffffff;
+  --red-ink: #b3211a;         /* red as text: 6.7:1 on paper, 6.1:1 on panel, 5.8:1 on tint */
 
-  /* The line: one red line. The assessment sits beside it. The four stages are told apart by their
-     numbered marks and their names, and a stretch that runs to an unbuilt stage is dashed; state is
-     a mark and a word, never colour. Each stage keeps its own token, so a stage can take its own
-     colour later without touching anything else. Every stretch is edged in ink. */
-  --line-set-up: var(--ste-red);
-  --line-check: var(--ste-red);
-  --line-specify: var(--ste-red);
-  --line-share: var(--ste-red);
+  --paper: #ffffff;
+  --panel: #f7f4f4;           /* quiet surfaces: the strip, a prompt, a table head */
+  --tint: #fdecea;            /* pale red, for one thing only: the part to read first */
+  --ink: #1a1516;             /* 18.1:1 on paper, 16.5:1 on panel, 15.8:1 on tint */
+  --ink-2: #5c5557;           /* 7.3:1 on paper, 6.6:1 on panel, 6.3:1 on tint */
+  --rule: #e6e2e2;            /* hairlines */
+  --edge: #8a8284;            /* outlines that mark a box off: 3.7:1 on paper */
 
-  /* The sign band: red in both themes, white lettering, a black edge below (the site's top bar) */
-  --band: var(--red-deep);
-  --on-band: #ffffff;         /* 4.6:1 on the band */
-  --band-edge: var(--ste-black);
-  --on-plate: var(--ste-black); /* lettering on a white plate on the band, both themes */
+  /* Code sits on a dark panel in both themes (the Prism theme in docusaurus.config.ts matches) */
+  --code-bg: #1a1516;
+  --on-code: #f4f1f1;         /* 16.2:1 */
+  --code-2: #b0a8a9;          /* comments and labels: 7.8:1 */
+  --code-string: #ff9d92;     /* strings: 9.0:1 */
+  --code-edge: #4a4244;
 
-  --paper: #ffffff;           /* site */
-  --panel: #f3f4f6;           /* site: its grey surface (cards, footer) */
-  --ink: var(--ste-black);    /* 17.7:1 on paper, 16.1:1 on panel */
-  --ink-2: #525252;           /* site: secondary text, 7.8:1 on paper, 7.1:1 on panel */
-  --rule: #e5e7eb;            /* site: rules, decorative only */
-  --link-rule: var(--ste-red);        /* 4.1:1 on paper, a 2px underline (non-text, needs 3:1) */
-  --link-hover: #cc1f33;      /* derived deeper red: 5.5:1 on paper, 5.0:1 on panel, 4.7:1 on --first */
-  --sign: var(--ste-black);   /* code panels */
-  --on-sign: #f3f4f6;         /* 16.1:1 on the panel */
-  --sign-2: #a3a3a3;          /* site grey: comments and labels on the panel, 7.0:1 */
-  --sign-string: #ff9aa5;     /* derived light red: strings on the panel, 8.8:1 */
-  --sign-edge: #374151;       /* site: hairlines on the panel */
-  --button: var(--red-deep);  /* white on it 4.6:1 */
-  --on-button: #ffffff;
-  --button-hover: var(--ste-black);   /* white on it 17.7:1 */
-  --on-button-hover: #ffffff;
-  --focus: var(--red-deep);   /* 4.6:1 on paper */
-  --first: #fde8ea;           /* derived pale red: the row or box to read first; ink on it 15.1:1 */
-  --selection: #fbd3d8;       /* derived; ink on it 13.0:1 */
+  --link-hover: var(--red-ink);
+  --focus: var(--red);        /* 4.8:1 on paper */
+  --selection: #fbd5d1;       /* ink on it 13.4:1 */
 
-  --frame: 'Overpass Variable', 'Helvetica Neue', Arial, sans-serif;
+  --frame: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
   --read: 'Atkinson Hyperlegible Next Variable', 'Helvetica Neue', Arial, sans-serif;
   --code: 'Atkinson Hyperlegible Mono Variable', ui-monospace, Menlo, monospace;
 
   --measure: 38.5rem;         /* about 68 characters of the reading face */
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --gutter: clamp(1rem, 4vw, 3rem);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Docusaurus's own variables, mapped onto the tokens */
   --ifm-navbar-height: 4rem;
@@ -67,6 +50,14 @@
   --ifm-font-color-base: var(--ink);
   --ifm-heading-color: var(--ink);
   --ifm-color-primary: var(--ink);
+  /* Infima's shades of its own blue, and the bar Docusaurus draws while a page loads: none may show */
+  --ifm-color-primary-dark: var(--ink);
+  --ifm-color-primary-darker: var(--ink);
+  --ifm-color-primary-darkest: var(--ink);
+  --ifm-color-primary-light: var(--ink-2);
+  --ifm-color-primary-lighter: var(--ink-2);
+  --ifm-color-primary-lightest: var(--ink-2);
+  --docusaurus-progress-bar-color: var(--red);
   --ifm-link-color: var(--ink);
   --ifm-link-hover-color: var(--link-hover);
   --ifm-font-family-base: var(--read);
@@ -84,9 +75,9 @@
   --ifm-menu-color-active: var(--ink);
   --ifm-menu-color-background-active: var(--panel);
   --ifm-menu-color-background-hover: var(--panel);
-  --ifm-navbar-background-color: var(--band);
-  --ifm-navbar-link-color: var(--on-band);
-  --ifm-navbar-link-hover-color: var(--on-band);
+  --ifm-navbar-background-color: var(--paper);
+  --ifm-navbar-link-color: var(--ink-2);
+  --ifm-navbar-link-hover-color: var(--ink);
   --ifm-navbar-shadow: none;
   --ifm-table-border-color: var(--rule);
   --ifm-table-stripe-background: transparent;
@@ -94,8 +85,21 @@
   --doc-sidebar-width: 17rem;
   color-scheme: light;
 }
-/* Infima sets its dark values on [data-theme='dark']; point them back at the tokens */
+
 html[data-theme='dark'] {
+  --red-ink: #ff8275;         /* 7.8:1 on paper, 7.1:1 on panel, 6.9:1 on tint */
+  --paper: #141112;           /* a neutral near-black; the red is a mark only here, 3.9:1 */
+  --panel: #1e1a1b;
+  --tint: #33150f;
+  --ink: #f4f1f1;             /* 16.7:1 on paper, 15.3:1 on panel, 14.9:1 on tint */
+  --ink-2: #b0a8a9;           /* 8.1:1 on paper, 7.4:1 on panel, 7.2:1 on tint */
+  --rule: #332d2e;
+  --edge: #8a8284;            /* 5.0:1 on paper */
+  --focus: var(--red-ink);
+  --selection: #6a231c;       /* ink on it 10.0:1 */
+  color-scheme: dark;
+
+  /* Infima sets its dark values on [data-theme='dark']; point them back at the tokens */
   --ifm-background-color: var(--paper);
   --ifm-background-surface-color: var(--paper);
   --ifm-font-color-base: var(--ink);
@@ -110,32 +114,16 @@ html[data-theme='dark'] {
   --ifm-menu-color-active: var(--ink);
   --ifm-menu-color-background-active: var(--panel);
   --ifm-menu-color-background-hover: var(--panel);
-  --ifm-navbar-background-color: var(--band);
-  --ifm-navbar-link-color: var(--on-band);
-  --ifm-navbar-link-hover-color: var(--on-band);
+  --ifm-navbar-background-color: var(--paper);
+  --ifm-navbar-link-color: var(--ink-2);
+  --ifm-navbar-link-hover-color: var(--ink);
   --ifm-table-stripe-background: transparent;
 }
 
-html[data-theme='dark'] {
-  --paper: #121212;           /* derived neutral near-black */
-  --panel: #1f1f22;           /* derived */
-  --ink: #f3f4f6;             /* 17.0:1 on paper, 14.9:1 on panel */
-  --ink-2: #a3a3a3;           /* site grey: 7.4:1 on paper, 6.5:1 on panel */
-  --rule: #2f2f33;
-  --link-rule: #f0707e;       /* derived light red: 6.5:1 on paper */
-  --link-hover: var(--sign-string);   /* 9.3:1 on paper */
-  --button-hover: var(--ink);
-  --on-button-hover: var(--ste-black); /* 16.1:1 */
-  --focus: #f0707e;           /* 6.5:1 on paper */
-  --first: #3b1418;           /* derived dark red; ink on it 14.7:1 */
-  --selection: #5a1f27;       /* derived; ink on it 11.5:1 */
-  color-scheme: dark;
-}
-
 /* ---------- Base ---------- */
-html { scroll-padding-top: calc(var(--ifm-navbar-height) + 1.5rem); }
+html { scroll-padding-top: calc(var(--ifm-navbar-height) + 1.5rem); scrollbar-color: var(--edge) var(--paper); }
 /* Name the reading face here, not only through Infima's variable: the minifier drops an
-   @font-face whose family it cannot see in use (tests/line.test.mjs guards this). */
+   @font-face whose family it cannot see in use (tests/stairs.test.mjs guards this). */
 body { background: var(--paper); color: var(--ink); font-family: var(--read); text-rendering: optimizeLegibility; }
 em, i { font-family: var(--read); font-style: italic; }
 ::selection { background: var(--selection); color: var(--ink); }
@@ -143,277 +131,256 @@ em, i { font-family: var(--read); font-style: italic; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 h1, h2, h3, h4 { font-family: var(--frame); color: var(--ink); text-wrap: balance; }
-.markdown h1:first-child, .markdown header h1 { font-weight: 800; font-size: 2.625rem; line-height: 1.08; letter-spacing: -0.02em; margin: 0; }
-.markdown h2 { font-weight: 800; font-size: 1.625rem; line-height: 1.2; letter-spacing: -0.01em; margin: 3.25rem 0 0; }
+.markdown h1:first-child, .markdown header h1 { font-weight: 800; font-stretch: 108%; font-size: 2.75rem; line-height: 1.05; letter-spacing: -0.025em; margin: 0; }
+.markdown h2 { font-weight: 800; font-size: 1.625rem; line-height: 1.2; letter-spacing: -0.015em; margin: 3.5rem 0 0; }
+/* The tread: a short red bar over each section heading, one step of the stairs laid flat */
+.markdown h2::before { content: ''; display: block; width: 2.5rem; height: 0.3125rem; background: var(--red); margin-bottom: 1rem; }
 .markdown h3 { font-weight: 700; font-size: 1.1875rem; line-height: 1.3; margin: 2rem 0 0; }
 .markdown p, .markdown ul, .markdown ol { margin: 1rem 0 0; }
-.markdown > header + p, .markdown .lede { font-size: 1.25rem; line-height: 1.5; margin-top: 1.25rem; }
+.markdown > header + p, .markdown .lede { font-size: 1.25rem; line-height: 1.5; margin-top: 1.25rem; color: var(--ink); }
 .markdown li + li { margin-top: 0.4rem; }
 .markdown li::marker { color: var(--ink-2); font-family: var(--frame); font-weight: 700; }
 .markdown { --ifm-h1-vertical-rhythm-bottom: 0; }
 
-a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--link-rule);
+a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--red);
     text-decoration-thickness: 2px; text-underline-offset: 3px; }
-a:hover { color: var(--link-hover); text-decoration-color: currentColor; text-decoration-thickness: 3px; }
+a:hover { color: var(--link-hover); text-decoration-color: currentColor; }
+html[data-theme='dark'] a { text-decoration-color: var(--red-ink); }
 
-code { font-family: var(--code); background: var(--panel); border: 1px solid var(--rule); padding: 0.1em 0.35em; vertical-align: baseline; }
+code { font-family: var(--code); background: var(--panel); border: 0; padding: 0.12em 0.35em; vertical-align: baseline; }
 
-/* ---------- The sign band (the navbar) ---------- */
+#nprogress .peg { box-shadow: none; }
+
+/* ---------- The header (the navbar) ---------- */
 .navbar {
   height: var(--ifm-navbar-height);
-  padding: 0 clamp(1rem, 3vw, 2.5rem);
-  background: var(--band);
-  color: var(--on-band);
-  border-bottom: 3px solid var(--band-edge);
+  padding: 0 var(--gutter);
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
   font-family: var(--frame);
 }
-.navbar :focus-visible { outline-color: var(--on-band); }
 .navbar__inner, .navbar__items { height: 100%; }
-.navbar__brand { color: var(--on-band); gap: 0.6rem; margin-right: 2.5rem; height: auto; text-decoration: none; }
-.navbar__brand:hover { color: var(--on-band); text-decoration: underline; text-decoration-color: var(--on-band); text-decoration-thickness: 3px; }
-.navbar__logo { height: 1.25rem; width: 1.25rem; margin: 0; }
+.navbar__brand { color: var(--ink); gap: 0.65rem; margin-right: 2.25rem; height: auto; text-decoration: none; }
+.navbar__brand:hover { color: var(--ink); }
+.navbar__logo { height: 1.375rem; width: 1.375rem; margin: 0; }
 .navbar__logo img { display: block; }
-.navbar__title { font-weight: 800; font-size: 1.375rem; letter-spacing: -0.01em; }
+.navbar__title { font-weight: 800; font-stretch: 108%; font-size: 1.25rem; letter-spacing: -0.015em; }
 .navbar__items:not(.navbar__items--right) > .navbar__link { align-items: center; align-self: stretch;
-  padding: 0 0.9rem; font-weight: 600; font-size: 1rem; text-decoration: none;
-  border-block: 5px solid transparent;
+  padding: 0 0.9rem; font-weight: 600; font-size: 1rem; text-decoration: none; color: var(--ink-2);
+  box-shadow: inset 0 -3px 0 transparent;
 }
-.navbar__items:not(.navbar__items--right) > .navbar__link:hover { color: var(--on-band); border-bottom-color: rgb(255 255 255 / 0.75); }
-.navbar__items:not(.navbar__items--right) > .navbar__link--active { color: var(--on-band); border-bottom-color: var(--on-band); font-weight: 800; }
-.navbar__items--right { gap: 1rem; }
-.navbar__item.band-kit { color: var(--on-band); font-weight: 600; font-size: 0.9375rem; padding: 0;
-  text-decoration: underline; text-decoration-color: rgb(255 255 255 / 0.75); text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.navbar__item.band-kit:hover { color: var(--on-band); text-decoration-color: var(--on-band); text-decoration-thickness: 3px; }
-.navbar__item.band-kit svg { display: none; }
-.navbar__item.band-plate { padding: 0; }
+.navbar__items:not(.navbar__items--right) > .navbar__link:hover { color: var(--ink); box-shadow: inset 0 -3px 0 var(--rule); }
+.navbar__items:not(.navbar__items--right) > .navbar__link--active { color: var(--ink); box-shadow: inset 0 -3px 0 var(--red); }
+.navbar__items--right { gap: 1.1rem; }
+.navbar__item.head-kit { color: var(--ink); font-weight: 600; font-size: 0.9375rem; padding: 0; }
+.navbar__item.head-kit:hover { color: var(--link-hover); }
+.navbar__item.head-tag { padding: 0; }
 @media (min-width: 997px) {
   .navbar__items:not(.navbar__items--right) > .navbar__link { display: flex; }
-  .navbar__item.band-plate { display: flex; }
+  .navbar__item.head-tag { display: flex; }
 }
-.plate {
-  display: inline-block; font: 700 0.6875rem/1 var(--frame); letter-spacing: 0.07em; text-transform: uppercase;
-  padding: 0.4rem 0.5rem 0.3rem; background: var(--ink); color: var(--paper); white-space: nowrap;
-}
-.plate--band { background: var(--on-band); color: var(--on-plate); }
-/* The theme switch and the menu button: square icon buttons */
+.tag { display: inline-block; font: 600 0.8125rem/1 var(--frame); color: var(--ink-2); border: 1px solid var(--edge);
+  padding: 0.4rem 0.55rem 0.35rem; white-space: nowrap; }
+/* The theme switch and the menu button */
 .navbar [class*='colorModeToggle'] button,
-.navbar__toggle {
-  width: 2.5rem; height: 2.5rem; border-radius: 0; color: var(--on-band);
-  border: 2px solid transparent; place-items: center;
-}
+.navbar__toggle { width: 2.5rem; height: 2.5rem; border-radius: 0; color: var(--ink); place-items: center; }
 .navbar [class*='colorModeToggle'] button { display: inline-grid; }
 .navbar [class*='colorModeToggle'] button:hover,
-.navbar__toggle:hover { background: none; border-color: var(--on-band); }
-.navbar__toggle { margin-right: 0.25rem; }
-/* The phone menu (stock sidebar), in the band's world */
+.navbar__toggle:hover { background: var(--panel); }
+.navbar__toggle { margin-right: 0.35rem; }
+/* The phone menu (the stock sidebar) */
 .navbar-sidebar { background: var(--paper); }
-.navbar-sidebar__brand { background: var(--band); height: var(--ifm-navbar-height); padding: 0 1rem; border-bottom: 3px solid var(--band-edge); box-shadow: none; }
+.navbar-sidebar__brand { height: var(--ifm-navbar-height); padding: 0 1rem; border-bottom: 1px solid var(--rule); box-shadow: none; }
 .navbar-sidebar__back { background: var(--panel); font-family: var(--frame); font-weight: 700; border-radius: 0; color: var(--ink); }
 .navbar-sidebar .menu__link { font-family: var(--frame); font-weight: 600; border-radius: 0; text-decoration: none; padding: 0.7rem 0.75rem; }
 .navbar-sidebar .menu__link--active { font-weight: 800; background: var(--panel); color: var(--ink); }
 .navbar-sidebar .menu__link:hover { color: var(--ink); }
-.navbar-sidebar .plate--band { background: var(--ink); color: var(--paper); margin: 0.75rem; }
-.navbar-sidebar__close { color: var(--on-band); }
+.navbar-sidebar .tag { margin: 0.75rem; }
 
 /* ---------- Buttons ---------- */
 .ac-button {
-  display: inline-flex; align-items: center; gap: 0.65rem;
-  font: 700 1.0625rem/1 var(--frame); padding: 1rem 1.25rem 0.9rem;
-  background: var(--button); color: var(--on-button); border: 2px solid var(--button);
-  text-decoration: none;
+  display: inline-flex; align-items: center; gap: 0.7rem;
+  font: 700 1.0625rem/1 var(--frame); padding: 1.05rem 1.35rem 1rem;
+  background: var(--red); color: var(--on-red); text-decoration: none;
 }
-.ac-button:hover { background: var(--button-hover); color: var(--on-button-hover); border-color: var(--button-hover); text-decoration: none; }
+.ac-button:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
 .ac-button svg { width: 1.1rem; height: 1.1rem; }
+.ac-button:hover svg { transform: translateX(3px); }
 
 /* ---------- The marks ---------- */
+/* Small, as in the rail, the way on and a figure's heading. The stairs on the home page resize it. */
 .mark {
-  position: absolute; left: 0; top: 0; z-index: 1; width: 2.2rem; height: 2.2rem; border-radius: 50%;
-  display: grid; place-items: center; font: 800 1.0625rem/1 var(--frame); padding-top: 0.12rem;
-  background: var(--paper); color: var(--ink); border: 0.25rem solid var(--ink);
+  display: inline-grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem;
+  font: 800 0.8125rem/1 var(--frame); background: var(--red); color: var(--on-red);
 }
-.mark.mark--solid { background: var(--ink); color: var(--paper); }
-.mark.mark--diamond { border-radius: 0; transform: rotate(45deg); width: 1.7rem; height: 1.7rem; left: 0.25rem; top: 0.25rem;
-  background: var(--ink); border: 0.32rem solid var(--ink); padding: 0; }
+.mark.mark--open { background: none; color: var(--red-ink); border: 1.5px dashed var(--red); }
+html[data-theme='dark'] .mark.mark--open { border-color: var(--red-ink); }
+/* The assessment: a triangle that points at the ground, a surveyor's level mark */
+.mark.mark--datum { background: var(--red); clip-path: polygon(8% 14%, 92% 14%, 50% 88%); }
 
-.stop--set-up { --stretch: var(--line-set-up); }
-.stop--check { --stretch: var(--line-check); }
-.stop--specify { --stretch: var(--line-specify); }
-.stop--share { --stretch: var(--line-share); }
+/* How many units high each one stands */
+.stop--assess { --n: 0; }
+.stop--set-up { --n: 1; }
+.stop--check { --n: 2; }
+.stop--specify { --n: 3; }
+.stop--share { --n: 4; }
 
-/* ---------- Home: the line map ---------- */
-.docs-doc-id-index main > .container { max-width: 82rem; padding: 0 clamp(1rem, 3vw, 2.5rem) 5rem !important; }
-.docs-doc-id-index .markdown h1:first-child { font-size: 3.5rem; max-width: 46rem; }
+/* The stairs, small: a picture for the rail and the strip. A dot stands on the reader's step. */
+.stairs { --u: 0.8rem; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; gap: 2px;
+  height: calc(4 * var(--u) + 1.1rem); border-bottom: 2px solid var(--ink); }
+.stairs i { position: relative; display: block; height: calc(var(--n) * var(--u)); background: var(--red); }
+.stairs i.is-not-built { background: none; border: 1.5px dashed var(--red); border-bottom: 0; }
+/* Two steps side by side share one edge: the lower one leaves it to the higher */
+.stairs i.is-not-built:not(:last-child) { border-right: 0; margin-right: -2px; }
+html[data-theme='dark'] .stairs i.is-not-built { border-color: var(--red-ink); }
+.stairs i.is-here::before { content: ''; position: absolute; left: 50%; bottom: calc(100% + 3px); width: 0.6rem; height: 0.6rem;
+  margin-left: -0.3rem; border-radius: 50%; background: var(--ink); }
 
-.opening { padding: 3.25rem 0 2.75rem; display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 2rem 4rem; align-items: end; }
-.markdown .opening .lede { max-width: 47rem; }
-.opening .actions { margin-top: 1.75rem; }
-.needs { border: 1.5px solid var(--ink); padding: 0 1.1rem 0.5rem; }
-.needs .plate { margin-left: -1.1rem; }
-.markdown .needs ul { margin: 0.35rem 0 0; padding: 0; list-style: none; font-size: 1rem; line-height: 1.45; }
-.markdown .needs li { padding: 0.6rem 0; margin: 0; border-bottom: 1px solid var(--rule); }
-.markdown .needs li:last-child { border-bottom: 0; }
+/* ---------- Home: the stairs ---------- */
+.docs-doc-id-index main > .container { max-width: 80rem; padding: 0 var(--gutter) 5rem !important; }
+.docs-doc-id-index .markdown h1:first-child { font-size: clamp(3.25rem, 5.6vw, 4.75rem); font-stretch: 112%; line-height: 0.98; letter-spacing: -0.035em; }
 
-.markdown h2.map-title { margin: 0 0 1.75rem; }
-.markdown .map { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1.2fr repeat(4, 1fr); }
-.markdown .map-stop { position: relative; padding: 3.1rem 1.5rem 0 0; margin: 0; }
-/* This stop's stretch of line, in its stage's colour, running on to the next stop */
-.map-stop::before {
-  content: ''; position: absolute; left: 1rem; right: -1rem; top: 0.75rem; height: 0.7rem;
-  background: var(--stretch); border-block: 2px solid var(--ink);
-}
-/* The assessment is beside the line: a thin walkway joins it to stage 1 */
-.map-stop.stretch--walk::before { left: 2.6rem; right: 0.4rem; top: 0.95rem; height: 0; background: none;
-  border: 0; border-top: 0.25rem dotted var(--ink); }
-/* Not built yet: whole dashes, starting after this mark and ending before the next */
-.map-stop.stretch--dashed::before {
-  left: 2.5rem; right: 0.2rem; border: 0;
-  background:
-    linear-gradient(90deg, transparent 0 2px, var(--stretch) 2px calc(62% - 2px), transparent calc(62% - 2px)) 0 2px / 1.7rem calc(100% - 4px) round no-repeat,
-    linear-gradient(90deg, var(--ink) 0 62%, transparent 62%) 0 0 / 1.7rem 100% round no-repeat;
-}
-/* The last stop: a short stub carries its colour, then the line ends */
-.map-stop:last-child::before { right: auto; width: 6.8rem; }
-.markdown .map-stop h3 { margin: 0; font-size: 1.375rem; font-weight: 800; }
-.markdown .map-stop p { margin: 0.5rem 0 0; font-size: 1rem; line-height: 1.5; }
-.markdown .map-stop dl { margin: 0.9rem 0 0; font-size: 0.9375rem; line-height: 1.45; }
-.map-stop dt { font: 700 0.75rem var(--frame); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); margin-top: 0.7rem; }
-.map-stop dd { margin: 0.1rem 0 0; }
-.state-plate {
-  display: inline-flex; margin-top: 0.55rem;
-  font: 700 0.6875rem/1 var(--frame); letter-spacing: 0.07em; text-transform: uppercase;
-  padding: 0.4rem 0.5rem 0.3rem; border: 1.5px solid var(--ink); color: var(--ink);
-}
-.is-ready > .state-plate { background: var(--ink); color: var(--paper); }
-.markdown .map-key { display: flex; gap: 1.75rem; flex-wrap: wrap; margin: 2.25rem 0 0; padding: 0.9rem 0 0;
-  border-top: 1px solid var(--rule); font-size: 0.9375rem; color: var(--ink-2); list-style: none; }
+/* One grid holds the opening and the stairs: the title sits in the open air over the low steps,
+   and the high steps rise beside it. Each step is its number of units tall. */
+.climb { --unit: clamp(4.25rem, 5.7vw, 5.5rem); --head: 4.5rem;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto auto; padding-top: 3.25rem; }
+.opening { grid-area: 1 / 1 / 2 / 4; position: relative; z-index: 1; align-self: start; padding-right: 2.5rem;
+  padding-bottom: calc(2 * var(--unit) + var(--head) + 2.25rem); }
+.markdown .opening .lede { max-width: 36rem; }
+.markdown .lede p { margin: 0; }
+.opening .actions { margin-top: 2rem; }
+
+.climb-index { display: none; }
+.markdown .map { grid-column: 1 / -1; grid-row: 1 / span 2; display: grid; grid-template-columns: subgrid; grid-template-rows: subgrid;
+  margin: 0; padding: 0; list-style: none; }
+.markdown .step { grid-row: 1 / span 2; display: grid; grid-template-rows: subgrid; margin: 0; }
+.step-top { align-self: end; display: flex; flex-direction: column; }
+.markdown .step-top h3 { order: 1; margin: 0; font-size: 1.375rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; }
+.step-top .state { order: 2; font: 600 0.875rem/1.3 var(--frame); color: var(--ink-2); margin-top: 0.15rem; }
+.step-top .mark { order: 3; display: block; width: auto; height: calc(var(--n) * var(--unit)); margin: 0.7rem 3px 0 0;
+  padding: 0.75rem 0.95rem; font-size: 2.75rem; font-stretch: 112%; letter-spacing: -0.02em; }
+.step-top .mark.mark--open { border-width: 2px; border-bottom: 0; }
+.step.is-not-built:not(:last-child) .step-top .mark { border-right: 0; margin-right: 0; }
+.step-top .mark.mark--datum { width: 1.5rem; height: 1.25rem; padding: 0; margin-right: auto; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+/* The ground line, and under it what each one is */
+.step-detail { border-top: 3px solid var(--ink); padding: 1.15rem 1.75rem 0 0; }
+.markdown .step-detail p { margin: 0; font-size: 1rem; line-height: 1.5; }
+.markdown .step-detail dl { margin: 0.25rem 0 0; font-size: 0.9375rem; line-height: 1.45; }
+.step-detail dt { font: 700 0.8125rem var(--frame); color: var(--ink-2); margin-top: 0.8rem; }
+.step-detail dd { margin: 0.1rem 0 0; }
+.markdown .step-detail .step-link { margin-top: 0.9rem; font-family: var(--frame); font-weight: 600; font-size: 0.9375rem; }
+
+.markdown .map-key { grid-column: 1 / -1; display: flex; gap: 0.6rem 1.75rem; flex-wrap: wrap; margin: 2.25rem 0 0; padding: 0;
+  font-size: 0.9375rem; color: var(--ink-2); list-style: none; }
 .markdown .map-key li { display: inline-flex; align-items: center; gap: 0.55rem; margin: 0; }
-.key { width: 1rem; height: 1rem; border: 0.17rem solid var(--ink); border-radius: 50%; background: var(--paper); flex: none; }
-.key.key--solid { background: var(--ink); }
-.key.key--diamond { border-radius: 0; transform: rotate(45deg) scale(0.82); background: var(--ink); border-width: 0.2rem; }
+.key { width: 0.9rem; height: 0.9rem; flex: none; background: var(--red); }
+.key.key--open { background: none; border: 1.5px dashed var(--red); }
+html[data-theme='dark'] .key.key--open { border-color: var(--red-ink); }
 
-.lower { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4rem; margin-top: 1rem; }
-.markdown .lower h2 { font-size: 1.375rem; margin-top: 3rem; padding-top: 1rem; border-top: 3px solid var(--ink); }
+.lower { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.5rem; margin-top: 1.5rem; }
+.markdown .lower h2 { font-size: 1.375rem; margin-top: 3.5rem; }
 .markdown .lower ul { margin: 0.9rem 0 0; padding: 0; list-style: none; }
-.markdown .lower li { padding: 0.6rem 0; margin: 0; border-bottom: 1px solid var(--rule); }
+.markdown .lower li { padding: 0.65rem 0; margin: 0; border-bottom: 1px solid var(--rule); }
 .markdown .lower li:last-child { border-bottom: 0; }
 
 /* ---------- Content pages ---------- */
 .theme-doc-breadcrumbs { display: none; }
-main[class*='docMainContainer'] > .container { padding: 2.5rem clamp(1.25rem, 4vw, 4rem) 5rem !important; }
+main[class*='docMainContainer'] > .container { padding: 3rem clamp(1.25rem, 4vw, 4rem) 5rem !important; }
 html:not(.docs-doc-id-index) .theme-doc-markdown > *:not(header),
 html:not(.docs-doc-id-index) .onward { max-width: var(--measure); }
 
-/* The rail: the line, down the left of a wide screen */
-.theme-doc-sidebar-container { border-right: 1px solid var(--rule) !important; background: var(--panel); }
+/* The rail: the stairs and the stages, down the left of a wide screen */
+.theme-doc-sidebar-container { border-right: 1px solid var(--rule) !important; }
 .rail {
   position: sticky; top: 0; height: 100vh; overflow: auto;
-  padding: calc(var(--ifm-navbar-height) + 2rem) 1.25rem 3rem 1.5rem; font-family: var(--frame);
+  padding: calc(var(--ifm-navbar-height) + 2.25rem) 1.5rem 3rem var(--gutter); font-family: var(--frame);
 }
-.rail-top { display: block; font-weight: 600; font-size: 1rem; margin: 0 0 1.5rem; }
-.rail-title { font: 700 0.75rem var(--frame); letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 0.9rem; }
-.route { list-style: none; margin: 0; padding: 0; }
-.route li { position: relative; padding-bottom: 0.55rem; }
-.route li::before {          /* the stretch of line down to the next stop */
-  content: ''; position: absolute; left: 0.55rem; top: 2rem; bottom: -0.45rem; width: 0.5rem;
-  background: var(--stretch); border-inline: 1.5px solid var(--ink);
-}
-.route li.stretch--walk::before { left: 0.7rem; width: 0; top: 2.05rem; bottom: -0.35rem; background: none; border: 0;
-  border-left: 0.2rem dotted var(--ink); }
-.route li.stretch--dashed::before {
-  top: 2.25rem; bottom: -0.2rem; border: 0;
-  background:
-    linear-gradient(180deg, transparent 0 1.5px, var(--stretch) 1.5px calc(62% - 1.5px), transparent calc(62% - 1.5px)) 1.5px 0 / calc(100% - 3px) 0.8rem no-repeat round,
-    linear-gradient(180deg, var(--ink) 0 62%, transparent 62%) 0 0 / 100% 0.8rem no-repeat round;
-}
-.route li.stretch--dashed { padding-bottom: 1.3rem; }   /* room for at least two dashes */
-.route li:last-child::before { bottom: auto; height: 1.6rem; }
-.route a, .route .later { display: block; position: relative; padding: 0.68rem 0.5rem 0.55rem 2.5rem; color: var(--ink);
-  text-decoration: none; font-weight: 600; font-size: 1rem; line-height: 1.3; }
-.route a:hover { background: var(--paper); color: var(--ink); text-decoration: underline; text-decoration-color: var(--link-rule); }
+.rail-top { display: inline-block; font-weight: 600; font-size: 1rem; margin: 0 0 1.25rem; }
+.rail .stairs { max-width: 11rem; margin-bottom: 1.1rem; }
+.route { list-style: none; margin: 0 0 0 -0.5rem; padding: 0; }
+.route a, .route .later { display: grid; grid-template-columns: 1.5rem 1fr; column-gap: 0.7rem; align-items: center;
+  padding: 0.45rem 0.5rem; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 1rem; line-height: 1.3; }
+.route a:hover { background: var(--panel); color: var(--ink); }
 .route .later { color: var(--ink-2); }
-.route .later small { display: block; font: 700 0.6875rem var(--frame); letter-spacing: 0.06em; text-transform: uppercase; margin-top: 0.15rem; }
-.route .mark { width: 1.6rem; height: 1.6rem; top: 0.42rem; font-size: 0.8125rem; border-width: 0.2rem; padding-top: 0.08rem; }
-.route .mark.mark--diamond { width: 1.25rem; height: 1.25rem; left: 0.18rem; top: 0.6rem; border-width: 0.24rem; padding: 0; }
+.route .later small { grid-column: 2; font: 500 0.8125rem/1.3 var(--frame); }
 .route a[aria-current='page'] { font-weight: 800; }
-.here { display: inline-block; margin: 0 0 0.2rem 2.5rem; }
+.here { display: block; margin: -0.35rem 0 0.35rem 2.7rem; font: 600 0.8125rem/1.3 var(--frame); color: var(--red-ink); }
 .rail-more { margin: 1.75rem 0 0; padding-top: 1.1rem; border-top: 1px solid var(--rule); font-size: 0.9375rem; }
 .rail-more a { font-weight: 600; }
 
-/* The strip: the same line under the band on a narrow screen */
+/* The strip: the same stairs under the header on a narrow screen */
 .strip { display: none; }
 
 /* The contents list */
-.toc { position: sticky; top: calc(var(--ifm-navbar-height) + 2.75rem); font-family: var(--frame); }
-.toc-title { font: 700 0.75rem var(--frame); letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 0.6rem; }
+.toc { position: sticky; top: calc(var(--ifm-navbar-height) + 3rem); font-family: var(--frame); }
+.toc-title { font: 700 0.8125rem var(--frame); color: var(--ink-2); margin: 0 0 0.6rem; }
 /* The list scrolls on its own when it is taller than the screen */
 .toc > div { position: static; max-height: calc(100vh - var(--ifm-navbar-height) - 6rem); overflow-y: auto; }
-.toc .table-of-contents { border-left: 2px solid var(--rule); padding: 0; font-size: 0.9375rem; }
+.toc .table-of-contents { border-left: 1px solid var(--rule); padding: 0; font-size: 0.9375rem; }
 .toc .table-of-contents li { margin: 0; }
-.toc .table-of-contents__link { display: block; padding: 0.3rem 0 0.3rem 0.9rem; margin-left: -2px; border-left: 2px solid transparent;
+.toc .table-of-contents__link { display: block; padding: 0.3rem 0 0.3rem 0.9rem; margin-left: -1px; border-left: 1px solid transparent;
   color: var(--ink-2); text-decoration: none; font-weight: 500; }
 .toc .table-of-contents__link:hover { color: var(--ink); border-left-color: var(--ink); }
-.toc .table-of-contents__link--active { color: var(--ink); font-weight: 700; border-left-color: var(--ink); }
-.theme-doc-toc-mobile { border: 1px solid var(--rule); border-radius: 0; background: var(--panel); font-family: var(--frame); }
+.toc .table-of-contents__link--active { color: var(--ink); font-weight: 700; border-left-color: var(--red); }
+html[data-theme='dark'] .toc .table-of-contents__link--active { border-left-color: var(--red-ink); }
+.theme-doc-toc-mobile { border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: none; font-family: var(--frame); margin: 0 0 1.75rem; }
+.theme-doc-toc-mobile [class*='tocCollapsibleButton'] { padding: 0.7rem 0; font-size: 0.9375rem; font-weight: 600; color: var(--ink-2); }
+.theme-doc-toc-mobile [class*='tocCollapsibleContent'] { border-top: 1px solid var(--rule); }
+.theme-doc-toc-mobile [class*='tocCollapsibleContent'] ul { padding: 0.5rem 0; }
 
-/* Notes: a bordered box with a sign plate, never a coloured side stripe */
-.note { border: 1.5px solid var(--ink); margin-top: 1.5rem; padding: 0 1.1rem 1rem; }
-.note .plate { margin-left: -1.1rem; }
-.markdown .note p { margin-top: 0.7rem; }
-.note--not-built { border-style: dashed; }
-.note--not-built .plate { background: var(--paper); color: var(--ink); border: 1.5px dashed var(--ink); border-top: 0; border-left: 0; }
+/* Notes: a quiet panel that opens with its label. Not built yet: a dashed outline, as on the stairs.
+   A dashed outline means "not built yet" and nothing else, anywhere on the site. */
+.note { margin-top: 1.5rem; padding: 1rem 1.25rem 1.05rem; background: var(--tint); }
+.note-label { display: block; font: 800 0.9375rem/1.3 var(--frame); color: var(--red-ink); }
+.markdown .note p { margin-top: 0.3rem; }
+.note--not-built { background: none; border: 1.5px dashed var(--edge); }
+.note--not-built .note-label { color: var(--ink); }
 /* Stock notes (admonitions) in the same shape */
-.theme-admonition { border: 1.5px solid var(--ink); border-radius: 0; background: var(--paper); box-shadow: none; color: var(--ink); }
-.theme-admonition [class*='admonitionHeading'] { font: 700 0.6875rem/1 var(--frame); letter-spacing: 0.07em; color: var(--ink); }
-.theme-admonition svg { fill: var(--ink); }
+.theme-admonition { border: 0; border-radius: 0; background: var(--tint); box-shadow: none; color: var(--ink); }
+.theme-admonition [class*='admonitionHeading'] { font: 800 0.9375rem/1.3 var(--frame); text-transform: none; color: var(--red-ink); }
+.theme-admonition svg { fill: var(--red-ink); }
 
-/* Code: a dark sign panel in both themes */
-.theme-code-block { border-radius: 0; box-shadow: none; border: 1px solid var(--sign); margin-top: 1.25rem; }
-/* In dark the panel is close to the page, so a light hairline marks it off (7.4:1) */
-html[data-theme='dark'] .theme-code-block { border-color: var(--ink-2); }
+/* Code: a dark panel in both themes */
+.theme-code-block { border-radius: 0; box-shadow: none; border: 1px solid var(--code-bg); margin-top: 1.25rem; }
+/* In dark the panel is close to the page, so a lighter hairline marks it off */
+html[data-theme='dark'] .theme-code-block { border-color: var(--code-edge); }
 .theme-code-block pre { border-radius: 0; font: 400 0.9rem/1.6 var(--code); }
-.theme-code-block [class*='codeBlockTitle'] { background: var(--sign); color: var(--sign-2); border-bottom: 1px solid var(--sign-edge);
-  font: 700 0.6875rem var(--frame); letter-spacing: 0.07em; text-transform: uppercase; }
-.theme-code-block button { border-radius: 0; border: 1.5px solid var(--sign-edge); color: var(--on-sign); background: var(--sign); opacity: 1; }
-.theme-code-block button:hover { background: var(--red-deep); color: #ffffff; border-color: var(--red-deep); }
-.theme-code-block :focus-visible { outline-color: var(--sign-string); }
-.theme-code-block ::selection { background: var(--sign-edge); color: #ffffff; }
+.theme-code-block [class*='codeBlockTitle'] { background: var(--code-bg); color: var(--code-2); border-bottom: 1px solid var(--code-edge);
+  font: 700 0.8125rem var(--frame); }
+.theme-code-block button { border-radius: 0; border: 1px solid var(--code-edge); color: var(--on-code); background: var(--code-bg); opacity: 1; }
+.theme-code-block button:hover { background: var(--red); color: var(--on-red); border-color: var(--red); }
+.theme-code-block :focus-visible { outline-color: var(--code-string); }
+.theme-code-block ::selection { background: var(--code-edge); color: #ffffff; }
 
 /* What a reader says to their agent */
-.say { margin: 1.25rem 0 0; padding: 1rem 1.25rem; background: var(--panel); border: 1px solid var(--rule); }
-.say figcaption { font: 700 0.75rem var(--frame); letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 0.35rem; }
+.say { margin: 1.25rem 0 0; padding: 1rem 1.25rem 1.1rem; background: var(--panel); }
+.say figcaption { font: 700 0.8125rem var(--frame); color: var(--ink-2); margin-bottom: 0.3rem; }
 .say blockquote { margin: 0; padding: 0; border: 0; font-size: 1.1875rem; line-height: 1.45; color: var(--ink); }
 .say blockquote > p { margin: 0; }
 
 /* Tables */
 .markdown table { display: table; border-collapse: collapse; width: 100%; margin-top: 1.25rem; font-size: 1rem; }
 .markdown table thead tr { border-bottom: 2px solid var(--ink); }
-.markdown th { font: 700 0.75rem var(--frame); letter-spacing: 0.07em; text-transform: uppercase; text-align: left; color: var(--ink-2);
-  background: var(--panel); padding: 0.6rem 0.75rem 0.5rem; border: 0; }
-.markdown td { padding: 0.6rem 0.75rem; border: 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.markdown th { font: 700 0.875rem var(--frame); text-align: left; color: var(--ink-2); background: none; padding: 0.6rem 0.75rem 0.5rem 0; border: 0; }
+.markdown td { padding: 0.6rem 0.75rem 0.6rem 0; border: 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
 .markdown tr { border: 0; background: none; }
 .markdown td[align='right'], .markdown th[align='right'] { font-variant-numeric: tabular-nums; }
 
-/* ---------- The foot line to the next stop ---------- */
-.onward { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 4.5rem; padding-top: 3rem; font-family: var(--frame); }
-.onward::before { content: ''; position: absolute; left: 0; right: 1.1rem; top: 0.75rem; height: 0.7rem;
-  background: var(--stretch, var(--ink)); border-block: 2px solid var(--ink); }
-/* The last page: the line has nowhere to run, so it is not drawn */
-.onward.is-end::before { display: none; }
-.onward.is-end { padding-top: 0; border-top: 1px solid var(--rule); }
-.onward.is-assessment::before { height: 0; background: none; border: 0; border-top: 0.25rem dotted var(--ink); top: 0.95rem; }
-.onward a { text-decoration: none; display: block; padding: 0.4rem 0.25rem; }
+/* ---------- The way on ---------- */
+.onward { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 4.5rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); font-family: var(--frame); }
+.onward a { text-decoration: none; display: block; padding: 0.4rem 0; }
 .onward a:hover { color: var(--ink); }
-.onward small { display: block; font: 700 0.75rem var(--frame); letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2); }
-.onward a > span:not(.mark) { font-weight: 800; font-size: 1.25rem; }
-.onward a:hover > span:not(.mark) { text-decoration: underline; text-decoration-color: var(--link-rule); text-decoration-thickness: 3px; text-underline-offset: 4px; }
-.onward-next { grid-column: 2; text-align: right; }
-/* The next stop's mark sits where the line ends, at the top right of the foot line */
-.onward .mark { left: auto; right: 0; top: 0; }
-.onward .mark.mark--diamond { right: 0.25rem; top: 0.25rem; }
+.onward small { display: block; font: 600 0.8125rem var(--frame); color: var(--ink-2); margin-bottom: 0.2rem; }
+.onward a > span { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 800; font-size: 1.25rem; line-height: 1.25; letter-spacing: -0.01em; }
+.onward a:hover > span { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 3px; text-underline-offset: 5px; }
+.onward svg { width: 1.2rem; height: 1.2rem; flex: none; }
+.onward a:hover svg { transform: translateX(3px); }
+.onward-next { grid-column: 2; justify-self: end; text-align: right; }
+.docs-doc-id-index .onward { margin-top: 3.5rem; }
 
 /* ---------- The foot ---------- */
-.foot { border-top: 1px solid var(--rule); padding: 1.5rem clamp(1rem, 3vw, 2.5rem); font-size: 0.9375rem; color: var(--ink-2);
-  display: flex; gap: 1.5rem; flex-wrap: wrap; justify-content: space-between; }
+.foot { border-top: 1px solid var(--rule); padding: 1.5rem var(--gutter); font-size: 0.9375rem; color: var(--ink-2);
+  display: flex; gap: 0.5rem 1.5rem; flex-wrap: wrap; justify-content: space-between; }
 
 /* ---------- Narrower screens ---------- */
 @media (max-width: 1180px) {
@@ -422,57 +389,58 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--ink-2); }
   /* On a doc page the only col--3 is the contents column; no :has(), which older browsers drop */
   .theme-doc-toc-desktop, .row > .col--3 { display: none; }
   [class*='docItemCol'] { max-width: 100% !important; }
+  .lower { gap: 2.5rem; }
 }
-/* Docusaurus switches to its phone layout below 997px: the band keeps the name, the theme switch
-   and the menu; the rail gives way to the strip. */
+
+/* Below 1100px the five columns under the stairs get too narrow to read, so the stairs turn on
+   their side: a small drawing of the whole climb first, then each stage under a bar one unit
+   longer than the last. */
+@media (max-width: 1099px) {
+  .climb { display: block; padding-top: 2.25rem; }
+  .opening { padding: 0 0 2rem; }
+  .climb-index { display: block; max-width: 26rem; margin-bottom: 2.75rem; font-family: var(--frame); }
+  .markdown .map, .markdown .step { display: block; }
+  .markdown .map, .markdown .map-key, .markdown .opening .lede { max-width: var(--measure); }
+  .markdown .step + .step { margin-top: 2.25rem; }
+  .step-top .mark { order: 0; width: calc(var(--n) * 25%); height: 3rem; margin: 0 0 0.7rem; padding: 0.55rem 0.75rem; font-size: 1.875rem; }
+  .step-top .mark.mark--open, .step.is-not-built:not(:last-child) .step-top .mark { border: 2px dashed var(--red); margin-right: 0; }
+  html[data-theme='dark'] .step-top .mark.mark--open { border-color: var(--red-ink); }
+  .step-top .mark.mark--datum { width: 1.5rem; height: 1.25rem; margin-bottom: 0.7rem; }
+  .step-detail { border-top: 0; padding: 0.6rem 0 0; }
+}
+
+/* The stairs with every name under its step: the strip on a content page, the small drawing on the
+   home page. */
+.climb-index .stairs, .strip .stairs { --u: clamp(0.5rem, 2.6vw, 0.875rem); }
+.climb-index ol, .strip ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+.markdown .climb-index li, .strip li { margin: 0; font-size: 0.75rem; font-weight: 600; line-height: 1.2; }
+.climb-index a, .strip a, .strip .later { display: block; padding: 0.5rem 0 0.4rem; color: var(--ink); text-decoration: none; }
+.climb-index .is-not-built a, .strip .later { color: var(--ink-2); }
+.climb-index a:hover { color: var(--link-hover); }
+
+/* Docusaurus switches to its phone layout below 997px: the header keeps the name, the theme
+   switch and the menu, and the rail gives way to the strip. */
 @media (max-width: 996px) {
   :root { --ifm-navbar-height: 3.5rem; }
   .navbar__brand { margin-right: 0; }
   .navbar__toggle { display: inline-grid; }
-  .navbar__title { font-size: 1.25rem; }
   .navbar__items--right > .navbar__item { display: none; }
-  .markdown h1:first-child { font-size: 2.125rem; }
-  .docs-doc-id-index .markdown h1:first-child { font-size: 2.375rem; }
-  .markdown h2 { font-size: 1.4375rem; margin-top: 2.75rem; }
+  .markdown h1:first-child { font-size: 2.25rem; }
+  .docs-doc-id-index .markdown h1:first-child { font-size: 3rem; }
+  .markdown h2 { font-size: 1.4375rem; margin-top: 3rem; }
   .markdown > header + p, .markdown .lede { font-size: 1.125rem; }
-  .opening { padding: 2rem 0; grid-template-columns: 1fr; }
 
-  .markdown .map { grid-template-columns: 1fr; }
-  .markdown .map-stop { padding: 0.2rem 0 2.25rem 3.25rem; }
-  .map-stop::before { left: 0.75rem; right: auto; top: 1rem; bottom: -1rem; width: 0.7rem; height: auto; border-block: 0; border-inline: 2px solid var(--ink); }
-  .map-stop.stretch--walk::before { left: 0.97rem; width: 0; height: auto; top: 2.6rem; bottom: 0.4rem; border: 0; border-left: 0.25rem dotted var(--ink); }
-  .map-stop.stretch--dashed::before {
-    left: 0.75rem; right: auto; top: 2.5rem; bottom: 0.2rem; border: 0;
-    background:
-      linear-gradient(180deg, transparent 0 2px, var(--stretch) 2px calc(62% - 2px), transparent calc(62% - 2px)) 2px 0 / calc(100% - 4px) 1.7rem no-repeat round,
-      linear-gradient(180deg, var(--ink) 0 62%, transparent 62%) 0 0 / 100% 1.7rem no-repeat round;
-  }
-  .map-stop:last-child::before { width: 0.7rem; bottom: auto; height: 6.8rem; }
-  .markdown .map-key { gap: 0.6rem 1.5rem; margin-top: 0.5rem; }
-  .lower { grid-template-columns: 1fr; gap: 0; }
-  .markdown .lower h2 { margin-top: 2.5rem; }
+  .lower { grid-template-columns: 1fr; gap: 0; margin-top: 0.5rem; max-width: var(--measure); }
+  .markdown .lower h2 { margin-top: 3rem; }
 
   main[class*='docMainContainer'] > .container, .docs-doc-id-index main > .container { padding: 0 1rem 3.5rem !important; }
-  .strip { display: block; margin: 0 -1rem 1.5rem; background: var(--panel); border-bottom: 1px solid var(--rule); padding: 0.9rem 1rem 0.7rem; font-family: var(--frame); }
-  .strip ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); }
-  .strip li { position: relative; padding-top: 2rem; font-size: 0.75rem; font-weight: 600; line-height: 1.2; }
-  .strip li::before { content: ''; position: absolute; left: 0.6rem; right: -0.6rem; top: 0.5rem; height: 0.5rem;
-    background: var(--stretch); border-block: 1.5px solid var(--ink); }
-  .strip li.stretch--walk::before { left: 1.75rem; right: 0.15rem; top: 0.65rem; height: 0; background: none; border: 0; border-top: 0.2rem dotted var(--ink); }
-  .strip li.stretch--dashed::before { left: 1.75rem; right: 0.15rem; border: 0;
-    background:
-      linear-gradient(90deg, transparent 0 1.5px, var(--stretch) 1.5px calc(62% - 1.5px), transparent calc(62% - 1.5px)) 0 1.5px / 0.8rem calc(100% - 3px) round no-repeat,
-      linear-gradient(90deg, var(--ink) 0 62%, transparent 62%) 0 0 / 0.8rem 100% round no-repeat; }
-  .strip li:last-child::before { right: auto; width: 2.4rem; }
-  .strip .mark { width: 1.5rem; height: 1.5rem; font-size: 0.75rem; border-width: 0.19rem; padding-top: 0.06rem; }
-  .strip .mark.mark--diamond { width: 1.15rem; height: 1.15rem; left: 0.18rem; top: 0.18rem; border-width: 0.22rem; padding: 0; }
-  .strip a, .strip .later { color: var(--ink); text-decoration: none; display: block; }
-  .strip .later { color: var(--ink-2); }
-  .strip b { font-weight: 600; display: inline-block; padding: 0.25rem 0.35rem 0.15rem 0; }
-  .strip a[aria-current='page'] b { background: var(--ink); color: var(--paper); padding-left: 0.35rem; font-weight: 700; }
+  .strip { display: block; margin: 0 -1rem 0.5rem; padding: 0.9rem 1rem 0.5rem; background: var(--panel); border-bottom: 1px solid var(--rule); font-family: var(--frame); }
+  .strip .stairs, .strip ol { max-width: 26rem; }
+  .strip a[aria-current='page'] { font-weight: 800; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  html[data-theme='dark'] .strip a[aria-current='page'] { text-decoration-color: var(--red-ink); }
 
-  .onward { margin-top: 3.5rem; grid-template-columns: 1fr; gap: 0.25rem; }
-  .onward-next { grid-column: 1; }
+  .onward { margin-top: 3.5rem; grid-template-columns: 1fr; gap: 0.75rem; }
+  .onward-next { grid-column: 1; justify-self: start; text-align: left; }
   .markdown table { font-size: 0.9688rem; }
 }
 
@@ -482,7 +450,15 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--ink-2); }
   .theme-code-block, .theme-code-block pre { background: #fff !important; color: #000 !important; border: 1px solid #000; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ac-button, .route a, .theme-code-block button, .navbar__toggle, .navbar [class*='colorModeToggle'] button {
-    transition: background-color 0.16s var(--ease), color 0.16s var(--ease), border-color 0.16s var(--ease);
+  .ac-button, .route a, .theme-code-block button, .navbar__toggle, .navbar [class*='colorModeToggle'] button,
+  .navbar__link {
+    transition: background-color 0.18s var(--ease), color 0.18s var(--ease), border-color 0.18s var(--ease), box-shadow 0.18s var(--ease);
   }
+  .ac-button svg, .onward svg { transition: transform 0.25s var(--ease); }
+}
+/* The one moment of motion: when the home page opens on a wide screen, the steps rise from the
+   ground in order. Nothing is hidden if the animation never runs. */
+@keyframes rise { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: no-preference) and (min-width: 1100px) {
+  .step-top .mark:not(.mark--datum) { animation: rise 0.7s var(--ease) backwards; animation-delay: calc(var(--n) * 90ms); }
 }

@@ -1,5 +1,5 @@
-// The line is the same on every page: the map on the home page, the rail and the strip on a
-// content page. State is a mark and a word, never colour alone (the design record's rules).
+// The method is drawn the same way on every page: the stairs on the home page, the rail and the
+// strip on a content page. State is a mark and a word, never colour alone.
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
@@ -34,14 +34,14 @@ test('the home map names the assessment and the four stages, in order, each with
   assert.deepEqual(states, ['Ready, in beta', 'Ready', 'Ready', 'Not built yet', 'Not built yet']);
 });
 
-test('a stop that is not built is drawn as a ring, and a ready stage as a solid stop', () => {
+test('the assessment is the mark on the ground, a ready stage a solid step and one not built an open step', () => {
   const map = between(page('index.html'), '<ol class="map"', 'ol');
   const marks = [...map.matchAll(/class="mark (mark--[a-z]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(marks, ['mark--diamond', 'mark--solid', 'mark--solid', 'mark--ring', 'mark--ring']);
+  assert.deepEqual(marks, ['mark--datum', 'mark--solid', 'mark--solid', 'mark--open', 'mark--open']);
 });
 
 for (const [file, here] of [['assess.html', 'Assess'], ['set-up.html', 'Set up']]) {
-  test(`${file}: the rail and the strip carry the whole line, with "You are here" on ${here}`, () => {
+  test(`${file}: the rail and the strip name the assessment and every stage, with "You are here" on ${here}`, () => {
     const html = page(file);
     for (const [open, tag] of [['<nav class="rail"', 'nav'], ['<nav class="strip"', 'nav']]) {
       const words = text(between(html, open, tag));
@@ -52,7 +52,7 @@ for (const [file, here] of [['assess.html', 'Assess'], ['set-up.html', 'Set up']
         at = found;
       }
     }
-    // Only the rail's and the strip's own links: the band's link is marked current too.
+    // Only the rail's and the strip's own links: the header's link is marked current too.
     for (const [open, tag] of [['<nav class="rail"', 'nav'], ['<nav class="strip"', 'nav']]) {
       const current = [...between(html, open, tag).matchAll(/<a [^>]*aria-current="page"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => text(m[1]));
       assert.deepEqual(current.map((c) => c.replace(/^Stage \d: /, '')), [here], `${open}: the current link`);
@@ -61,14 +61,35 @@ for (const [file, here] of [['assess.html', 'Assess'], ['set-up.html', 'Set up']
   });
 }
 
-test('the yellow of the first mock is gone (D453: ST Engineering colours, no yellow)', () => {
-  const found = [...builtFiles('.css'), ...builtFiles('.js')].filter((f) => /#ffc60a|#a87b00/i.test(read(f)));
+test('the rail and the strip draw the stairs with one dot, on the step the reader is on', () => {
+  for (const [file, here] of [['assess.html', 'stop--assess'], ['set-up.html', 'stop--set-up']]) {
+    for (const [open, tag] of [['<nav class="rail"', 'nav'], ['<nav class="strip"', 'nav']]) {
+      const stairs = between(between(page(file), open, tag), '<div class="stairs"', 'div');
+      const steps = [...stairs.matchAll(/<i class="([^"]*)"/g)].map((m) => m[1]);
+      assert.deepEqual(steps.map((c) => /stop--[a-z-]+/.exec(c)?.[0]), ['stop--assess', 'stop--set-up', 'stop--check', 'stop--specify', 'stop--share']);
+      assert.deepEqual(steps.filter((c) => c.includes('is-here')).map((c) => /stop--[a-z-]+/.exec(c)?.[0]), [here], `${file} ${open}`);
+    }
+  }
+});
+
+test('the colours are red, white and neutrals: nothing else (Dois, 26 Nov 2026)', () => {
+  // A colour passes when it is close to grey, or when its hue is red.
+  const offPalette = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b);
+    const chroma = max - Math.min(r, g, b);
+    if (chroma <= 0.06) return false;
+    const hue = (60 * (max === r ? ((g - b) / chroma) % 6 : max === g ? (b - r) / chroma + 2 : (r - g) / chroma + 4) + 360) % 360;
+    return !(hue >= 350 || hue <= 14);
+  };
+  const sources = ['src/css/custom.css', 'docusaurus.config.ts', 'static/img/stairs.svg'].map((f) => join(build, '..', f));
+  const found = sources.flatMap((f) => (read(f).match(/#[0-9a-f]{6}\b/gi) ?? []).filter(offPalette).map((hex) => `${hex} in ${f.split('/site/')[1]}`));
   assert.deepEqual(found, []);
 });
 
 test('the three font families are served from the site itself', () => {
   const faces = builtFiles('.css').flatMap((f) => read(f).match(/@font-face\s*{[^}]*}/g) ?? []);
-  for (const family of ['Overpass Variable', 'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Mono Variable']) {
+  for (const family of ['Archivo Variable', 'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Mono Variable']) {
     const own = faces.filter((face) => face.includes(family));
     assert.ok(own.length > 0, `no @font-face for ${family}`);
     // The bundler inlines the smallest subsets as data: URLs; the host's policy allows those for fonts.
@@ -76,8 +97,8 @@ test('the three font families are served from the site itself', () => {
   }
 });
 
-test('the line\'s pages are the sidebar\'s pages, in the same order', async () => {
-  // The rail and the foot line take their order from src/data/stages.ts; the phone menu from
+test('the pages in the way on are the sidebar\'s pages, in the same order', async () => {
+  // The rail and the back and next links take their order from src/data/stages.ts; the phone menu from
   // sidebars.ts. They must agree. (Node 22.18+ strips the types from sidebars.ts on import.)
   const { default: sidebars } = await import(join(build, '..', 'sidebars.ts'));
   const slugs = { index: '/', assess: '/assess', 'set-up': '/set-up' };

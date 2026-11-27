@@ -1,10 +1,10 @@
-// The line on a content page: a rail on a wide screen, a strip under the band on a narrow one.
-// "You are here" is a plate and bold lettering; the mark never changes.
+// Where the reader is, on a content page: a rail on a wide screen, a strip under the header on a
+// narrow one. Both draw the stairs with a dot on the reader's step, and both name every stage.
 import React from 'react';
 import Link from '@docusaurus/Link';
 import { useLocation } from '@docusaurus/router';
 import { kitUrl, stops, type Stop } from '../data/stages';
-import { Mark, StageWords, stopClasses } from './Line';
+import { Mark, StageWords, Stairs, stopClasses } from './Marks';
 
 /** The stop whose page this is. Stage 2 lives inside the set-up page, so it is never "here". */
 function useHere(): Stop['id'] | undefined {
@@ -16,9 +16,9 @@ function useHere(): Stop['id'] | undefined {
 function Item({ stop, here, compact }: { stop: Stop; here: boolean; compact?: boolean }) {
   const label = (
     <>
-      <Mark stop={stop} />
+      {!compact && <Mark stop={stop} />}
       <StageWords stop={stop} />
-      {compact ? <b>{stop.name}</b> : stop.name}
+      {stop.name}
     </>
   );
   if (!stop.href) {
@@ -31,7 +31,7 @@ function Item({ stop, here, compact }: { stop: Stop; here: boolean; compact?: bo
     );
   }
   return (
-    <Link to={stop.href} aria-current={here ? 'page' : undefined} className={here ? 'is-here' : undefined}>
+    <Link to={stop.href} aria-current={here ? 'page' : undefined}>
       {label}
     </Link>
   );
@@ -40,16 +40,16 @@ function Item({ stop, here, compact }: { stop: Stop; here: boolean; compact?: bo
 export function Rail() {
   const here = useHere();
   return (
-    <nav className="rail" aria-label="The line">
+    <nav className="rail" aria-label="The method">
       <Link className="rail-top" to="/">
         Start here
       </Link>
-      <p className="rail-title">The line</p>
+      <Stairs here={here} />
       <ol className="route">
         {stops.map((stop) => (
           <li key={stop.id} className={stopClasses(stop)}>
             <Item stop={stop} here={here === stop.id} />
-            {here === stop.id && <span className="plate here">You are here</span>}
+            {here === stop.id && <span className="here">You are here</span>}
           </li>
         ))}
       </ol>
@@ -63,7 +63,8 @@ export function Rail() {
 export function Strip() {
   const here = useHere();
   return (
-    <nav className="strip" aria-label="Where you are on the line">
+    <nav className="strip" aria-label="Where you are in the method">
+      <Stairs here={here} />
       <ol>
         {stops.map((stop) => (
           <li key={stop.id} className={stopClasses(stop)}>

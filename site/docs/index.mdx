@@ -7,17 +7,19 @@ hide_table_of_contents: true
 ---
 
 import Button from '@site/src/components/Button';
-import LineMap from '@site/src/components/LineMap';
+import Climb from '@site/src/components/Climb';
 
+<div className="climb">
 <div className="opening">
-<div>
 
 # Start here
 
-<p className="lede">
-  AI Coder is a kit and a method for teams that want to build with AI coding agents and do not know
-  where to begin. Find where your repository stands, then take one stage at a time.
-</p>
+<div className="lede">
+
+AI Coder is a kit and a method for teams that want to build with AI coding agents and do not know
+where to begin. Find where your repository stands, then take one stage at a time.
+
+</div>
 
 <div className="actions">
   <Button to="/assess">Assess your repository</Button>
@@ -25,21 +27,20 @@ import LineMap from '@site/src/components/LineMap';
 
 </div>
 
-<aside className="needs" aria-label="What you need">
-  <span className="plate">What you need</span>
-  <ul>
-    <li>A coding agent that reads skills. Claude Code first; others are welcome.</li>
-    <li>Node.js 22 or later.</li>
-    <li>Access to the kit's private repository, and the GitHub command-line tool (`gh`) signed in.</li>
-  </ul>
-</aside>
+<Climb />
+
 </div>
 
-<h2 className="map-title">The method on one line</h2>
-
-<LineMap />
-
 <div className="lower">
+<section>
+
+## What you need
+
+- A coding agent that reads skills. Claude Code first; others are welcome.
+- Node.js 22 or later.
+- Access to the kit's private repository, and the GitHub command-line tool (`gh`) signed in.
+
+</section>
 <section>
 
 ## If you manage a team
