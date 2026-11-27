@@ -76,6 +76,13 @@ test('the rail and the strip draw the stairs with one dot, on the step the reade
   }
 });
 
+test('a page that is a stop opens with that stop\'s mark, and the home page with none', () => {
+  const marks = (file) => [...page(file).matchAll(/<div class="page-mark"><span class="mark (mark--[a-z]+)"[^>]*>([^<]*)</g)].map((m) => `${m[1]} ${m[2]}`.trim());
+  assert.deepEqual(marks('assess.html'), ['mark--datum']);
+  assert.deepEqual(marks('set-up.html'), ['mark--solid 1']);
+  assert.deepEqual(marks('index.html'), []);
+});
+
 test('the colours are red, white and neutrals: nothing else (Dois, 26 Nov 2026)', () => {
   // A colour passes when it is close to grey, or when its hue is red.
   const offPalette = (hex) => {
@@ -91,6 +98,23 @@ test('the colours are red, white and neutrals: nothing else (Dois, 26 Nov 2026)'
   assert.deepEqual(found, []);
 });
 
+test('the tick shown after a code block is copied takes the palette, not the theme\'s green', () => {
+  // Docusaurus colours that tick #00d600 in its own stylesheet. The colour test above reads only
+  // the site's own sources, so this stray is checked where it lands, in the built stylesheet: the
+  // site's rule for the tick must outrank the theme's (more classes in its selector, so it wins
+  // wherever the bundler puts it).
+  const css = builtFiles('.css').map(read).join('\n');
+  const rules = [...css.matchAll(/([^{}]*copyButtonSuccessIcon[^{}]*)\{([^}]*)\}/g)].map((m) => ({ selector: m[1].trim(), body: m[2] }));
+  const classes = (selector) => (selector.match(/[.[]/g) ?? []).length;
+  const green = rules.filter((r) => /color:\s*#00d600/i.test(r.body));
+  const own = rules.filter((r) => /color:\s*var\(--on-code\)/.test(r.body));
+  assert.equal(own.length, 1, 'the site sets the tick\'s colour once');
+  assert.ok(green.length >= 1, 'the theme no longer sets a green tick: drop this test and the override');
+  for (const g of green) {
+    assert.ok(classes(own[0].selector) > classes(g.selector), `"${own[0].selector}" does not outrank "${g.selector}"`);
+  }
+});
+
 test('the three font families are served from the site itself', () => {
   const faces = builtFiles('.css').flatMap((f) => read(f).match(/@font-face\s*{[^}]*}/g) ?? []);
   for (const family of ['Archivo Variable', 'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Mono Variable']) {
@@ -102,8 +126,9 @@ test('the three font families are served from the site itself', () => {
 });
 
 test('the pages in the way on are the sidebar\'s pages, in the same order', async () => {
-  // The rail and the back and next links take their order from src/data/stages.ts; the phone menu from
-  // sidebars.ts. They must agree. (Node 22.18+ strips the types from sidebars.ts on import.)
+  // The rail and the back and next links take their order from src/data/stages.ts; Docusaurus takes
+  // the order of its own pages from sidebars.ts. They must agree. (Node 22.18+ strips the types from
+  // sidebars.ts on import.)
   const { default: sidebars } = await import(join(build, '..', 'sidebars.ts'));
   const slugs = { index: '/', assess: '/assess', 'set-up': '/set-up' };
   const stages = read(join(build, '..', 'src/data/stages.ts'));

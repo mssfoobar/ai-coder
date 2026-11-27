@@ -67,6 +67,10 @@ export default function Climb() {
       </ol>
       <ul className="map-key" aria-label="How to read the stairs">
         <li>
+          <span className="key key--datum" aria-hidden="true" />
+          The assessment
+        </li>
+        <li>
           <span className="key key--solid" aria-hidden="true" />A stage the kit covers today
         </li>
         <li>

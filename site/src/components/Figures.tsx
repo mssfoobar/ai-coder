@@ -4,8 +4,8 @@ import facts from '../data/kit-facts.json';
 
 const Arrow = () => (
   <div className="arrow" aria-hidden="true">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 12h17M14 6l6 6-6 6" />
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="square">
+      <path d="M4 12h15M13 6l6 6-6 6" />
     </svg>
   </div>
 );
@@ -90,7 +90,7 @@ export function InOut() {
             <li>Ways of working the team has agreed</li>
           </ul>
         </div>
-        <div className="box box--asks">
+        <div className="box">
           <strong>Stays out, as a link</strong>
           <ul>
             <li>Versions of anything</li>

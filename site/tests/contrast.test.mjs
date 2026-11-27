@@ -52,6 +52,7 @@ const marks = [
   ['--focus', ['--paper', '--panel', '--tint']],
   ['--edge', ['--paper']],              // the outline of a "not built yet" note and of a tag
   ['--ink', ['--paper']],               // the ground line, the dot
+  ['--code-string', ['--code-bg']],     // the focus ring inside a code panel, drawn on the panel
 ];
 
 for (const [theme, tokens] of Object.entries(themes)) {
