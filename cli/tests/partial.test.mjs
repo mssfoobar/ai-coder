@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { readTar } from '../lib/tar.mjs';
 import { buildBundle } from '../lib/bundle.mjs';
 import { parseManifest } from '../lib/manifest.mjs';
+import { resolvePack } from '../lib/resolve.mjs';
 import { FAKE_SCANNER, fakePackBundle, packRepos } from './fixtures/registry.mjs';
 import { scratch } from './fixtures/scratch.mjs';
 
@@ -111,6 +112,18 @@ test('a used pack\'s partial list travels with its skill', LIMIT, (t) => {
   });
   const tools = snapshotOf(fakePackBundle(fx.appFile, fx.out).file).skills.find((s) => s.name === 'tools');
   assert.deepEqual([tools.pack, tools.scan.partialFiles], ['platform', 1]);
+});
+
+test('a skill reached twice with different partial lists is refused', LIMIT, (t) => {
+  const fx = packRepos(t, { platformPack: { version: 2, skills: [
+    { name: 'base', kind: 'own', path: 'skills/base', licence: 'MIT' },
+    { name: 'tools', kind: 'own', path: 'skills/tools', licence: 'MIT', requires: ['base'], partial: [PARSE] },
+    { name: 'extra', kind: 'own', path: 'skills/extra', licence: 'MIT' },
+  ] } });
+  const pack = { ...structuredClone(fx.appPack), version: 2 };
+  pack.skills.push({ name: 'tools', kind: 'outside', source: fx.platform.url, commit: fx.platformCommit, path: 'skills/tools', licence: 'MIT' });
+  fx.writeApp(pack);
+  assert.throws(() => resolvePack(fx.appFile, { work: scratch(t, 'work-') }), /skill "tools" is reached twice with different accepted hits or partial files/);
 });
 
 const base = () => ({ version: 2, registry: 'https://github.com/acme/app.git', skills: [{ name: 's', kind: 'own', path: 's', licence: 'MIT', partial: [{ ...PARSE }] }] });
