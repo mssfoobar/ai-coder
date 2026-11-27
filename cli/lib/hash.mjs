@@ -79,6 +79,8 @@ export const skillHash = (dir) => hashFiles(skillFiles(dir));
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 // Each hashed file's own SHA-256, by its path in the skill: the hash a reviewed
-// accepted hit or partial file records. It covers the same normalized bytes as
-// the skill hash, so a file the skill hash leaves out has none.
-export const fileHashes = (files) => Object.fromEntries(files.map((f) => [f.path, sha256(f.content)]));
+// accepted hit or partial file records. Over the raw bytes on disk, the bytes
+// the bundle copies, not the skill hash's normalized ones: a change of line
+// endings alone is still a change to what was reviewed. A file the skill hash
+// leaves out has none.
+export const fileHashes = (files) => Object.fromEntries(files.map((f) => [f.path, sha256(readFileSync(f.source))]));

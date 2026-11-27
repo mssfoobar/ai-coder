@@ -51,6 +51,17 @@ test('a reviewed partly read file that changes stops the bundle too', LIMIT, (t)
   assert.throws(() => fakePackBundle(fx.appFile, fx.out), /partial static_parse_limit in PARTIAL-static_parse_limit: reviewed [0-9a-f]{12}, now [0-9a-f]{12}/);
 });
 
+test('a change of line endings alone needs a new review: the bundle copies the raw bytes', LIMIT, (t) => {
+  const fx = reviewedApp(t);
+  fx.app.commit({ 'skills/app-skill/PARTIAL-static_parse_limit': 'x\ny' }, 'two lines');
+  const pack = JSON.parse(readFileSync(fx.appFile, 'utf8'));
+  pack.skills[0].partial[0].fileHash = fileHash('x\ny');
+  fx.writeApp(pack);
+  assert.doesNotThrow(() => fakePackBundle(fx.appFile, fx.out));
+  fx.app.commit({ 'skills/app-skill/PARTIAL-static_parse_limit': 'x\r\ny' }, 'CRLF');
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out, { version: 'v0.1.1' }), /partial static_parse_limit in PARTIAL-static_parse_limit: reviewed/);
+});
+
 test('a reviewed file that is gone stops the bundle', LIMIT, (t) => {
   const fx = reviewedApp(t);
   git(fx.app.dir, 'rm', '-q', 'skills/app-skill/FLAG-ME');
@@ -80,8 +91,8 @@ test('aikit hash --files prints each file\'s review hash; without the flag the o
   spawnSync('sh', ['-c', `printf '1' > "${dir}/FLAG-ME"; printf 'x\\r\\ny' > "${dir}/crlf.md"`]);
   const withFiles = JSON.parse(cli(['hash', dir, '--files']).stdout);
   assert.equal(withFiles.fileHashes['FLAG-ME'], fileHash('1'));
-  // The same normalization as the skill hash: CRLF reads as LF.
-  assert.equal(withFiles.fileHashes['crlf.md'], fileHash('x\ny'));
+  // The raw bytes, which the bundle copies: CRLF is not read as LF.
+  assert.equal(withFiles.fileHashes['crlf.md'], fileHash('x\r\ny'));
   assert.deepEqual(Object.keys(JSON.parse(cli(['hash', dir]).stdout)), ['dir', 'hash', 'files']);
 });
 

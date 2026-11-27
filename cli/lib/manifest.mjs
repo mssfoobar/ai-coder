@@ -4,6 +4,7 @@
 // does not know is an error, so a new key needs a code change and a named use.
 import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { NAME as NAME_OF_TOOL } from './name.mjs';
 
 export const KINDS = ['own', 'outside'];
 export const COMMIT = /^[0-9a-f]{40}$/;
@@ -40,7 +41,7 @@ const REASON_CODE = /^[a-z][a-z_]{2,63}$/;
 // covers those bytes only.
 const FILE_HASH = /^[0-9a-f]{64}$/;
 const checkFileHash = (h, at) => {
-  if (typeof h !== 'string' || !FILE_HASH.test(h)) fail(at, 'fileHash must be the 64-character SHA-256 of the file as reviewed (aikit hash <skill folder> --files)');
+  if (typeof h !== 'string' || !FILE_HASH.test(h)) fail(at, `fileHash must be the 64-character SHA-256 of the file as reviewed (${NAME_OF_TOOL} hash <skill folder> --files)`);
 };
 // A scanner rule id, such as PE3 or AST5.
 const RULE = /^[A-Z]{1,6}[0-9]{0,3}$/;

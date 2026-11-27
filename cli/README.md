@@ -115,8 +115,8 @@ wrong.
 ### A review covers the bytes reviewed
 
 Each `accepted` and `partial` entry records `fileHash`, the SHA-256 of its file
-as the person reviewed it (with the line-ending normalization the skill hash
-uses). Before it scans a skill, the bundler checks every entry: a file whose
+as the person reviewed it: the raw bytes the bundle copies, so a change of line
+endings alone also needs a new review. Before it scans a skill, the bundler checks every entry: a file whose
 hash differs, or that is gone, stops the bundle, naming the entry. Without this,
 a later change to the file would pass under the old approval.
 

@@ -6,6 +6,7 @@
 import { fetchAtPin } from './fetch.mjs';
 import { fileHashes, skillFiles } from './hash.mjs';
 import { resolvePack } from './resolve.mjs';
+import { NAME } from './name.mjs';
 
 // Every review a skill entry holds, with the file's current hash and its state:
 // ok, changed or missing.
@@ -28,7 +29,7 @@ export const describe = (r) => `${r.list} ${r.what} in ${r.file}: ${r.state === 
 export function requireReviewed(entry, files) {
   const stale = reviewStates(entry, files).filter((r) => r.state !== 'ok');
   if (stale.length) {
-    throw new Error(`these files changed since they were reviewed; re-review each one, then record its new hash (aikit skills reviews --pack <file>): ${stale.map(describe).join('; ')}`);
+    throw new Error(`these files changed since they were reviewed; re-review each one, then record its new hash (${NAME} skills reviews --pack <file>): ${stale.map(describe).join('; ')}`);
   }
 }
 

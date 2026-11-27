@@ -127,7 +127,7 @@ test('--help lists the built-ins and the extensions it found', (t) => {
   assert.match(r.stdout, /mirror import/);
   assert.match(r.stdout, /tool pack/);
   assert.match(r.stdout, /tool import/);
-  assert.match(r.stdout, /^ {2}aikit hash <skill folder>$/m);
+  assert.match(r.stdout, /^ {2}aikit hash <skill folder> \[--files\]$/m);
   assert.match(r.stdout, /Extensions found on PATH:\n {2}hello\n/);
   assert.doesNotMatch(r.stdout, /Bad_Name/);
 });
