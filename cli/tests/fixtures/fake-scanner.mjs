@@ -34,9 +34,14 @@ const failed = mode === 'fatal' || has('FATAL');
 // SEVERE: a partly read file whose exception is fatal; ODD-STATUS: a status the
 // scanner does not document.
 const severe = has('SEVERE');
+// SKIPPED: a non-fatal exception that is not partial; SCOPED: an exception
+// about the rule set; EXEC-FAILED: execution_successful false with status
+// partial; UNCOUNTED: one more partly read file counted than named.
 const exceptions = [
   { outcome: 'partial', reason_code: 'reference_missing', path: 'SKILL.md', fatal: false },
   ...partialFiles.map((f) => ({ outcome: 'partial', reason_code: f.slice('PARTIAL-'.length), path: f, fatal: false, analyzers: ['static_patterns_tool_misuse'] })),
+  ...(has('SKIPPED') ? [{ outcome: 'skipped', reason_code: 'static_parse_limit', path: 'SKIPPED', fatal: false, analyzers: ['static_patterns_tool_misuse'] }] : []),
+  ...(has('SCOPED') ? [{ outcome: 'partial', reason_code: 'static_parse_limit', path: 'SCOPED', fatal: false, scope: 'rules', analyzers: ['static_patterns_tool_misuse'] }] : []),
   ...(severe ? [{ outcome: 'failed', reason_code: 'static_parse_limit', path: 'SEVERE', fatal: true, analyzers: ['static_patterns_tool_misuse'] }] : []),
   ...(mode === 'incomplete' ? [{ outcome: 'partial', reason_code: 'static_parse_limit', path: 'SKILL.md', fatal: false, analyzers: ['static_patterns_tool_misuse'] }] : []),
 ];
@@ -54,7 +59,11 @@ const report = (score, all) => writeFileSync(out, JSON.stringify({
   suppressed: all.filter(ruleFor).map((i) => ({ ...i, suppressed: true, suppression_reason: ruleFor(i).reason })),
   metadata: { skillspector_version: '2.13.7', llm_requested: false },
   execution_successful: true,
-  analysis_completeness: { status, is_complete: !incomplete, execution_successful: !failed, ledger_exceptions: exceptions, limitations },
+  analysis_completeness: {
+    status, is_complete: !incomplete, execution_successful: !failed && !has('EXEC-FAILED'), ledger_exceptions: exceptions, limitations,
+    partially_inspected_files: new Set(exceptions.filter((e) => e.reason_code !== 'reference_missing').map((e) => e.path)).size + (has('UNCOUNTED') ? 1 : 0),
+    entirely_uninspected_files: 0,
+  },
 }));
 // Exit 1 above score 50, or for an incomplete analysis under --fail-on-incomplete.
 const exit = (score) => process.exit(score > 50 || (incomplete && args.includes('--fail-on-incomplete')) ? 1 : 0);

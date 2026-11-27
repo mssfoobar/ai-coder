@@ -43,12 +43,12 @@ test('with every partly read file named, the skill passes and the snapshot says 
 
 test('refused: a partly read file the list does not name, naming it', LIMIT, (t) => {
   const fx = partialApp(t, [PARSE.file, IMAGE.file], [PARSE]);
-  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /app-skill: the scanner read these files only in part, and no reviewed partial entry names them: opaque_content in PARTIAL-opaque_content/);
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /app-skill: the scanner could not fully analyse these files, and no reviewed partial entry names them: opaque_content in PARTIAL-opaque_content/);
 });
 
 test('refused: an entry naming a file the scanner read in full', LIMIT, (t) => {
   const fx = partialApp(t, [PARSE.file], [PARSE, { ...PARSE, file: 'SKILL.md' }]);
-  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /app-skill: partial entries that name no file the scanner read only in part, remove or correct them: static_parse_limit in SKILL\.md/);
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /app-skill: partial entries that name no exception the scanner reported, remove or correct them: static_parse_limit in SKILL\.md/);
 });
 
 test('refused: the right file with the wrong reason code', LIMIT, (t) => {
@@ -58,7 +58,7 @@ test('refused: the right file with the wrong reason code', LIMIT, (t) => {
 
 test('refused: an entry on a skill the scanner read in full', LIMIT, (t) => {
   const fx = partialApp(t, [], [PARSE]);
-  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /partial entries that name no file the scanner read only in part, remove or correct them: static_parse_limit in PARTIAL-static_parse_limit/);
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /partial entries that name no exception the scanner reported, remove or correct them: static_parse_limit in PARTIAL-static_parse_limit/);
 });
 
 test('refused: a degraded analyzer that no named file explains', LIMIT, (t) => {
@@ -74,6 +74,26 @@ test('refused: an analysis the scanner could not finish', LIMIT, (t) => {
 test('refused: a fatal exception, even when an entry names its file', LIMIT, (t) => {
   const fx = partialApp(t, [PARSE.file, 'SEVERE'], [PARSE, { ...PARSE, file: 'SEVERE' }]);
   assert.throws(() => fakePackBundle(fx.appFile, fx.out), /exceptions a partial-file entry cannot cover: static_parse_limit in SEVERE \(fatal\)/);
+});
+
+test('refused: a non-fatal exception that is not partial, such as a skipped file', LIMIT, (t) => {
+  const fx = partialApp(t, [PARSE.file, 'SKIPPED'], [PARSE, { ...PARSE, file: 'SKIPPED' }]);
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /cannot cover: static_parse_limit in SKIPPED \(skipped\)/);
+});
+
+test('refused: an exception about the scanner\'s own rule set', LIMIT, (t) => {
+  const fx = partialApp(t, [PARSE.file, 'SCOPED'], [PARSE, { ...PARSE, file: 'SCOPED' }]);
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /cannot cover: static_parse_limit in SCOPED \(scope rules\)/);
+});
+
+test('refused: an analysis that did not succeed, whatever status it reports', LIMIT, (t) => {
+  const fx = partialApp(t, [PARSE.file, 'EXEC-FAILED'], [PARSE]);
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /could not finish its analysis \(status partial\)/);
+});
+
+test('refused: the scanner counts more partly read files than it names', LIMIT, (t) => {
+  const fx = partialApp(t, [PARSE.file, 'UNCOUNTED'], [PARSE]);
+  assert.throws(() => fakePackBundle(fx.appFile, fx.out), /counts 2 files it could not fully read, more than the 1 named/);
 });
 
 test('refused: an analysis status the scanner does not document', LIMIT, (t) => {
