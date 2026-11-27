@@ -129,8 +129,8 @@ body { background: var(--paper); color: var(--ink); font-family: var(--read); te
 em, i { font-family: var(--read); font-style: italic; }
 ::selection { background: var(--selection); color: var(--ink); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-/* The link a keyboard reader meets first */
-[class*='skipToContent'] { background: var(--ink); color: var(--paper); font: 700 1rem/1 var(--frame); padding: 1rem 1.25rem; z-index: 300; }
+/* The link a keyboard reader meets first. "a[...]" so it outranks the theme's own class. */
+a[class*='skipToContent'] { background: var(--ink); color: var(--paper); font: 700 1rem/1 var(--frame); padding: 1rem 1.25rem; z-index: 300; box-shadow: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 h1, h2, h3, h4 { font-family: var(--frame); color: var(--ink); text-wrap: balance; }
@@ -319,7 +319,8 @@ html:not(.docs-doc-id-index) .onward { max-width: var(--measure); }
 .route a, .route .later { display: grid; grid-template-columns: 1.5rem 1fr; column-gap: 0.7rem; align-items: center;
   padding: 0.45rem 0.5rem; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 1rem; line-height: 1.3; }
 .route a:hover { background: var(--panel); color: var(--ink); }
-.route .later { color: var(--ink-2); }
+/* "span.later", not ".later": it must outrank the rule above wherever the minifier puts it */
+.route span.later { color: var(--ink-2); }
 .route .later small { grid-column: 2; font: 500 0.8125rem/1.3 var(--frame); }
 .route a[aria-current='page'] { font-weight: 800; }
 .here { display: block; margin: -0.35rem 0 0.35rem 2.7rem; font: 600 0.8125rem/1.3 var(--frame); color: var(--red-ink); }
@@ -354,9 +355,12 @@ html:not(.docs-doc-id-index) .onward { max-width: var(--measure); }
 .note { margin-top: 1.5rem; padding: 1rem 1.25rem 1.05rem; background: var(--tint); }
 .note-label { display: block; font: 800 0.9375rem/1.3 var(--frame); color: var(--red-ink); }
 .markdown .note p { margin-top: 0.3rem; }
-.note--not-built { background: none; border: 1.5px dashed var(--red); }
-html[data-theme='dark'] .note--not-built { border-color: var(--red-ink); }
-.note--not-built .note-label { color: var(--ink); }
+/* The doubled class is deliberate: the build's minifier merges rules that share declarations and
+   can move ".note" after a plain ".note--not-built", which filled this note with the tint. A
+   selector that outranks ".note" wins wherever it lands. A figure's boxes do the same. */
+.note.note--not-built { background: none; border: 1.5px dashed var(--red); }
+html[data-theme='dark'] .note.note--not-built { border-color: var(--red-ink); }
+.note.note--not-built .note-label { color: var(--ink); }
 /* Stock notes (admonitions) in the same shape */
 .theme-admonition { border: 0; border-radius: 0; background: var(--tint); box-shadow: none; color: var(--ink); }
 .theme-admonition [class*='admonitionHeading'] { font: 800 0.9375rem/1.3 var(--frame); text-transform: none; color: var(--red-ink); }
@@ -455,7 +459,7 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--code-edge); }
 .climb-index ol, .strip ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
 .markdown .climb-index li, .strip li { margin: 0; font-size: 0.75rem; font-weight: 600; line-height: 1.2; }
 .climb-index a, .strip a, .strip .later { display: block; padding: 0.5rem 0 0.4rem; color: var(--ink); text-decoration: none; }
-.climb-index .is-not-built a, .strip .later { color: var(--ink-2); }
+.climb-index .is-not-built a, .strip span.later { color: var(--ink-2); }
 .climb-index a:hover { color: var(--link-hover); }
 
 /* Docusaurus switches to its phone layout below 997px: the header keeps the name, the theme
