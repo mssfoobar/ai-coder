@@ -129,8 +129,10 @@ body { background: var(--paper); color: var(--ink); font-family: var(--read); te
 em, i { font-family: var(--read); font-style: italic; }
 ::selection { background: var(--selection); color: var(--ink); }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-/* The link a keyboard reader meets first. "a[...]" so it outranks the theme's own class. */
-a[class*='skipToContent'] { background: var(--ink); color: var(--paper); font: 700 1rem/1 var(--frame); padding: 1rem 1.25rem; z-index: 300; box-shadow: none; }
+/* The link a keyboard reader meets first. "a[...]" so it outranks the theme's own class, and
+   ":focus" so it outranks the theme's shadow, which is set on the focused link. */
+a[class*='skipToContent'] { background: var(--ink); color: var(--paper); font: 700 1rem/1 var(--frame); padding: 1rem 1.25rem; z-index: 300; }
+a[class*='skipToContent']:focus { box-shadow: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 h1, h2, h3, h4 { font-family: var(--frame); color: var(--ink); text-wrap: balance; }
