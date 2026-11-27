@@ -79,11 +79,99 @@ skill to a commit:
 | Field | What |
 | --- | --- |
 | `name` | the skill's name; it must match the `name` in its `SKILL.md` |
-| `kind` | `generic`, `aoh` or `outside` (from another organisation) |
-| `source`, `commit`, `path` | where the skill is: a git address, a full commit id and the folder in that repository |
+| `kind` | `own` (this pack's team) or `outside` (from another organisation) |
+| `source`, `commit`, `path` | where the skill is: a git address, a full commit id and the folder in that repository. An `own` skill may leave out both `source` and `commit`: it is then the pack's own repository at the commit the pack is read at (for a local file, `HEAD`, and a folder that differs from `HEAD` is refused). |
 | `licence` | the skill's licence. For our own skills it is the `LICENSE` file at the root of this repository: proprietary, for ST Engineering staff only. The bundle carries the licence file it finds beside the skill or at its repository's root. |
 | `hash` | the skill's content hash, as the open skills CLI computes it; `--write-hashes` fills an empty one |
 | `requires` | optional: the names of other skills in the manifest that this skill needs. The bundler pulls them in and puts each skill after the skills it requires. A required skill the manifest does not list, or a chain of `requires` that comes back to where it started, stops the bundle with a message naming the skills. |
+
+## Packs
+
+A pack is a manifest with three optional keys more. `registry/manifest.json` is
+the kit's own pack. The loader is strict: a key it does not know is an error.
+
+| Key | What |
+| --- | --- |
+| `name` | a short name, used in messages and in the bundle's file name (`<name>-<version>.tar`), so two packs can share an output folder |
+| `uses` | other packs to take skills from: each entry has `source`, a full `commit` and the `path` of the pack file, and `skills`, the names to take (left out: all). Each named skill brings what it `requires`. Used packs may use others; a pack that comes back into its own chain is refused. Only skills cross: a used pack's `prerequisites` never do. `skills` may be empty when `uses` is not. |
+| `prerequisites` | the tools the project needs: `name`, `command` (a bare program name), `args` (exactly one of `--version`, `-version`, `version`, `-V`, `-v`), `minVersion`, and optional `install` text; or `name` and `anyOf`, a list of such tools of which one must be ready |
+
+### Format versions
+
+`version` is the format's version, not the pack's: a pack's own version is the
+commit it is read at. Version 1 is the format as packs first shipped. Version 2
+adds two keys:
+
+| Key | What |
+| --- | --- |
+| `skills[].accepted` | scanner hits a person reviewed and accepted as correct: each entry has `rule` (the scanner's rule id, such as `PE3`), `file` (inside the skill folder), optional `message` (text the hit must contain) and `reason` (why the hit is correct as written, so a reviewer can check it against the file) |
+| `skills[].partial` | files the scanner could read only in part, each reviewed by a person: `file` (inside the skill folder), `code` (the scanner's reason code, such as `static_parse_limit` or `opaque_content`) and `reason` (why the file is safe as written) |
+| `prerequisites[].versionPattern` | for a tool whose first number is not its own: literal text, then one of `(\d+\.\d+\.\d+)`, `(\d+\.\d+(?:\.\d+)?)` or `(\d+\.\d+)`. Write a backslash before a character a regular expression treats specially. govulncheck prints Go's version first, so `govulncheck@v(\d+\.\d+\.\d+)`. Nothing else is allowed, so a pattern cannot keep `check` busy |
+
+A version 1 file that uses either key is refused, naming the key. Raise the
+format version with any change that a reader of the older format would get
+wrong.
+
+### Partly read files
+
+By default the bundler runs the scanner with `--fail-on-incomplete`, so a skill
+with a file the scanner could read only in part fails, whatever its score. A
+skill with a `partial` list is scanned without that flag, and the bundler checks
+the report itself:
+
+- every file the scanner read only in part (each exception other than a missing
+  reference) must be named by an entry with the same file and reason code;
+- every entry must name such a file: one that names nothing is stale or wrong;
+- every analyzer the scanner reports as degraded must be listed on a named
+  file's exception; a limitation no named exception lists fails the skill (an
+  image's exception lists every pattern analyzer, so naming one image explains
+  them all);
+- the scanner's own counts of files read in part or not at all may not exceed
+  the files named;
+- an analysis the scanner could not finish, an exception that is fatal or not
+  partial, and one about the scanner's own rule set all fail the skill.
+
+Most entries today are `static_parse_limit`: SkillSpector 2.13.7 reads
+JavaScript and TypeScript template literals, Python f-strings and some XML as
+shell text it cannot parse, so it leaves the file partly read. This is the known
+upstream issue [NVIDIA/SkillSpector#1165](https://github.com/NVIDIA/SkillSpector/issues/1165)
+(see also #884 and #694). Fixes are queued upstream for 2.14.0, which is not yet
+released. When the bundler's pinned scanner moves to 2.14.0, re-scan each skill
+and remove the entries that no longer match: the bundler refuses a stale entry,
+so the list must shrink then.
+
+Not every reason code means a file was read only in part. `reference_unresolved`
+means a link in the named file matched more than one bundled file: name the file
+that holds the link (often `SKILL.md`), and prefer qualifying the link instead.
+
+A named partial file does not change the score: a skill over the line still
+fails. The snapshot records the analysis status and how many reviewed partial
+files the skill has (`scan.analysis`, `scan.partialFiles`). Like `accepted`, the
+list travels with the skill.
+
+### Accepted hits
+
+The bundler hands a skill's `accepted` list to the scanner as its baseline:
+matching hits are dropped before the scanner scores the skill. The list travels
+with the skill, so a used pack's accepted hits apply to its skills wherever they
+are bundled. An entry that matches no hit stops the bundle: it is stale or
+wrong, and would hide a later hit nobody reviewed. An entry with no `message`
+covers every hit of its rule in its file, later ones included: give a `message`
+when only some hits were reviewed. The snapshot records how many entries
+matched and how many hits they dropped (`scan.accepted`, `scan.acceptedHits`).
+The scanner matches files and text without regard to case and applies the first
+matching entry only, so entries on one rule and file may not overlap. Accepting a hit does not make an incomplete analysis pass: a
+skill the scanner could not fully read still fails.
+
+`aikit skills bundle --pack <file>` resolves `uses` before bundling. The
+snapshot in the bundle records, for each skill, the pack it came from, and
+carries the root pack's `prerequisites`.
+
+`aikit check --pack <file> [--json]` runs the root pack's tools, each by its
+bare name with its `args`, no shell, from an empty folder, 5 seconds each, and
+reads the first `N.N` or `N.N.N` in its output, or the tool's `versionPattern`. It prints what needs doing, with the next step, or
+every row with `--json`; it exits 1 when anything needs doing. It never reads
+`uses` and never runs the `install` text.
 
 ## Extensions
 

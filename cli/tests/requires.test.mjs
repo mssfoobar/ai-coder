@@ -13,7 +13,7 @@ import { git, scratch, skillMd } from './fixtures/scratch.mjs';
 
 const COMMIT = 'a'.repeat(40);
 const ROOT = join(import.meta.dirname, '..', '..');
-const entry = (name, requires) => ({ name, kind: 'generic', source: 'file:///x', commit: COMMIT, path: `skills/${name}`, licence: 'MIT', ...(requires ? { requires } : {}) });
+const entry = (name, requires) => ({ name, kind: 'own', source: 'file:///x', commit: COMMIT, path: `skills/${name}`, licence: 'MIT', ...(requires ? { requires } : {}) });
 const manifest = (...skills) => ({ version: 1, registry: 'https://github.com/acme/skills.git', skills });
 const names = (skills) => skills.map((s) => s.name);
 

@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fetchAtPin } from './fetch.mjs';
 import { hashFiles, sha256, skillFiles } from './hash.mjs';
-import { checkSkillName, loadManifest, selectSkills } from './manifest.mjs';
+import { checkSkillName, selectSkills } from './manifest.mjs';
+import { resolvePack } from './resolve.mjs';
 import { scanSkill } from './scan.mjs';
 import { FIXED_COMMIT_ENV, runGit } from './git.mjs';
 import { writeTar } from './tar.mjs';
@@ -15,7 +16,8 @@ import { NAME, VERSION } from './name.mjs';
 export const VERSION_PATTERN = /^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 const LICENCE_FILE = /^(licen[cs]e|copying)(\.(md|txt))?$/i;
 
-export const bundleFileName = (version) => `skills-${version}.tar`;
+// A pack's name, when it has one, so two packs can share an output folder.
+export const bundleFileName = (version, name) => `${name ?? 'skills'}-${version}.tar`;
 
 // The licence text that travels with a skill: a licence file in the skill folder,
 // else at the repository root. An outside skill without one is refused; for our
@@ -47,7 +49,7 @@ function processEntry(entry, { work, repo, scanner, env }) {
   const files = skillFiles(dir);
   const hash = hashFiles(files);
   if (entry.hash && entry.hash !== hash) throw new Error(`hash ${hash} differs from the manifest's ${entry.hash}`);
-  const scan = scanSkill(dir, { command: scanner, env, workDir: work });
+  const scan = scanSkill(dir, { command: scanner, env, workDir: work, accepted: entry.accepted ?? [], partial: entry.partial ?? [] });
   if (hashFiles(skillFiles(dir)) !== hash) throw new Error('the scanner changed the skill folder');
   const repoRoot = dir.slice(0, dir.length - entry.path.length - 1);
   const licence = licenceText(entry, dir, repoRoot);
@@ -59,7 +61,7 @@ function processEntry(entry, { work, repo, scanner, env }) {
   return {
     snapshot: {
       ...entry, hash, at,
-      scan: { tool: scan.tool, version: scan.version, result: scan.result, score: r.score, recommendation: r.recommendation, findings: scan.report.issues?.length ?? 0, seconds: scan.seconds },
+      scan: { tool: scan.tool, version: scan.version, result: scan.result, score: r.score, recommendation: r.recommendation, findings: scan.report.issues?.length ?? 0, accepted: scan.accepted, acceptedHits: scan.acceptedHits, analysis: scan.analysis, partialFiles: scan.partialFiles, seconds: scan.seconds },
     },
     report: Buffer.from(`${JSON.stringify(scan.report, null, 2)}\n`),
     licence,
@@ -102,28 +104,33 @@ export function checkTreeHashes(source, ref, skills, work, parentEnv) {
 // A git environment that ignores the user's and the system's settings.
 const isolatedGit = (env) => ({ ...env, ...FIXED_COMMIT_ENV, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' });
 
-// `skills` names the skills to bundle (all when empty); each one's `requires`
-// are pulled in, and every skill comes after the skills it requires.
-export function buildBundle({ manifestFile, version, outDir, skills = [], writeHashes = false, scanner, env = process.env, log = () => {} }) {
+// `packFile` is the pack (`manifestFile` is the other spelling); its `uses` are
+// resolved first. `skills` names the skills to bundle (all when empty); each
+// one's `requires` are pulled in, and every skill comes after the skills it
+// requires. The snapshot records each skill's home pack and carries the root
+// pack's prerequisites, never a used pack's.
+export function buildBundle({ packFile, manifestFile, version, outDir, skills = [], writeHashes = false, scanner, env = process.env, log = () => {} }) {
   if (!VERSION_PATTERN.test(version ?? '')) throw new Error(`version must look like v1.2.3 or v1.2.3-pre, got ${version}`);
-  const original = readFileSync(manifestFile);
-  const manifest = loadManifest(manifestFile);
-  const chosen = selectSkills(manifest, skills);
-  const file = join(outDir, bundleFileName(version));
-  if (existsSync(file)) throw new Error(`${file} already exists`);
+  const packPath = packFile ?? manifestFile;
+  const original = readFileSync(packPath);
   const work = realpathSync(mkdtempSync(join(tmpdir(), `${NAME}-bundle-`)));
   try {
+    const resolved = resolvePack(packPath, { work });
+    const manifest = resolved.pack;
+    const chosen = selectSkills({ skills: resolved.skills }, skills);
+    const file = join(outDir, bundleFileName(version, manifest.name));
+    if (existsSync(file)) throw new Error(`${file} already exists`);
     const repo = join(work, 'registry');
     const gitEnv = isolatedGit(env);
     runGit(['init', '-q', '-b', 'main', repo], { env: gitEnv });
     const done = chosen.map((entry) => {
-      log(`${entry.name}: fetching ${entry.source} at ${entry.commit}`);
+      log(`${entry.name} (${entry.pack}): fetching ${entry.source} at ${entry.commit}`);
       try {
         const result = processEntry(entry, { work, repo, scanner, env });
-        log(`${entry.name}: hash ${result.snapshot.hash}; ${result.snapshot.scan.tool} ${result.snapshot.scan.version} ${result.snapshot.scan.result} (score ${result.snapshot.scan.score}, ${result.snapshot.scan.findings} findings, ${result.snapshot.scan.seconds}s)`);
+        log(`${entry.name}: hash ${result.snapshot.hash}; ${result.snapshot.scan.tool} ${result.snapshot.scan.version} ${result.snapshot.scan.result} (score ${result.snapshot.scan.score}, ${result.snapshot.scan.findings} findings, ${result.snapshot.scan.acceptedHits} accepted by ${result.snapshot.scan.accepted} entries, analysis ${result.snapshot.scan.analysis}${result.snapshot.scan.partialFiles ? ` (${result.snapshot.scan.partialFiles} reviewed partial files)` : ''}, ${result.snapshot.scan.seconds}s)`);
         return result;
       } catch (error) {
-        throw new Error(`${entry.name}: ${error.message}`);
+        throw new Error(`${entry.name}: ${error.message} (a skill of pack ${entry.pack})`);
       }
     });
     // -f: a .gitignore inside a skill must not drop a file that was hashed.
@@ -135,7 +142,11 @@ export function buildBundle({ manifestFile, version, outDir, skills = [], writeH
     runGit(['-C', repo, 'bundle', 'create', '-q', gitBundle, 'HEAD', 'main', version], { env: gitEnv });
     checkTreeHashes(gitBundle, version, done.map((d) => d.snapshot), work, gitEnv);
 
-    const snapshot = { version: manifest.version, registry: manifest.registry, tag: version, commit, builtBy: `${NAME} ${VERSION}`, skills: done.map((d) => d.snapshot) };
+    const snapshot = {
+      // Format 2: a snapshot may carry a used pack's accepted hits, whatever the root's format.
+      version: 2, ...(manifest.name ? { name: manifest.name } : {}), registry: manifest.registry, tag: version, commit, builtBy: `${NAME} ${VERSION}`,
+      skills: done.map((d) => d.snapshot), ...(manifest.prerequisites ? { prerequisites: manifest.prerequisites } : {}),
+    };
     const entries = [
       { name: 'repo.bundle', data: readFileSync(gitBundle) },
       { name: 'manifest.json', data: Buffer.from(`${JSON.stringify(snapshot, null, 2)}\n`) },
@@ -149,9 +160,10 @@ export function buildBundle({ manifestFile, version, outDir, skills = [], writeH
 
     if (writeHashes) {
       const data = JSON.parse(original);
+      // The loop visits this pack's own entries only: a used pack's hashes live in its own file.
       const hashes = new Map(done.map((d) => [d.snapshot.name, d.snapshot.hash]));
       for (const s of data.skills) if (!s.hash && hashes.has(s.name)) s.hash = hashes.get(s.name);
-      writeFileSync(manifestFile, `${JSON.stringify(data, null, 2)}\n`);
+      writeFileSync(packPath, `${JSON.stringify(data, null, 2)}\n`);
     }
     return { file, snapshot, size: statSync(file).size, entries: entries.map((e) => ({ name: e.name, size: e.data.length })) };
   } finally {

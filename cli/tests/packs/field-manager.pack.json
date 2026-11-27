@@ -1,0 +1,213 @@
+{
+  "version": 2,
+  "name": "field-manager",
+  "registry": "https://github.com/mssfoobar/field-manager.git",
+  "uses": [
+    {
+      "source": "https://github.com/mssfoobar/ai-coder.git",
+      "commit": "6ea44f4a7168bb9170d3cf1148f2be446744fc2f",
+      "path": "registry/manifest.json",
+      "skills": [
+        "agent-context"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "aoh-compose",
+      "kind": "outside",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "3cf864a815dee5bf00196c24b6f29c10a58a8f18",
+      "path": "agents/skills/aoh-compose",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-conventions",
+      "kind": "outside",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "3cf864a815dee5bf00196c24b6f29c10a58a8f18",
+      "path": "agents/skills/aoh-conventions",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-dashboard",
+      "kind": "outside",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "3cf864a815dee5bf00196c24b6f29c10a58a8f18",
+      "path": "agents/skills/aoh-dashboard",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-design",
+      "kind": "outside",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "3cf864a815dee5bf00196c24b6f29c10a58a8f18",
+      "path": "agents/skills/aoh-design",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-error-handling",
+      "kind": "outside",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "3cf864a815dee5bf00196c24b6f29c10a58a8f18",
+      "path": "agents/skills/aoh-error-handling",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": "6724e16948a161843c84c82fd3a7c720acaba92a6429b59098b57c7def6ee533"
+    },
+    {
+      "name": "aoh-form-integration",
+      "kind": "outside",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "3cf864a815dee5bf00196c24b6f29c10a58a8f18",
+      "path": "agents/skills/aoh-form-integration",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-gis-integration",
+      "kind": "outside",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "3cf864a815dee5bf00196c24b6f29c10a58a8f18",
+      "path": "agents/skills/aoh-gis-integration",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-go-init",
+      "kind": "outside",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "3cf864a815dee5bf00196c24b6f29c10a58a8f18",
+      "path": "agents/skills/aoh-go-init",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-knowledge",
+      "kind": "outside",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "3cf864a815dee5bf00196c24b6f29c10a58a8f18",
+      "path": "agents/skills/aoh-knowledge",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-msr-integration",
+      "kind": "outside",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "3cf864a815dee5bf00196c24b6f29c10a58a8f18",
+      "path": "agents/skills/aoh-msr-integration",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-unh-integration",
+      "kind": "outside",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "3cf864a815dee5bf00196c24b6f29c10a58a8f18",
+      "path": "agents/skills/aoh-unh-integration",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-web-init",
+      "kind": "outside",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "3cf864a815dee5bf00196c24b6f29c10a58a8f18",
+      "path": "agents/skills/aoh-web-init",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-wfe-designer",
+      "kind": "outside",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "3cf864a815dee5bf00196c24b6f29c10a58a8f18",
+      "path": "agents/skills/aoh-wfe-designer",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    },
+    {
+      "name": "aoh-wfe-worker",
+      "kind": "outside",
+      "source": "https://github.com/mssfoobar/ops-hub.git",
+      "commit": "3cf864a815dee5bf00196c24b6f29c10a58a8f18",
+      "path": "agents/skills/aoh-wfe-worker",
+      "licence": "UNLICENSED (proprietary; LICENSE at the ops-hub root)",
+      "hash": ""
+    }
+  ],
+  "prerequisites": [
+    {
+      "name": "Node.js",
+      "command": "node",
+      "args": [
+        "--version"
+      ],
+      "minVersion": "22.20.0"
+    },
+    {
+      "name": "npm",
+      "command": "npm",
+      "args": [
+        "--version"
+      ],
+      "minVersion": "11.16.0",
+      "install": "npm install -g npm@11.16.0"
+    },
+    {
+      "name": "Go",
+      "command": "go",
+      "args": [
+        "version"
+      ],
+      "minVersion": "1.26.11"
+    },
+    {
+      "name": "Git",
+      "command": "git",
+      "args": [
+        "--version"
+      ],
+      "minVersion": "2.30.0"
+    },
+    {
+      "name": "make",
+      "command": "make",
+      "args": [
+        "--version"
+      ],
+      "minVersion": "3.81.0"
+    },
+    {
+      "name": "gosec",
+      "command": "gosec",
+      "args": [
+        "--version"
+      ],
+      "minVersion": "2.30.0",
+      "install": "npm run sast:install"
+    },
+    {
+      "name": "govulncheck",
+      "command": "govulncheck",
+      "args": [
+        "-version"
+      ],
+      "minVersion": "1.10.0",
+      "versionPattern": "govulncheck@v(\\d+\\.\\d+\\.\\d+)",
+      "install": "npm run sast:install"
+    },
+    {
+      "name": "GitHub CLI",
+      "command": "gh",
+      "args": [
+        "--version"
+      ],
+      "minVersion": "2.0.0"
+    }
+  ]
+}
