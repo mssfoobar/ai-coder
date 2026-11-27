@@ -66,7 +66,7 @@ function metadataOf(front) {
   return found;
 }
 
-/** Each skill's version and status, from the front matter of its SKILL.md. */
+/** Each skill's version and status, from the front matter of its SKILL.md, and whether its folder holds tests. */
 export function skillFacts(root) {
   const dir = join(root, 'agents/skills');
   if (!existsSync(dir)) throw new FactError(`kit-facts: agents/skills is missing (looked in ${root})`);
@@ -94,6 +94,8 @@ export function skillFacts(root) {
       version,
       status,
       betaNote: beta ? beta.replace(/\s+/g, ' ').trim() : null,
+      // The install commands remove a skill's own tests from the copy; only a skill that has some needs that line.
+      tests: existsSync(join(dir, name, 'tests')),
     };
   }
   for (const needed of ['agent-readiness', 'agent-context', 'verify-changes']) {

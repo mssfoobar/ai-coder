@@ -1,5 +1,6 @@
 // The home page's picture: the method as stairs. The assessment is the ground you stand on; each
-// stage is one step higher. Under the ground line, the same five columns say what each one is.
+// stage is one step higher. Under the ground line, the same five columns say what you do at each
+// one and what the kit gives you for it.
 import React from 'react';
 import Link from '@docusaurus/Link';
 import { stops, stateWords } from '../data/stages';
@@ -35,30 +36,15 @@ export default function Climb() {
               <span className="state">{stateWords[stop.state]}</span>
             </div>
             <div className="step-detail">
-              <p>{stop.sentence}</p>
-              <dl>
-                {stop.youDo && (
-                  <>
-                    <dt>You do</dt>
-                    <dd>{stop.youDo}</dd>
-                  </>
-                )}
-                {stop.youGet && (
-                  <>
-                    <dt>You get</dt>
-                    <dd>{stop.youGet}</dd>
-                  </>
-                )}
-                <dt>From the kit</dt>
-                <dd>
-                  {stop.kit.skill && <code>{stop.kit.skill}</code>}
-                  {stop.kit.skill && stop.kit.words && ' '}
-                  {stop.kit.words}
-                </dd>
-              </dl>
-              {stop.href && stop.title && (
+              <p>{stop.what}</p>
+              <p className="step-kit">
+                {stop.kit.before}
+                {stop.kit.code && <code>{stop.kit.code}</code>}
+                {stop.kit.after}
+              </p>
+              {stop.href && (stop.linkText ?? stop.title) && (
                 <p className="step-link">
-                  <Link to={stop.href}>{stop.title}</Link>
+                  <Link to={stop.href}>{stop.linkText ?? stop.title}</Link>
                 </p>
               )}
             </div>
@@ -76,7 +62,7 @@ export default function Climb() {
         <li>
           <span className="key key--open" aria-hidden="true" />A stage that is not built yet
         </li>
-        <li>You can stop after any stage. What you have still works.</li>
+        <li>You can stop after any stage, and what you have set up by then keeps working.</li>
       </ul>
     </>
   );

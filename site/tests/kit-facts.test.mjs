@@ -2,7 +2,7 @@
 // Each case runs it on a fixture copy of the sources, never on the real files.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
@@ -56,6 +56,15 @@ test('stops on a missing file, naming it', () => {
   const result = run();
   assert.equal(result.status, 1);
   assert.match(result.stderr, /README\.md is missing/);
+});
+
+test('says for each skill whether its folder holds tests of its own', () => {
+  // The fixture copies each SKILL.md only, so no skill has a tests folder until one is made here.
+  mkdirSync(join(root, 'agents/skills/verify-changes/tests'));
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  const facts = JSON.parse(readFileSync(join(root, 'facts.json'), 'utf8'));
+  assert.deepEqual([facts.skills['verify-changes'].tests, facts.skills['agent-context'].tests], [true, false]);
 });
 
 test('reads version and status only under metadata:, not from another block', () => {

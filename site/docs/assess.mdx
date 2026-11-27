@@ -6,65 +6,140 @@ sidebar_label: Assess
 
 import Note from '@site/src/components/Note';
 import Say from '@site/src/components/Say';
-import { BetaNote, CategoryTable, CriteriaCount, InstallBlock, StartHereList } from '@site/src/components/Facts';
-import { ReadsFlow, ReportSheet } from '@site/src/components/Figures';
+import Shot from '@site/src/components/Shot';
+import { BetaNote, CategoryCount, CategoryTable, CriteriaCount, InstallBlock, StartHereCount, StartHereList } from '@site/src/components/Facts';
+import { ReadsFlow } from '@site/src/components/Figures';
 
 # Assess your repository
 
-Your coding agent reads your repository against <CriteriaCount /> criteria and gives you a to-do list.
-The list matters more than the score.
+The assessment is a skill: a set of written instructions that your coding agent follows. The agent
+reads your repository, checks it against <CriteriaCount /> criteria and writes a report. The report
+is a to-do list that begins with what to fix first. It also gives a score, but the list matters
+more than the score.
 
-<BetaNote />
+<BetaNote>
 
-## What you get {#get}
+The assessment is in beta. Each result follows a fixed table of criteria, and the arithmetic of the
+score is checked. What has not been measured yet, for this version of the table, is how
+consistently two runs judge the same repository. Read a report as a first pass.
 
-One page, `readiness.html`, that opens from your disk. It reads from top to bottom in the order you
-should act.
+</BetaNote>
 
-<ReportSheet />
+## Before you start {#before}
 
-### What it puts first
+You need three things:
 
-<StartHereList />
+- A coding agent that can read skills. This page is written for Claude Code. Another agent works
+  too, if it can read files and run commands.
+- Node.js version 22 or later.
+- The GitHub command-line tool, `gh`, signed in to an account that can open the kit's repository.
+  The repository is private.
 
-## What it reads {#reads}
+The assessment reads the files that git tracks and the git history, and it changes nothing in your
+repository. It does not run your code, install anything or contact a network unless you allow it.
+You decide that in step 2, when the agent agrees with you what it may do.
 
-Tracked files and git history. It does not run your code, install anything or contact a network,
-unless you allow it.
+## Step 1. Copy the assessment into your repository {#install}
 
-<ReadsFlow />
-
-## What it checks {#checks}
-
-<CategoryTable />
-
-## Install it {#install}
-
-You need a coding agent that reads skills, Node.js 22 or later, and the GitHub command-line tool
-(`gh`) signed in with access to the kit. From the root of your repository, for Claude Code:
+Run these commands from the root of your repository. They are for Claude Code.
 
 <InstallBlock />
 
-For another agent, copy the same folder to where that agent looks for skills. That is often
-`.agents/skills/`. To install it for yourself across all your repositories, use `~/.claude/skills/`
-instead.
+The commands download the kit to a temporary folder and copy one folder from it,
+`agent-readiness`, into `.claude/skills/`. That is where Claude Code looks for skills. The last
+command removes the kit's own tests from your copy.
+
+If you use another agent, copy the same folder to the place where that agent looks for skills. That
+is often `.agents/skills/`. If you want the assessment in all your repositories, copy it to
+`~/.claude/skills/` instead.
 
 <Note label="Not built yet" notBuilt>
 
-A one-command install. This section changes when it is ready.
+Installing the assessment with one command. This step will change when that is ready.
 
 </Note>
 
-## Run it {#run}
+## Step 2. Ask your agent to assess the repository {#run}
+
+Start your agent in the repository and give it this request:
 
 <Say>Assess this repository's readiness for AI coding agents.</Say>
 
-1. The agent agrees the scope with you: what to read, and whether it may read your forge and tracker.
-2. It tells you which applications it found.
-3. It checks each criterion and writes the report to a folder outside your repository.
-4. Open `readiness.html`.
+The agent does not start the assessment at once. First it agrees the scope with you: which folders
+it will read, and whether it may also read the service that hosts your repository, such as GitHub,
+and your issue tracker. The kit calls the hosting service a forge. If you say no to those, the
+criteria that need them are marked "not checked" in the report. The agent runs none of your
+commands unless you ask it to.
 
-## Run it again {#again}
+<Shot name="terminal-scope" />
 
-Fix a few things, then run it again into the same folder. The reports become a history, and each
-new one shows what changed.
+Next the agent tells you which applications it found. An application is a part of the repository
+that is built and run on its own, such as one service. Then the agent checks each criterion and
+writes the report to a folder outside your repository.
+
+When it has finished, the agent gives you a summary. It names the "Start here" items that are still
+open, says how many other criteria are open and what it could not check, and gives the report's
+level, which is a score from 1 to 5, and the path of the report.
+
+<Shot name="terminal-summary" />
+
+## Step 3. Open the report and read it from the top {#report}
+
+The report is one page, `readiness.html`, in the folder the agent named. Open it in your browser.
+It opens from your disk and loads nothing from a network.
+
+<Shot name="report-first" />
+
+The report reads from top to bottom in the order you should act. These are its first five parts:
+
+1. **Score.** A level from 1 to 5 and the share of criteria that pass. It is a summary of the
+   list below it, not a target. Criteria that do not apply to your repository are left out of the
+   score, so it can count fewer than <CriteriaCount />.
+2. **Start here.** Up to <StartHereCount /> things to do first, in order. Read this part first.
+3. **To do.** Every other criterion that is not done, by category, with what was found. The most
+   useful ones come with a proposed fix.
+4. **Open items in detail.** The evidence for each item that is not done yet. Each one stays closed
+   until you open it.
+5. **What passed.** This part also stays closed until you open it. Each result shows its evidence.
+
+The level in the report is not a stage of the method. It only summarises this one report.
+
+### What the "Start here" list holds {#start-here}
+
+The list holds the same <StartHereCount /> items in every report, in this order. An item that your
+repository already passes is marked "Done".
+
+<StartHereList />
+
+CI is short for continuous integration: a service that runs your checks on every change.
+"Sandboxed" means that the agent runs inside limits on what it can reach and change.
+
+## Step 4. Fix a few items, then assess again {#again}
+
+Work through the "Start here" items in order. The next page,
+[Set your repository up](/set-up), takes you through the first of them.
+
+Then ask for the assessment again, and have the agent write the report to the same folder as
+before. Start a new conversation with your agent for it, which is called a new session: the
+session that made the changes should not be the one that assesses them. The reports in that folder become a history, and each new report lists what
+changed since the last report it can be compared with.
+
+<Shot name="report-changes" />
+
+## What the assessment reads {#reads}
+
+<ReadsFlow />
+
+## What the assessment checks {#checks}
+
+The <CriteriaCount /> criteria fall into <CategoryCount /> categories.
+
+<CategoryTable />
+
+To read every criterion and the reason it is asked, run this from the root of your repository. It
+prints the criteria table and writes no file.
+
+```sh
+node .claude/skills/agent-readiness/scripts/readiness.mjs \
+  criteria
+```
