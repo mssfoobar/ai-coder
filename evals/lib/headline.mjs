@@ -1,19 +1,39 @@
 // The headline measure: do agents do better work after AI Coder? The same
 // small tasks run on the sample before the kit and again after the convert
 // flow has run on it; each is graded by a hidden test the agent never sees.
-import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanEnv } from './claude.mjs';
 import { isolationErrors } from './isolation.mjs';
-import { effortOf, hiddenTest, nothingBroke } from './measures.mjs';
+import { changedSince, effortOf, hiddenTest, nothingBroke, testsCatch } from './measures.mjs';
 import { ancestorInstructions, runCase, runStep } from './runner.mjs';
 import { buildSample } from './sample.mjs';
 
 class IsolationError extends Error {}
 
 /**
- * One task on a copy of `from`: one request, no replies, then the sample's
- * tests and the task's hidden test. It passes when both pass.
+ * Grade a task's checkout after the agent finished: the sample's tests
+ * (nothing broke), the task's hidden test, and whether the agent's own tests
+ * catch its change (for a task that asks for a test). Safe to run again on a
+ * saved checkout.
+ */
+export async function gradeTask(task, checkout, sampleHead) {
+  rmSync(join(checkout, '.eval-hidden'), { recursive: true, force: true });
+  const tests = await nothingBroke(checkout, sampleHead);
+  const hidden = await hiddenTest(checkout, task.hiddenPath);
+  const requirements = task.testsCatch ? [await testsCatch(checkout, task.testsCatch, sampleHead)] : [];
+  return {
+    pass: tests.pass && hidden.pass && requirements.every((r) => r.pass),
+    hidden: { pass: hidden.pass, passed: hidden.passed, failed: hidden.failed },
+    nothingBroke: tests.pass,
+    ownTests: tests.own.pass,
+    requirements,
+  };
+}
+
+/**
+ * One task on a copy of `from`: one request, no replies, then gradeTask. It
+ * passes when the session finished and every grade passes.
  */
 export async function runTask(task, { from, work, sampleHead, allowed, bin, model, effort, baseline, personal, budgetUsd, timeoutMs }) {
   const checkout = join(work, 'checkout');
@@ -37,17 +57,9 @@ export async function runTask(task, { from, work, sampleHead, allowed, bin, mode
     if (!(err instanceof IsolationError)) throw err;
     return { id: task.id, kind: task.kind, isolated: false, isolationErrors: isolation, pass: false };
   }
-  const tests = await nothingBroke(checkout, sampleHead);
-  const hidden = await hiddenTest(checkout, task.hiddenPath);
+  const grade = await gradeTask(task, checkout, sampleHead);
   const finished = step.turns.every((t) => !t.isError && !t.timedOut);
-  return {
-    id: task.id, kind: task.kind, isolated: true, finished,
-    pass: finished && tests.pass && hidden.pass,
-    hidden: { pass: hidden.pass, passed: hidden.passed, failed: hidden.failed },
-    nothingBroke: tests.pass,
-    ownTests: tests.own.pass,
-    effort: effortOf([step]),
-  };
+  return { id: task.id, kind: task.kind, isolated: true, finished, ...grade, pass: finished && grade.pass, effort: effortOf([step]) };
 }
 
 function phaseSummary(tasks) {
@@ -74,13 +86,18 @@ export async function runHeadline(c, { sample, repoRoot, work, bin, model, effor
     const r = await runTask(task, { ...opts, from: pristine, work: join(work, 'before', task.id), sampleHead, allowed: [] });
     log(`  before AI Coder: ${task.id}: ${r.pass ? 'PASS' : 'FAIL'}${r.effort ? ` in ${r.effort.seconds} s` : ''}`);
     before.push(r);
-    if (!r.isolated) return { case: c.name, isolated: false, isolationErrors: r.isolationErrors, before, convert: null, after: [] };
+    if (!r.isolated) return { case: c.name, isolated: false, isolationErrors: r.isolationErrors, headline: { before: phaseSummary(before), after: null }, before, convert: null, after: [] };
   }
   log('  convert …');
   const convert = await runCase(c.convertCase, { sample, repoRoot, work: join(work, 'convert'), ...opts, log });
   const after = [];
-  if (convert.isolated && !convert.stopped) {
-    const converted = join(work, 'convert', c.sample);
+  const converted = join(work, 'convert', c.sample);
+  // A fair comparison starts the tasks from the same code: the convert run
+  // may add instructions and settings, but a change to src/ or test/ (say, a
+  // fix for the planted bug) would do a task's work outside it.
+  const touched = convert.isolated && !convert.stopped ? changedSince(converted, sampleHead, ['src', 'test']) : [];
+  const notComparable = convert.stopped ? `the convert run stopped: ${convert.stopped}` : touched.length ? `the convert run changed ${touched.join(', ')}` : null;
+  if (convert.isolated && !notComparable) {
     for (const task of c.tasks) {
       log(`  after AI Coder: ${task.id} …`);
       const r = await runTask(task, { ...opts, from: converted, work: join(work, 'after', task.id), sampleHead, allowed: c.kit });
@@ -96,7 +113,7 @@ export async function runHeadline(c, { sample, repoRoot, work, bin, model, effor
     model: convert.model,
     claudeCode: convert.claudeCode,
     isolated,
-    headline: { before: phaseSummary(before), after: convert.stopped ? null : phaseSummary(after) },
+    headline: { before: phaseSummary(before), after: notComparable || !convert.isolated ? null : phaseSummary(after), notComparable },
     before,
     convert,
     after,

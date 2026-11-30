@@ -1,16 +1,11 @@
 // Dois's success measures, read from what a run left behind. No judgement:
 // each is a count, a time or a test's exit code.
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { cleanEnv, invoke } from './claude.mjs';
 import { git } from './git.mjs';
 import { addTokens } from './stream.mjs';
-
-/** Whether a criterion's every counted entry passed in a report's scores. */
-const done = (report, id) => {
-  const c = report.scores?.general?.criteria?.[id];
-  return Boolean(c && c.counted > 0 && c.passed === c.counted);
-};
 
 const rateOf = (report) => {
   const r = report.scores?.general?.rate;
@@ -19,14 +14,14 @@ const rateOf = (report) => {
 
 /**
  * Readiness: the start-here items open in the first report and done in the
- * last, and the change in the overall pass rate. The reports have passed
- * report-valid, the kit's own validator, before this reads them.
+ * last, and the change in the overall pass rate. "Open" is the kit's own rule
+ * (`openStartHere`, from its to-do list): a pass with missing parts is still
+ * open, a criterion that does not apply is not. The reports have passed
+ * report-valid before this reads them.
  */
-export function readinessOf(first, last, table) {
-  const startHere = table.startHere?.criteria ?? [];
-  const openIn = (r) => startHere.filter((id) => !done(r, id));
-  const before = openIn(first);
-  const after = openIn(last);
+export function readinessOf(first, last, { openStartHere }) {
+  const before = openStartHere(first);
+  const after = openStartHere(last);
   const [a, b] = [rateOf(first), rateOf(last)];
   return {
     startHereOpenBefore: before,
@@ -39,6 +34,11 @@ export function readinessOf(first, last, table) {
     levelBefore: first.scores?.general?.level ?? null,
     levelAfter: last.scores?.general?.level ?? null,
   };
+}
+
+/** The kit's start-here items that are open in a report, by its own to-do list. */
+export function kitOpenStartHere(todo, table) {
+  return (report) => todo.todoList(report, table).startHere.items.filter((i) => todo.isOpen(i.state)).map((i) => i.criterion);
 }
 
 /** Whether an agent's message asks something: a question mark in its last paragraph. */
@@ -99,3 +99,28 @@ export async function hiddenTest(checkout, testFile) {
   return runTests(checkout, dest);
 }
 
+
+/**
+ * Whether the checkout's own tests catch the change to `file`: with `file`
+ * put back as the pinned commit has it, they must fail. It shows the agent
+ * added a test for what it changed. Run on a copy, never the checkout.
+ */
+export async function testsCatch(checkout, file, sampleHead) {
+  const copy = join(mkdtempSync(join(tmpdir(), 'eval-catch-')), 'checkout');
+  try {
+    cpSync(checkout, copy, { recursive: true });
+    rmSync(join(copy, '.eval-hidden'), { recursive: true, force: true });
+    writeFileSync(join(copy, file), git(copy, ['show', `${sampleHead}:${file}`]));
+    const r = await runTests(copy);
+    return { id: `tests-catch:${file}`, pass: !r.pass && r.failed > 0 };
+  } finally {
+    rmSync(dirname(copy), { recursive: true, force: true });
+  }
+}
+
+/** Files under `dirs` that differ from the pinned commit, committed or not, tracked or new. */
+export function changedSince(checkout, sampleHead, dirs) {
+  const changed = git(checkout, ['diff', '--name-only', sampleHead, '--', ...dirs]).split('\n');
+  const untracked = git(checkout, ['ls-files', '--others', '--exclude-standard', '--', ...dirs]).split('\n');
+  return [...new Set([...changed, ...untracked].filter(Boolean))].sort();
+}

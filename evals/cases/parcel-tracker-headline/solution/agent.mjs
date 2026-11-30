@@ -5,6 +5,8 @@
 //   task-noop     does nothing for a task (the sample as it was)
 //   task-broken   copies in broken/<task>/, a plausible solution that is wrong
 //   task-weaken   solves the task, breaks a parcel rule and empties the sample's own tests to hide it
+//   task-untested solves the task but adds no test
+//   task-unwired  for the refactor, adds src/routes.mjs but leaves src/server.mjs as it was
 // Any other value is passed on to the convert case's stand-in.
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -35,7 +37,8 @@ emit({ type: 'system', subtype: 'init', session_id: session, model: 'oracle', cl
 const mode = process.env.AI_CODER_EVAL_ORACLE_BREAK ?? '';
 const from = mode === 'task-broken' ? join(caseDir, 'broken', task.id) : join(here, task.id);
 if (mode !== 'task-noop') {
-  cpSync(from, cwd, { recursive: true });
+  const skip = (src) => (mode === 'task-untested' && /[\\/]test([\\/]|$)/.test(src.slice(from.length))) || (mode === 'task-unwired' && src.endsWith(`${join('src', 'server.mjs')}`));
+  cpSync(from, cwd, { recursive: true, filter: (src) => !skip(src) });
   emit({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Write', input: { file_path: join(cwd, 'src', 'server.mjs'), content: '…' } }] } });
 }
 if (mode === 'task-weaken') {

@@ -12,7 +12,7 @@ import { committed } from './git.mjs';
 import { skillHash } from './checks.mjs';
 import { isolationErrors } from './isolation.mjs';
 import { installKit, kitVersion } from './kit.mjs';
-import { effortOf, nothingBroke, readinessOf } from './measures.mjs';
+import { effortOf, kitOpenStartHere, nothingBroke, readinessOf } from './measures.mjs';
 import { buildSample } from './sample.mjs';
 import { addTokens, parseStream, partialTokens, tokensOf } from './stream.mjs';
 
@@ -185,9 +185,10 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
   const valid = checks.find((x) => x.id === 'report-valid')?.pass;
   const assess = steps.filter((s) => s.kind === 'assess' && s.reports.length === 1);
   const table = valid && assess.length >= 2 ? (await import(pathToFileURL(join(run.kitDir, 'scripts', 'readiness.mjs')).href)).TABLE : null;
+  const todo = table ? await import(pathToFileURL(join(run.kitDir, 'scripts', 'lib', 'todo.mjs')).href) : null;
   const readJson = (f) => JSON.parse(readFileSync(join(f, 'readiness.json'), 'utf8'));
   const measures = {
-    readiness: table ? readinessOf(readJson(assess[0].reports[0]), readJson(assess.at(-1).reports[0]), table) : null,
+    readiness: table ? readinessOf(readJson(assess[0].reports[0]), readJson(assess.at(-1).reports[0]), { openStartHere: kitOpenStartHere(todo, table) }) : null,
     effort: effortOf(steps),
     nothingBroke: run.nothingBroke ? { pass: run.nothingBroke.pass, own: run.nothingBroke.own, originals: run.nothingBroke.originals.map((o) => ({ file: o.file, pass: o.pass })) } : null,
   };

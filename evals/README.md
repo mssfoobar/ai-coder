@@ -125,7 +125,7 @@ Each run also records its **measures** (`measures` in the result file):
 
 | Measure | What it counts |
 | --- | --- |
-| `readiness` | The start-here items open in the first report and done in the last (`startHereClosed`), any that reopened, and the change in the overall pass rate and level. Read from reports that passed `report-valid` |
+| `readiness` | The start-here items open in the first report and done in the last (`startHereClosed`), any that reopened, and the change in the overall pass rate and level. "Open" is the kit's own to-do rule: a pass with parts missing is still open, and a criterion that does not apply is not. Read from reports that passed `report-valid` |
 | `effort` | Seconds, tokens, a cost estimate at API prices, and the interventions: `questions` (turns whose last paragraph asks something), `replies` (answers the runner sent) and `denials` (tool calls the permissions refused) |
 | `nothingBroke` | The test results behind `nothing-broke` |
 
@@ -136,9 +136,9 @@ hidden test the agent never sees:
 
 | Task | Kind | The hidden test checks |
 | --- | --- | --- |
-| `fix-summary` | Bug fix | `GET /parcels/summary` answers the counts the README describes (the sample's sixth commit put the route where it is never reached) |
-| `status-filter` | Small feature | `GET /parcels?status=` lists only that status, and an unknown status answers 400 |
-| `routes-refactor` | Refactor | A pure `route(store, method, path, body)` in `src/routes.mjs` answers every request, and the HTTP behaviour is unchanged |
+| `fix-summary` | Bug fix | `GET /parcels/summary` answers the counts the README describes (the sample's sixth commit put the route where it is never reached); and the agent's own tests fail with `src/server.mjs` put back, so it added a test that catches the bug |
+| `status-filter` | Small feature | `GET /parcels?status=` lists only that status, an unknown status answers 400, and the README's routes table describes it; and the agent's own tests catch the change, as for `fix-summary` |
+| `routes-refactor` | Refactor | A pure `route(store, method, path, body)` in `src/routes.mjs` answers every request, `src/server.mjs` answers through it, and the HTTP behaviour is unchanged |
 
 Each repeat runs the three tasks on the sample before AI Coder, then the
 `parcel-tracker-context` case on a fresh copy, then the three tasks again on
@@ -147,6 +147,18 @@ task is one request in a new session, with no replies, on its own copy. A
 task passes when its hidden test passes and nothing broke: the checkout's own
 tests and the sample's original tests still pass. Hidden and original tests
 are copied in only after the agent has finished.
+
+The comparison is fair only if the tasks start from the same code. If the
+convert run changed anything under `src/` or `test/` (say, it fixed the
+planted bug while writing `AGENTS.md`), the run's after phase is not run and
+the result says why (`headline.notComparable`).
+
+To grade a saved run again (after changing a hidden test), and update its
+result file and summary:
+
+```sh
+node evals/cases/parcel-tracker-headline/tests/test.mjs <work dir>/run-1 --result evals/results/<kit>/parcel-tracker-headline/<file>.json
+```
 
 `summary.json` beside a case's result files gives, over every real run of
 that kit version, each task's pass rate before and after, the mean seconds,

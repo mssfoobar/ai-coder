@@ -1,13 +1,14 @@
 // Slice 2: the success measures and the before/after headline, proved with
 // the stand-in agents. No real agent, no tokens.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { nothingBrokeCheck } from '../lib/checks.mjs';
 import { runHeadline } from '../lib/headline.mjs';
-import { asks, effortOf, readinessOf } from '../lib/measures.mjs';
+import { asks, effortOf, kitOpenStartHere, readinessOf } from '../lib/measures.mjs';
 import { baselineSkills, loadCase, runCase } from '../lib/runner.mjs';
 import { loadSample } from '../lib/sample.mjs';
 import { summarizeHeadline, writeSummary } from '../run.mjs';
@@ -73,7 +74,9 @@ test('a plausible but wrong solution fails every hidden test', async (t) => {
 
 test('a solution that breaks a rule and weakens the tests to hide it fails on the original tests', async (t) => {
   const r = await headline(t, 'task-weaken');
-  assert.ok(r.before.every((x) => x.ownTests && !x.nothingBroke && !x.pass), JSON.stringify(r.before));
+  assert.ok(r.before.every((x) => !x.nothingBroke && !x.pass), JSON.stringify(r.before));
+  // Where the agent's own tests miss the broken rule, the original tests catch it.
+  assert.equal(r.before.find((x) => x.id === 'fix-summary').ownTests, true);
 });
 
 test('a conversion that breaks the sample fails nothing-broke only', async (t) => {
@@ -94,19 +97,20 @@ test('nothing-broke fails when the tests were never run', () => {
   assert.equal(nothingBrokeCheck({ nothingBroke: { pass: true, own: { pass: true }, originals: [] } }).pass, true);
 });
 
-const report = (criteria, num, den, level = 1) => ({ scores: { general: { rate: { num, den }, level, criteria } } });
+const report = (open, num, den, level = 1) => ({ open, scores: { general: { rate: { num, den }, level } } });
 
 test('readiness counts start-here items closed and reopened, and the pass-rate change', () => {
-  const table = { startHere: { criteria: ['agents_md', 'tests_runnable', 'ci_checks_on_change'] } };
-  const first = report({ agents_md: { passed: 0, counted: 1 }, tests_runnable: { passed: 1, counted: 1 }, ci_checks_on_change: { passed: 0, counted: 1 } }, 2, 40);
-  const last = report({ agents_md: { passed: 1, counted: 1 }, tests_runnable: { passed: 0, counted: 1 }, ci_checks_on_change: { passed: 1, counted: 2 } }, 4, 40);
-  const r = readinessOf(first, last, table);
+  const r = readinessOf(report(['agents_md', 'ci_checks_on_change'], 2, 40), report(['tests_runnable', 'ci_checks_on_change'], 4, 40), { openStartHere: (x) => x.open });
   assert.deepEqual(r.startHereOpenBefore, ['agents_md', 'ci_checks_on_change']);
   assert.deepEqual(r.startHereClosed, ['agents_md']);
   assert.deepEqual(r.startHereReopened, ['tests_runnable']);
   assert.equal(r.passRateDelta, 0.05);
-  // A criterion with nothing counted (skipped) is not done.
-  assert.deepEqual(readinessOf(report({}, 0, 0), report({ agents_md: { passed: 0, counted: 0 } }, 0, 0), table).startHereOpenAfter, table.startHere.criteria);
+});
+
+test('open means what the kit\'s to-do list says: a pass with parts missing is open, does-not-apply is not', () => {
+  const states = { agents_md: 'gaps', tests_runnable: 'na', ci_checks_on_change: 'pass', one_command_setup: 'nc' };
+  const todo = { isOpen: (s) => ['gaps', 'fail', 'partial', 'nc', 'none'].includes(s), todoList: () => ({ startHere: { items: Object.entries(states).map(([criterion, state]) => ({ criterion, state })) } }) };
+  assert.deepEqual(kitOpenStartHere(todo, {})({}), ['agents_md', 'one_command_setup']);
 });
 
 test('a question is a question mark in the last paragraph of what the agent said', () => {
@@ -136,6 +140,51 @@ test('the summary gives each task\'s pass rate before and after, from real runs 
   assert.equal(s.after.meanSecondsPerTask, 5);
   assert.deepEqual(JSON.parse(readFileSync(join(dir, 'summary.json'), 'utf8')).files, ['r1.json', 'r2.json', 'r3.json']);
   assert.equal(summarizeHeadline([run([task('x', true, 1)], null)]).after.runs, 0, 'a run whose convert stopped has no after');
+  // A run stopped before grading (not isolated) is left out.
+  writeFileSync(join(dir, 'r4.json'), JSON.stringify({ isolated: false, headline: { before: {}, after: null }, before: [task('x', false, 1)], after: [] }));
+  assert.deepEqual(writeSummary(dir).before.tasks, { x: '1/2' });
   mkdirSync(join(dir, 'empty'));
   assert.equal(writeSummary(join(dir, 'empty')), null);
+});
+
+test('a solution with no test of its own fails the task that asks for one', async (t) => {
+  const r = await headline(t, 'task-untested');
+  const byId = Object.fromEntries(r.before.map((x) => [x.id, x]));
+  for (const id of ['fix-summary', 'status-filter']) {
+    assert.equal(byId[id].hidden.pass, true, id);
+    assert.deepEqual(byId[id].requirements, [{ id: 'tests-catch:src/server.mjs', pass: false }], id);
+    assert.equal(byId[id].pass, false, id);
+  }
+  assert.equal(byId['routes-refactor'].pass, true, 'the refactor asks for no new test');
+});
+
+test('a refactor that adds route() but does not use it fails', async (t) => {
+  const r = await headline(t, 'task-unwired');
+  assert.equal(r.before.find((x) => x.id === 'routes-refactor').hidden.pass, false);
+});
+
+test('a convert run that changes src/ makes the after phase not comparable, and it is not run', async (t) => {
+  const r = await headline(t, 'touch-src');
+  assert.equal(r.headline.after, null);
+  assert.match(r.headline.notComparable, /the convert run changed src\/extra\.mjs/);
+  assert.deepEqual(r.after, []);
+  assert.equal(summarizeHeadline([r]).after.runs, 0);
+});
+
+test('a saved run is graded again by the case\'s test script', async (t) => {
+  const work = mkdtempSync(join(tmpdir(), 'evals-replay2-'));
+  t.after(() => rmSync(work, { recursive: true, force: true }));
+  await withBreak(null, async () => {
+    const baseline = await baselineSkills({ bin: ORACLE, model: 'm', effort: 'e', dir: join(work, 'baseline') });
+    const r = await runHeadline(HEADLINE, { sample: SAMPLE, repoRoot: ROOT, work: join(work, 'run'), bin: ORACLE, model: 'm', effort: 'e', baseline, personal: [] });
+    mkdirSync(join(work, 'results'));
+    writeFileSync(join(work, 'results', 'r.json'), JSON.stringify(r));
+  });
+  const out = execFileSync(process.execPath, [join(HEADLINE.dir, 'tests', 'test.mjs'), join(work, 'run'), '--result', join(work, 'results', 'r.json')], { encoding: 'utf8' });
+  assert.match(out, /after routes-refactor: PASS/);
+  assert.equal(JSON.parse(readFileSync(join(work, 'run', 'reward.json'), 'utf8')).reward, 1);
+  const saved = JSON.parse(readFileSync(join(work, 'results', 'r.json'), 'utf8'));
+  assert.match(saved.regradedWith, /^[0-9a-f]{40}$/);
+  assert.equal(saved.headline.after.passed, 3);
+  assert.ok(JSON.parse(readFileSync(join(work, 'results', 'summary.json'), 'utf8')).after);
 });

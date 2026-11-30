@@ -1,5 +1,6 @@
 // Hidden test for the task routes-refactor. The agent never sees it.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { route } from '../src/routes.mjs';
 import { createStore } from '../src/store.mjs';
@@ -41,4 +42,10 @@ test('the HTTP behaviour is unchanged', async () => {
     assert.equal((await call('POST', '/parcels/H1/events', { type: 'delivered' })).status, 400);
     assert.equal((await call('GET', '/nowhere')).status, 404);
   });
+});
+
+test('the server answers through route()', () => {
+  const server = readFileSync(new URL('../src/server.mjs', import.meta.url), 'utf8');
+  assert.match(server, /from\s+['"]\.\/routes\.mjs['"]/);
+  assert.match(server, /\broute\s*\(/);
 });

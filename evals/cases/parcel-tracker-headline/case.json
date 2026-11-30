@@ -13,13 +13,15 @@
       "id": "fix-summary",
       "kind": "bug fix",
       "instruction": "tasks/fix-summary.md",
-      "hidden": "tests/fix-summary.test.mjs"
+      "hidden": "tests/fix-summary.test.mjs",
+      "testsCatch": "src/server.mjs"
     },
     {
       "id": "status-filter",
       "kind": "small feature",
       "instruction": "tasks/status-filter.md",
-      "hidden": "tests/status-filter.test.mjs"
+      "hidden": "tests/status-filter.test.mjs",
+      "testsCatch": "src/server.mjs"
     },
     {
       "id": "routes-refactor",

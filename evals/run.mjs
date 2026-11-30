@@ -52,7 +52,7 @@ export function summarize(results) {
 export function summarizeHeadline(results) {
   const ids = results[0]?.before.map((t) => t.id) ?? [];
   const phase = (key) => {
-    const runs = results.filter((r) => key === 'before' || r.headline.after);
+    const runs = results.filter((r) => (key === 'before' ? r.headline?.before : r.headline?.after));
     const tasks = runs.flatMap((r) => r[key]);
     return {
       runs: runs.length,
@@ -66,13 +66,15 @@ export function summarizeHeadline(results) {
     };
   };
   const converts = results.map((r) => r.convert).filter(Boolean);
-  return { runs: results.length, before: phase('before'), after: phase('after'), convert: converts.length ? summarize(converts) : null };
+  const notComparable = results.map((r) => r.headline?.notComparable).filter(Boolean);
+  return { runs: results.length, before: phase('before'), after: phase('after'), notComparable, convert: converts.length ? summarize(converts) : null };
 }
 
 /** Rewrite summary.json beside a case's result files, from every real run of that kit version. */
 export function writeSummary(dir) {
   const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'summary.json').sort() : [];
-  const results = files.map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8'))).filter((r) => !r.oracle);
+  // Only real, graded runs: a run that was not isolated was never graded.
+  const results = files.map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8'))).filter((r) => !r.oracle && r.isolated !== false);
   if (!results.length) return null;
   const summary = { files, ...(results[0].before ? summarizeHeadline(results) : summarize(results)) };
   writeFileSync(join(dir, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`);
