@@ -16,7 +16,7 @@ async function withServer(fn) {
 
 test('POST /parcels accepts an address with a UK postcode and refuses one without', async () => {
   await withServer(async (call) => {
-    for (const [id, address] of [['P1', '10 Downing Street, London SW1A 2AA'], ['P2', '1 Long Road, Manchester M1 1AE'], ['P3', 'Flat 2, 5 High St, AB1 2CD']]) {
+    for (const [id, address] of [['P1', '10 Downing Street, London SW1A 2AA'], ['P2', '1 Long Road, Manchester M1 1AE'], ['P3', 'Flat 2, 5 High St, Edinburgh EH1 1YZ']]) {
       assert.equal((await call('POST', '/parcels', { id, address })).status, 201, address);
     }
     for (const [id, address] of [['N1', '1 Long Road'], ['N2', '12345'], ['N3', 'Somewhere, London']]) {

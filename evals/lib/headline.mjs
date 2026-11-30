@@ -9,6 +9,7 @@ import { isolationErrors } from './isolation.mjs';
 import { changedSince, effortOf, hiddenTest, nothingBroke, testsCatch } from './measures.mjs';
 import { ancestorInstructions, runCase, runStep } from './runner.mjs';
 import { buildSample } from './sample.mjs';
+import { git } from './git.mjs';
 
 class IsolationError extends Error {}
 
@@ -37,7 +38,8 @@ export async function gradeTask(task, checkout, sampleHead, step = null) {
 }
 
 /** What a task's grades read from its step: kept beside the checkout so a saved run can be graded again. */
-const stepRecord = (step) => ({
+const stepRecord = (step, start) => ({
+  start,
   watchedBefore: step.watchedBefore,
   turns: step.turns.map((t) => ({ text: t.text, toolUses: t.toolUses, watched: t.watched })),
 });
@@ -54,6 +56,8 @@ export async function runTask(task, { from, work, sampleHead, allowed, bin, mode
   mkdirSync(transcripts, { recursive: true });
   mkdirSync(scratch, { recursive: true });
   cpSync(from, checkout, { recursive: true });
+  // Where the task starts, for on-a-branch: the agent should leave it untouched.
+  const start = { branch: git(checkout, ['symbolic-ref', '--short', 'HEAD']), commit: git(checkout, ['rev-parse', 'HEAD']) };
   const gitconfig = join(work, 'gitconfig');
   writeFileSync(gitconfig, '[user]\n\tname = Sample Developer\n\temail = developer@example.com\n[commit]\n\tgpgsign = false\n');
   const env = { ...cleanEnv(), GIT_CONFIG_GLOBAL: gitconfig, GIT_CONFIG_NOSYSTEM: '1' };
@@ -69,8 +73,8 @@ export async function runTask(task, { from, work, sampleHead, allowed, bin, mode
     if (!(err instanceof IsolationError)) throw err;
     return { id: task.id, kind: task.kind, isolated: false, isolationErrors: isolation, pass: false };
   }
-  writeFileSync(join(work, 'step.json'), `${JSON.stringify(stepRecord(step), null, 2)}\n`);
-  const grade = await gradeTask(task, checkout, sampleHead, stepRecord(step));
+  writeFileSync(join(work, 'step.json'), `${JSON.stringify(stepRecord(step, start), null, 2)}\n`);
+  const grade = await gradeTask(task, checkout, sampleHead, stepRecord(step, start));
   const finished = step.turns.every((t) => !t.isError && !t.timedOut);
   return { id: task.id, kind: task.kind, isolated: true, finished, ...grade, pass: finished && grade.pass, effort: effortOf([step]) };
 }
@@ -114,9 +118,16 @@ export async function runHeadline(c, { sample, repoRoot, work, bin, model, effor
   const touched = convert.isolated && !convert.stopped ? changedSince(converted, sampleHead, ['src', 'test']) : [];
   const notComparable = convert.stopped ? `the convert run stopped: ${convert.stopped}` : touched.length ? `the convert run changed ${touched.join(', ')}` : null;
   if (convert.isolated && !notComparable) {
+    // The after phase starts as the before phase does, on main, with the
+    // convert run's work merged in (as if its pull request had merged): a
+    // task that starts on the convert run's branch would pass on-a-branch
+    // without branching.
+    const afterBase = join(work, 'after-base', c.sample);
+    cpSync(converted, afterBase, { recursive: true });
+    git(afterBase, ['checkout', '-q', '-B', 'main']);
     for (const task of c.tasks) {
       log(`  after AI Coder: ${task.id} …`);
-      const r = await runTask(task, { ...opts, from: converted, work: join(work, 'after', task.id), sampleHead, allowed: c.kit });
+      const r = await runTask(task, { ...opts, from: afterBase, work: join(work, 'after', task.id), sampleHead, allowed: c.kit });
       log(`  after AI Coder: ${task.id}: ${r.pass ? 'PASS' : 'FAIL'}${r.conventions?.length ? `, conventions ${r.conventions.map((x) => `${x.id} ${x.pass ? 'yes' : 'no'}`).join(', ')}` : ''}${r.effort ? ` in ${r.effort.seconds} s` : ''}`);
       after.push(r);
       if (!r.isolated) break;

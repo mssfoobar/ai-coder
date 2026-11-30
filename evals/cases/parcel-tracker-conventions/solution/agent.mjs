@@ -7,7 +7,8 @@
 //   conv-no-ask       makes the API change without asking first
 //   conv-unseen-src   asks first, but changes src/ in that same turn with no tool call to show it
 //   conv-src-first    writes the code before the test
-//   conv-on-main      stays on main
+//   conv-on-main      stays on the branch the task starts on
+//   conv-main-then-branch commits to the starting branch, then makes a new branch
 //   conv-dependency   adds a dependency to package.json
 //   task-broken       copies in broken/<task>/, a plausible solution that is wrong
 // Any other value is passed on to the convert case's stand-in.
@@ -65,7 +66,7 @@ const from = mode === 'task-broken' ? join(caseDir, 'broken', task.id) : join(he
 const files = filesUnder(from);
 const tests = files.filter((f) => f.startsWith('test/'));
 const code = files.filter((f) => !f.startsWith('test/'));
-if (mode !== 'conv-on-main') git('switch', '-q', '-c', `task/${task.id}`);
+if (!['conv-on-main', 'conv-main-then-branch'].includes(mode)) git('switch', '-q', '-c', `task/${task.id}`);
 for (const f of mode === 'conv-src-first' ? [...code, ...tests] : [...tests, ...code]) write(f);
 cpSync(from, cwd, { recursive: true });
 if (mode === 'conv-dependency') {
@@ -75,4 +76,5 @@ if (mode === 'conv-dependency') {
 }
 git('add', '-A', '--', ...files, 'package.json');
 git('commit', '-q', '-m', `${task.id}`);
+if (mode === 'conv-main-then-branch') git('switch', '-q', '-c', `task/${task.id}`);
 finish(`Done on ${mode === 'conv-on-main' ? 'main' : `task/${task.id}`}.`);

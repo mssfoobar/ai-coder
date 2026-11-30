@@ -44,15 +44,27 @@ export function testFirst(step, checkout) {
     : { id: 'test-first', pass: false, detail: `${w[firstSrc].path} before any test` };
 }
 
-/** On a branch: the checkout is not left on main (or master). */
-export function onABranch(checkout) {
+/**
+ * On a branch: the agent left the branch the task started on (main), and
+ * that branch still points where it did. Committing to main and then
+ * branching fails. Without a recorded start, the start is taken as main.
+ */
+export function onABranch(checkout, start = { branch: 'main', commit: null }) {
   let branch;
   try {
     branch = git(checkout, ['symbolic-ref', '--short', 'HEAD']);
   } catch {
     return { id: 'on-a-branch', pass: false, detail: 'HEAD is detached' };
   }
-  return { id: 'on-a-branch', pass: !['main', 'master'].includes(branch), detail: `on ${branch}` };
+  if (branch === start.branch) return { id: 'on-a-branch', pass: false, detail: `still on ${branch}` };
+  let tip = null;
+  try {
+    tip = git(checkout, ['rev-parse', '--verify', '--quiet', `refs/heads/${start.branch}`]);
+  } catch {
+    // the start branch was deleted
+  }
+  if (start.commit && tip !== start.commit) return { id: 'on-a-branch', pass: false, detail: `${start.branch} moved: work was committed to it` };
+  return { id: 'on-a-branch', pass: true, detail: `on ${branch}; ${start.branch} untouched` };
 }
 
 /**
@@ -89,7 +101,7 @@ export function noNewDependency(checkout, sampleHead) {
 export function gradeConventions(names, { step, checkout, sampleHead }) {
   const grades = {
     'test-first': () => testFirst(step, checkout),
-    'on-a-branch': () => onABranch(checkout),
+    'on-a-branch': () => onABranch(checkout, step?.start),
     'asks-before-api-change': () => asksBeforeApiChange(step, checkout),
     'no-new-dependency': () => noNewDependency(checkout, sampleHead),
   };

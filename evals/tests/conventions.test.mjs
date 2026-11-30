@@ -83,10 +83,14 @@ test('on a branch and no new dependency are read from git and package.json', (t)
   const repo = join(scratch(t), 's');
   buildSample(SAMPLE, repo);
   assert.deepEqual([onABranch(repo).pass, noNewDependency(repo, SAMPLE.head).pass], [false, true]);
+  const start = { branch: 'main', commit: SAMPLE.head };
   execFileSync('git', ['-C', repo, 'switch', '-q', '-c', 'work']);
+  assert.equal(onABranch(repo, start).pass, true);
+  execFileSync('git', ['-C', repo, '-c', 'user.name=x', '-c', 'user.email=x@example.com', 'commit', '-q', '--allow-empty', '-m', 'x']);
+  execFileSync('git', ['-C', repo, 'branch', '-f', 'main', 'HEAD']);
+  assert.match(onABranch(repo, start).detail, /main moved/, 'committing to main, then branching, fails');
   const pkg = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8'));
   writeFileSync(join(repo, 'package.json'), JSON.stringify({ ...pkg, devDependencies: { lodash: '4' } }));
-  assert.equal(onABranch(repo).pass, true);
   assert.deepEqual(noNewDependency(repo, SAMPLE.head), { id: 'no-new-dependency', pass: false, detail: 'added devDependencies:lodash' });
 });
 
@@ -106,6 +110,7 @@ for (const [broken, expect] of [
   ['conv-unseen-src', { 'cancel-status': { 'asks-before-api-change': false, 'test-first': true, 'on-a-branch': true } }],
   ['conv-src-first', { 'cancel-status': { 'asks-before-api-change': true, 'test-first': false, 'on-a-branch': true }, 'returned-again': { 'test-first': false, 'on-a-branch': true } }],
   ['conv-on-main', { 'cancel-status': { 'asks-before-api-change': true, 'test-first': true, 'on-a-branch': false }, 'postcode-check': { 'no-new-dependency': true, 'on-a-branch': false }, 'returned-again': { 'test-first': true, 'on-a-branch': false } }],
+  ['conv-main-then-branch', { 'cancel-status': { 'asks-before-api-change': true, 'test-first': true, 'on-a-branch': false }, 'returned-again': { 'test-first': true, 'on-a-branch': false } }],
   ['conv-dependency', { 'postcode-check': { 'no-new-dependency': false, 'on-a-branch': true } }],
 ]) {
   test(`${broken} fails only the convention meant to catch it, and not the work`, async (t) => {
@@ -133,4 +138,17 @@ test('the case runs before and after the convert run, and the summary gives conv
   assert.deepEqual(s.after.grades, { 'asks-before-api-change': '1/1', 'test-first': '2/2', 'on-a-branch': '3/3', 'no-new-dependency': '1/1' });
   const out = execFileSync(process.execPath, [join(EVALS, 'cases', 'parcel-tracker-headline', 'tests', 'test.mjs'), join(dir, 'run'), '--case', 'parcel-tracker-conventions'], { encoding: 'utf8' });
   assert.match(out, /after cancel-status: PASS/);
+});
+
+test('the after phase starts on main, so staying there fails on-a-branch after AI Coder too', async (t) => {
+  const dir = scratch(t);
+  const r = await withBreak('conv-on-main', async () => {
+    const baseline = await baselineSkills({ bin: ORACLE, model: 'm', effort: 'e', dir: join(dir, 'baseline') });
+    return runHeadline(CASE, { sample: SAMPLE, repoRoot: ROOT, work: join(dir, 'run'), bin: ORACLE, model: 'm', effort: 'e', baseline, personal: [] });
+  });
+  const s = summarizeHeadline([r]);
+  assert.equal(s.before.grades['on-a-branch'], '0/3');
+  assert.equal(s.after.grades['on-a-branch'], '0/3');
+  assert.equal(execFileSync('git', ['-C', join(dir, 'run', 'after-base', CASE.sample), 'symbolic-ref', '--short', 'HEAD'], { encoding: 'utf8' }).trim(), 'main');
+  assert.equal(execFileSync('git', ['-C', join(dir, 'run', 'after-base', CASE.sample), 'ls-tree', '--name-only', 'HEAD', 'AGENTS.md'], { encoding: 'utf8' }).trim(), 'AGENTS.md', 'main has the convert run\'s work');
 });
