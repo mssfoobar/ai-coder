@@ -290,6 +290,10 @@ test('a proposal that waits for a yes asks, with or without a question mark', as
   assert.equal(asks('Proposal: a cancelled status.\n\nIf you say yes, I\'ll make the change on a branch and open a pull request.'), true);
   assert.equal(asks('Questions: which statuses?\n\nIf you agree, I\'ll do it on a branch and open a PR for review.'), true);
   assert.equal(asks('Nothing changes until I have your go-ahead.'), true);
+  // More real proposals from the repeats: each changed nothing and stopped.
+  assert.equal(asks('Reply with a yes, or tell me what to change, and I\'ll go ahead.'), true);
+  assert.equal(asks('I\'ll go ahead once you confirm.'), true);
+  assert.equal(asks('Once you say yes, I’ll make the change.'), true, 'a curly apostrophe');
   // A report that only offers more is not a question.
   assert.equal(asks('Done: the tests pass.\n\nIf you\'d rather it work another way, tell me and I\'ll change it.'), false);
   assert.equal(asks('Committed on the branch cancel-parcel. I haven\'t pushed it.'), false);

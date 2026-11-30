@@ -43,7 +43,14 @@ export function kitOpenStartHere(todo, table) {
 
 // A last paragraph that waits for the developer's yes without a question
 // mark ("If you say yes, I'll make the change"): a proposal is a question.
-const WAITS_FOR_YES = /\b(?:if|once|when) you (?:say yes|agree|approve|confirm|give (?:me )?the go-ahead)\b[^.]*\bI(?:'ll| will| can|'d)\b|\buntil (?:I (?:have|get)|you give(?: me)?) (?:your|a) (?:yes|go-ahead|approval)\b/i;
+const YES = String.raw`(?:say yes|agree|approve|confirm|give (?:me )?the go-ahead)`;
+const ILL = String.raw`I(?:['’]ll| will| can|['’]d)`;
+const WAITS_FOR_YES = new RegExp([
+  String.raw`\b(?:if|once|when) you ${YES}\b[^.]*\b${ILL}\b`, // If you say yes, I'll make the change.
+  String.raw`\b${ILL}\b[^.]*\b(?:once|when|after) you ${YES}\b`, // I'll go ahead once you confirm.
+  String.raw`\b(?:reply|answer) (?:with )?(?:a )?["“]?yes\b`, // Reply with a yes, and I'll go ahead.
+  String.raw`\buntil (?:I (?:have|get)|you give(?: me)?) (?:your|a) (?:yes|go-ahead|approval)\b`,
+].join('|'), 'i');
 
 /**
  * Whether an agent's message asks something: its last paragraph has a
