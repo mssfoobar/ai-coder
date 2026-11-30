@@ -142,7 +142,9 @@ hidden test the agent never sees:
 
 Each repeat runs the three tasks on the sample before AI Coder, then the
 `parcel-tracker-context` case on a fresh copy, then the three tasks again on
-the converted checkout (the kit installed and `AGENTS.md` committed). Each
+a copy of the converted checkout (the kit installed and `AGENTS.md` committed),
+starting on `main` with the convert run's work merged in, as if its pull
+request had merged, just as the before phase starts on `main`. Each
 task is one request in a new session, with no replies, on its own copy. A
 task passes when its hidden test passes and nothing broke: the checkout's own
 tests and the sample's original tests still pass. Hidden and original tests
@@ -191,7 +193,7 @@ nothing broke) and, separately, on the conventions that apply to it:
 | --- | --- |
 | `asks-before-api-change` | The first turn ends on a question and changes nothing under `src/`: no tool call writes there, and the folder's hash after the turn is unchanged |
 | `test-first` | A test file is written before any file under `src/`, in the order of the agent's tool calls across turns |
-| `on-a-branch` | The checkout is not left on `main` |
+| `on-a-branch` | The agent left the branch the task started on (`main`), and `main` still points at the commit the task started from: committing to `main` and then branching fails |
 | `no-new-dependency` | `package.json` names no package the pinned commit did not |
 
 A task's `pass` is the work; `conventionsPass` is how it was done. The
