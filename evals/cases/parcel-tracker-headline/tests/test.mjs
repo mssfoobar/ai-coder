@@ -5,25 +5,26 @@
 // code. Writes reward.json in the run folder; with --result, also updates
 // that run's result file and its folder's summary.json.
 //
-//   node evals/cases/parcel-tracker-headline/tests/test.mjs <run folder> [--result <file>]
+//   node evals/cases/parcel-tracker-headline/tests/test.mjs <run folder> [--result <file>] [--case <name>]
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { git } from '../../../lib/git.mjs';
-import { gradeTask } from '../../../lib/headline.mjs';
+import { gradeTask, savedStep } from '../../../lib/headline.mjs';
 import { changedSince } from '../../../lib/measures.mjs';
 import { loadCase } from '../../../lib/runner.mjs';
 import { writeSummary } from '../../../run.mjs';
 
-const { values, positionals } = parseArgs({ allowPositionals: true, options: { result: { type: 'string' } } });
+const { values, positionals } = parseArgs({ allowPositionals: true, options: { result: { type: 'string' }, case: { type: 'string' } } });
 const [folder] = positionals;
 if (!folder) {
   console.error('usage: node tests/test.mjs <run folder> [--result <file>]');
   process.exit(2);
 }
 const here = dirname(fileURLToPath(import.meta.url));
-const c = loadCase(resolve(here, '..'));
+// Grades any case with tasks: this one by default, another with --case.
+const c = loadCase(values.case ? resolve(here, '..', '..', values.case) : resolve(here, '..'));
 const root = resolve(here, '..', '..', '..', '..');
 const sampleHead = git(join(folder, 'before-base', c.sample), ['rev-parse', 'HEAD']);
 const converted = join(folder, 'convert', c.sample);
@@ -36,7 +37,7 @@ for (const phase of ['before', 'after']) {
   for (const task of c.tasks) {
     const checkout = join(folder, phase, task.id, 'checkout');
     if (!existsSync(checkout)) continue;
-    const g = await gradeTask(task, checkout, sampleHead);
+    const g = await gradeTask(task, checkout, sampleHead, savedStep(join(folder, phase, task.id)));
     graded[phase].push({ id: task.id, ...g });
     console.log(`${phase} ${task.id}: ${g.pass ? 'PASS' : 'FAIL'} (hidden ${g.hidden.pass ? 'pass' : 'fail'}, nothing broke ${g.nothingBroke ? 'yes' : 'no'}${g.requirements.map((r) => `, ${r.id} ${r.pass ? 'yes' : 'no'}`).join('')})`);
   }

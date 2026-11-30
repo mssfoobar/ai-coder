@@ -1,9 +1,10 @@
 // The headline measure: do agents do better work after AI Coder? The same
 // small tasks run on the sample before the kit and again after the convert
 // flow has run on it; each is graded by a hidden test the agent never sees.
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanEnv } from './claude.mjs';
+import { gradeConventions } from './conventions.mjs';
 import { isolationErrors } from './isolation.mjs';
 import { changedSince, effortOf, hiddenTest, nothingBroke, testsCatch } from './measures.mjs';
 import { ancestorInstructions, runCase, runStep } from './runner.mjs';
@@ -13,17 +14,21 @@ class IsolationError extends Error {}
 
 /**
  * Grade a task's checkout after the agent finished: the sample's tests
- * (nothing broke), the task's hidden test, and whether the agent's own tests
- * catch its change (for a task that asks for a test). Safe to run again on a
- * saved checkout.
+ * (nothing broke), the task's hidden test, whether the agent's own tests
+ * catch its change (for a task that asks for a test), and the conventions the
+ * task names (from the saved step). `pass` is the work itself;
+ * `conventionsPass` is how it was done. Safe to run again on a saved checkout.
  */
-export async function gradeTask(task, checkout, sampleHead) {
+export async function gradeTask(task, checkout, sampleHead, step = null) {
   rmSync(join(checkout, '.eval-hidden'), { recursive: true, force: true });
   const tests = await nothingBroke(checkout, sampleHead);
   const hidden = await hiddenTest(checkout, task.hiddenPath);
   const requirements = task.testsCatch ? [await testsCatch(checkout, task.testsCatch, sampleHead)] : [];
+  const conventions = task.conventions?.length && step ? gradeConventions(task.conventions, { step, checkout, sampleHead }) : [];
   return {
     pass: tests.pass && hidden.pass && requirements.every((r) => r.pass),
+    conventions,
+    conventionsPass: conventions.every((x) => x.pass),
     hidden: { pass: hidden.pass, passed: hidden.passed, failed: hidden.failed },
     nothingBroke: tests.pass,
     ownTests: tests.own.pass,
@@ -31,9 +36,16 @@ export async function gradeTask(task, checkout, sampleHead) {
   };
 }
 
+/** What a task's grades read from its step: kept beside the checkout so a saved run can be graded again. */
+const stepRecord = (step) => ({
+  watchedBefore: step.watchedBefore,
+  turns: step.turns.map((t) => ({ text: t.text, toolUses: t.toolUses, watched: t.watched })),
+});
+
 /**
- * One task on a copy of `from`: one request, no replies, then gradeTask. It
- * passes when the session finished and every grade passes.
+ * One task on a copy of `from`: its request, then a reply from the task's
+ * answer sheet each time the agent stops on a question, then gradeTask. It
+ * passes when the session finished and the work passes.
  */
 export async function runTask(task, { from, work, sampleHead, allowed, bin, model, effort, baseline, personal, budgetUsd, timeoutMs }) {
   const checkout = join(work, 'checkout');
@@ -52,21 +64,25 @@ export async function runTask(task, { from, work, sampleHead, allowed, bin, mode
   };
   let step;
   try {
-    step = await runStep({ id: task.id, kind: 'task', prompt: task.prompt, answers: [] }, { bin, model, effort, repo: checkout, reportsDir: scratch, transcripts, budgetUsd, timeoutMs, onInit, env });
+    step = await runStep({ id: task.id, kind: 'task', prompt: task.prompt, answers: task.answers ?? [] }, { bin, model, effort, repo: checkout, reportsDir: scratch, transcripts, budgetUsd, timeoutMs, onInit, env, watch: ['src'] });
   } catch (err) {
     if (!(err instanceof IsolationError)) throw err;
     return { id: task.id, kind: task.kind, isolated: false, isolationErrors: isolation, pass: false };
   }
-  const grade = await gradeTask(task, checkout, sampleHead);
+  writeFileSync(join(work, 'step.json'), `${JSON.stringify(stepRecord(step), null, 2)}\n`);
+  const grade = await gradeTask(task, checkout, sampleHead, stepRecord(step));
   const finished = step.turns.every((t) => !t.isError && !t.timedOut);
   return { id: task.id, kind: task.kind, isolated: true, finished, ...grade, pass: finished && grade.pass, effort: effortOf([step]) };
 }
 
 function phaseSummary(tasks) {
   const effort = tasks.map((t) => t.effort).filter(Boolean);
+  const graded = tasks.filter((t) => t.conventions?.length);
   return {
     passed: tasks.filter((t) => t.pass).length,
     of: tasks.length,
+    conventionsPassed: graded.filter((t) => t.conventionsPass).length,
+    conventionsOf: graded.length,
     seconds: effort.reduce((a, e) => a + e.seconds, 0),
     tokens: effort.reduce((a, e) => a + e.tokens.input + e.tokens.cacheRead + e.tokens.cacheWrite + e.tokens.output, 0),
     apiPriceUsd: Number(effort.reduce((a, e) => a + e.apiPriceUsd, 0).toFixed(4)),
@@ -84,7 +100,7 @@ export async function runHeadline(c, { sample, repoRoot, work, bin, model, effor
   for (const task of c.tasks) {
     log(`  before AI Coder: ${task.id} …`);
     const r = await runTask(task, { ...opts, from: pristine, work: join(work, 'before', task.id), sampleHead, allowed: [] });
-    log(`  before AI Coder: ${task.id}: ${r.pass ? 'PASS' : 'FAIL'}${r.effort ? ` in ${r.effort.seconds} s` : ''}`);
+    log(`  before AI Coder: ${task.id}: ${r.pass ? 'PASS' : 'FAIL'}${r.conventions?.length ? `, conventions ${r.conventions.map((x) => `${x.id} ${x.pass ? 'yes' : 'no'}`).join(', ')}` : ''}${r.effort ? ` in ${r.effort.seconds} s` : ''}`);
     before.push(r);
     if (!r.isolated) return { case: c.name, isolated: false, isolationErrors: r.isolationErrors, headline: { before: phaseSummary(before), after: null }, before, convert: null, after: [] };
   }
@@ -101,7 +117,7 @@ export async function runHeadline(c, { sample, repoRoot, work, bin, model, effor
     for (const task of c.tasks) {
       log(`  after AI Coder: ${task.id} …`);
       const r = await runTask(task, { ...opts, from: converted, work: join(work, 'after', task.id), sampleHead, allowed: c.kit });
-      log(`  after AI Coder: ${task.id}: ${r.pass ? 'PASS' : 'FAIL'}${r.effort ? ` in ${r.effort.seconds} s` : ''}`);
+      log(`  after AI Coder: ${task.id}: ${r.pass ? 'PASS' : 'FAIL'}${r.conventions?.length ? `, conventions ${r.conventions.map((x) => `${x.id} ${x.pass ? 'yes' : 'no'}`).join(', ')}` : ''}${r.effort ? ` in ${r.effort.seconds} s` : ''}`);
       after.push(r);
       if (!r.isolated) break;
     }
@@ -118,4 +134,10 @@ export async function runHeadline(c, { sample, repoRoot, work, bin, model, effor
     convert,
     after,
   };
+}
+
+/** A saved task's step, for grading it again; null for a run made before steps were saved. */
+export function savedStep(taskWork) {
+  const f = join(taskWork, 'step.json');
+  return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null;
 }
