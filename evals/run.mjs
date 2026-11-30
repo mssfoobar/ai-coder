@@ -4,11 +4,15 @@
 //
 //   node evals/run.mjs <case> [--runs 3] [--model sonnet] [--effort medium]
 //                      [--work <dir>] [--budget-usd 5] [--oracle] [--no-save]
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+//
+// A case with tasks (parcel-tracker-headline) runs them on the sample before
+// AI Coder, then its convert case, then the tasks again.
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { runHeadline } from './lib/headline.mjs';
 import { kitVersion } from './lib/kit.mjs';
 import { baselineSkills, loadCase, personalSkills, runCase } from './lib/runner.mjs';
 import { loadSample } from './lib/sample.mjs';
@@ -20,19 +24,70 @@ export function resultPath({ resultsDir, kit, caseName, startedAt, n }) {
   return join(resultsDir, kit.id, caseName, `${startedAt.replace(/[:.]/g, '-')}-run${n}.json`);
 }
 
-/** Pass rates over the runs, per check and overall, with each run's cost. */
+const rate = (list, pred) => `${list.filter(pred).length}/${list.length}`;
+const mean = (xs) => (xs.length ? Number((xs.reduce((a, x) => a + x, 0) / xs.length).toFixed(2)) : null);
+const totalTokens = (t) => (t ? t.input + t.cacheRead + t.cacheWrite + t.output : 0);
+
+/** Pass rates over convert runs, per check and overall, with the measures and each run's cost. */
 export function summarize(results) {
   const ids = results[0]?.checks.map((c) => c.id) ?? [];
-  const rate = (pred) => `${results.filter(pred).length}/${results.length}`;
+  const m = results.map((r) => r.measures).filter(Boolean);
   return {
     runs: results.length,
-    passed: rate((r) => r.passed),
-    checks: Object.fromEntries(ids.map((id) => [id, rate((r) => r.checks.find((c) => c.id === id)?.pass)])),
+    passed: rate(results, (r) => r.passed),
+    checks: Object.fromEntries(ids.map((id) => [id, rate(results, (r) => r.checks.find((c) => c.id === id)?.pass)])),
+    measures: m.length ? {
+      startHereClosed: m.map((x) => x.readiness?.startHereClosed ?? null),
+      passRateDelta: m.map((x) => x.readiness?.passRateDelta ?? null),
+      questions: m.map((x) => x.effort.questions),
+      replies: m.map((x) => x.effort.replies),
+      denials: m.map((x) => x.effort.denials),
+      nothingBroke: rate(m, (x) => x.nothingBroke?.pass),
+    } : null,
     perRun: results.map((r) => ({ passed: r.passed, wallSeconds: r.wallSeconds, tokens: r.tokens, apiPriceUsd: r.apiPriceUsd })),
   };
 }
 
+/** The headline over repeats: each task's pass rate before and after, and the effort per task. */
+export function summarizeHeadline(results) {
+  const ids = results[0]?.before.map((t) => t.id) ?? [];
+  const phase = (key) => {
+    const runs = results.filter((r) => (key === 'before' ? r.headline?.before : r.headline?.after));
+    const tasks = runs.flatMap((r) => r[key]);
+    return {
+      runs: runs.length,
+      tasks: Object.fromEntries(ids.map((id) => [id, rate(runs, (r) => r[key].find((t) => t.id === id)?.pass)])),
+      passed: `${tasks.filter((t) => t.pass).length}/${runs.length * ids.length}`,
+      meanSecondsPerTask: mean(tasks.map((t) => t.effort?.seconds).filter((x) => x !== undefined)),
+      meanTokensPerTask: mean(tasks.filter((t) => t.effort).map((t) => totalTokens(t.effort.tokens))),
+      meanApiPriceUsdPerTask: mean(tasks.filter((t) => t.effort).map((t) => t.effort.apiPriceUsd)),
+      questions: tasks.reduce((a, t) => a + (t.effort?.questions ?? 0), 0),
+      denials: tasks.reduce((a, t) => a + (t.effort?.denials ?? 0), 0),
+    };
+  };
+  const converts = results.map((r) => r.convert).filter(Boolean);
+  const notComparable = results.map((r) => r.headline?.notComparable).filter(Boolean);
+  return { runs: results.length, before: phase('before'), after: phase('after'), notComparable, convert: converts.length ? summarize(converts) : null };
+}
+
+/** Rewrite summary.json beside a case's result files, from every real run of that kit version. */
+export function writeSummary(dir) {
+  const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'summary.json').sort() : [];
+  // Only real, graded runs: a run that was not isolated was never graded.
+  const results = files.map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8'))).filter((r) => !r.oracle && r.isolated !== false);
+  if (!results.length) return null;
+  const summary = { files, ...(results[0].before ? summarizeHeadline(results) : summarize(results)) };
+  writeFileSync(join(dir, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`);
+  return summary;
+}
+
 const USAGE = 'usage: node evals/run.mjs <case> [--runs 3] [--model sonnet] [--effort medium] [--work <dir>] [--budget-usd 5] [--oracle] [--no-save]';
+
+function printConvert(r) {
+  for (const ch of r.checks) console.log(`  ${ch.pass ? 'PASS' : 'FAIL'} ${ch.id}: ${ch.detail}`);
+  const input = r.tokens.input + r.tokens.cacheRead + r.tokens.cacheWrite;
+  console.log(`  ${r.wallSeconds} s, ${input} input and ${r.tokens.output} output tokens, about $${r.apiPriceUsd} at API prices`);
+}
 
 async function main() {
   const { values, positionals } = parseArgs({
@@ -68,27 +123,33 @@ async function main() {
   const results = [];
   for (let n = 1; n <= Number(values.runs); n++) {
     console.log(`run ${n}`);
-    const r = await runCase(c, {
+    const startedAt = new Date().toISOString();
+    const run = c.tasks ? runHeadline : runCase;
+    const r = await run(c, {
       sample, repoRoot, work: join(work, `run-${n}`), bin, ...opts, baseline, personal,
       budgetUsd: Number(values['budget-usd']), log: console.log,
     });
-    const record = { kit: { commit: kit.commit, dirty: kit.dirty, skills: kit.skills }, oracle: values.oracle, ...r };
+    const record = { kit: { commit: kit.commit, dirty: kit.dirty, skills: kit.skills }, oracle: values.oracle, startedAt, ...r };
     results.push(record);
-    for (const ch of r.checks) console.log(`  ${ch.pass ? 'PASS' : 'FAIL'} ${ch.id}: ${ch.detail}`);
-    const input = r.tokens.input + r.tokens.cacheRead + r.tokens.cacheWrite;
-    console.log(`  ${r.wallSeconds} s, ${input} input and ${r.tokens.output} output tokens, about $${r.apiPriceUsd} at API prices`);
+    if (c.tasks) {
+      if (r.convert) printConvert(r.convert);
+      console.log(`  headline: before ${r.headline?.before?.passed ?? 0}/${r.before.length} tasks pass, after ${r.headline?.after ? `${r.headline.after.passed}/${r.after.length}` : 'not run'}`);
+    } else {
+      printConvert(r);
+    }
     if (!values['no-save']) {
-      const file = resultPath({ resultsDir: join(here, 'results'), kit, caseName: c.name, startedAt: r.startedAt, n });
+      const file = resultPath({ resultsDir: join(here, 'results'), kit, caseName: c.name, startedAt: record.startedAt, n });
       mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`);
       console.log(`  result: ${file}`);
+      writeSummary(dirname(file));
     }
     if (!r.isolated) {
-      console.error(`stopped: the run was not isolated: ${r.isolationErrors.join('; ')}`);
+      console.error(`stopped: the run was not isolated: ${(r.isolationErrors ?? r.convert?.isolationErrors ?? []).join('; ')}`);
       process.exit(1);
     }
   }
-  console.log(JSON.stringify(summarize(results), null, 2));
+  console.log(JSON.stringify(c.tasks ? summarizeHeadline(results) : summarize(results), null, 2));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

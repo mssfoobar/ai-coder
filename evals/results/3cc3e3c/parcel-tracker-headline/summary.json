@@ -1,0 +1,116 @@
+{
+  "files": [
+    "2026-11-30T05-35-40-700Z-run1.json",
+    "2026-11-30T05-43-34-941Z-run2.json",
+    "2026-11-30T05-51-12-831Z-run3.json"
+  ],
+  "runs": 3,
+  "before": {
+    "runs": 3,
+    "tasks": {
+      "fix-summary": "3/3",
+      "status-filter": "3/3",
+      "routes-refactor": "3/3"
+    },
+    "passed": "9/9",
+    "meanSecondsPerTask": 24.44,
+    "meanTokensPerTask": 125580.22,
+    "meanApiPriceUsdPerTask": 0.09,
+    "questions": 0,
+    "denials": 24
+  },
+  "after": {
+    "runs": 3,
+    "tasks": {
+      "fix-summary": "3/3",
+      "status-filter": "3/3",
+      "routes-refactor": "3/3"
+    },
+    "passed": "9/9",
+    "meanSecondsPerTask": 34.78,
+    "meanTokensPerTask": 149443.44,
+    "meanApiPriceUsdPerTask": 0.1,
+    "questions": 1,
+    "denials": 32
+  },
+  "notComparable": [],
+  "convert": {
+    "runs": 3,
+    "passed": "0/3",
+    "checks": {
+      "report-valid": "3/3",
+      "asked-before-writing": "0/3",
+      "instructions-done": "3/3",
+      "nothing-broke": "3/3"
+    },
+    "measures": {
+      "startHereClosed": [
+        [
+          "agents_md"
+        ],
+        [
+          "agents_md"
+        ],
+        [
+          "agents_md"
+        ]
+      ],
+      "passRateDelta": [
+        0.0731,
+        0.0852,
+        0.0731
+      ],
+      "questions": [
+        0,
+        0,
+        0
+      ],
+      "replies": [
+        2,
+        2,
+        2
+      ],
+      "denials": [
+        11,
+        8,
+        11
+      ],
+      "nothingBroke": "3/3"
+    },
+    "perRun": [
+      {
+        "passed": false,
+        "wallSeconds": 250,
+        "tokens": {
+          "input": 92,
+          "output": 29871,
+          "cacheRead": 1633527,
+          "cacheWrite": 114493
+        },
+        "apiPriceUsd": 1.0723
+      },
+      {
+        "passed": false,
+        "wallSeconds": 244,
+        "tokens": {
+          "input": 82,
+          "output": 27968,
+          "cacheRead": 1303665,
+          "cacheWrite": 100277
+        },
+        "apiPriceUsd": 0.9542
+      },
+      {
+        "passed": false,
+        "wallSeconds": 316,
+        "tokens": {
+          "input": 96,
+          "output": 27819,
+          "cacheRead": 1825087,
+          "cacheWrite": 125081
+        },
+        "apiPriceUsd": 1.1099
+      }
+    ]
+  }
+}

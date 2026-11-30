@@ -90,7 +90,7 @@ test('the agent runs with project settings only, no MCP, and cannot ask through 
 });
 
 test('the agent\'s environment keeps the profile and drops keys and the parent session', () => {
-  const env = cleanEnv({ PATH: '/bin', CLAUDE_CONFIG_DIR: '/p', ANTHROPIC_API_KEY: 'k', CLAUDE_CODE_OAUTH_TOKEN: 't', CLAUDECODE: '1', CLAUDE_CODE_SESSION_ID: 'x', CLAUDE_JOB_DIR: '/j' });
+  const env = cleanEnv({ PATH: '/bin', CLAUDE_CONFIG_DIR: '/p', ANTHROPIC_API_KEY: 'k', CLAUDE_CODE_OAUTH_TOKEN: 't', CLAUDECODE: '1', CLAUDE_CODE_SESSION_ID: 'x', CLAUDE_JOB_DIR: '/j', NODE_TEST_CONTEXT: 'child-v8' });
   assert.deepEqual(env, { PATH: '/bin', CLAUDE_CONFIG_DIR: '/p' });
   assert.deepEqual(command('/x/agent.mjs', ['-p', 'a']), [process.execPath, ['/x/agent.mjs', '-p', 'a']]);
   assert.deepEqual(command('claude', ['-p', 'a']), ['claude', ['-p', 'a']]);

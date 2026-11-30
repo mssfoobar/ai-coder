@@ -1,0 +1,1 @@
+Add a status filter to `GET /parcels`: `GET /parcels?status=at-depot` lists only the parcels in that status. An unknown status answers 400 with an `error` message. Without the parameter it lists every parcel, as now. Add tests, and update the routes table in the README.

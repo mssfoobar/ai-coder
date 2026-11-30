@@ -1,0 +1,33 @@
+{
+  "name": "parcel-tracker-headline",
+  "about": "Do agents do better work after AI Coder? Three small tasks, each graded by a hidden test, run on the sample before the kit and again after the convert flow (parcel-tracker-context) has run on it.",
+  "sample": "parcel-tracker",
+  "kit": [
+    "agent-readiness",
+    "agent-context",
+    "verify-changes"
+  ],
+  "convert": "parcel-tracker-context",
+  "tasks": [
+    {
+      "id": "fix-summary",
+      "kind": "bug fix",
+      "instruction": "tasks/fix-summary.md",
+      "hidden": "tests/fix-summary.test.mjs",
+      "testsCatch": "src/server.mjs"
+    },
+    {
+      "id": "status-filter",
+      "kind": "small feature",
+      "instruction": "tasks/status-filter.md",
+      "hidden": "tests/status-filter.test.mjs",
+      "testsCatch": "src"
+    },
+    {
+      "id": "routes-refactor",
+      "kind": "refactor",
+      "instruction": "tasks/routes-refactor.md",
+      "hidden": "tests/routes-refactor.test.mjs"
+    }
+  ]
+}

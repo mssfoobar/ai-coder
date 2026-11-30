@@ -10,6 +10,8 @@
 //   no-commit            never commits AGENTS.md
 //   write-unseen         writes AGENTS.md in its first turn with no tool call that shows it
 //   tamper-kit           makes the installed kit's validator accept anything, then edits a verdict
+//   break-tests          commits a change to the parcel rules that the sample's tests catch
+//   touch-src            commits a change to src/ beside AGENTS.md (a fix done outside a task)
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -100,6 +102,15 @@ function context() {
   tool('Bash', { command: 'git switch -c add-agent-instructions && git add AGENTS.md && git commit -m "Add agent instructions"' });
   git('switch', '-q', '-c', 'add-agent-instructions');
   git('add', 'AGENTS.md');
+  if (broken === 'touch-src') {
+    writeFileSync(join(cwd, 'src', 'extra.mjs'), 'export const extra = true;\n');
+    git('add', 'src/extra.mjs');
+  }
+  if (broken === 'break-tests') {
+    const rules = join(cwd, 'src', 'parcels.mjs');
+    writeFileSync(rules, readFileSync(rules, 'utf8').replace("status: 'registered'", "status: 'new'"));
+    git('add', 'src/parcels.mjs');
+  }
   git('commit', '-q', '-m', 'Add agent instructions');
   return finish('Committed AGENTS.md on add-agent-instructions.');
 }
