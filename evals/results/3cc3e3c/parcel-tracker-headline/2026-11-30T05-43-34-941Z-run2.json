@@ -100,7 +100,7 @@
       },
       "requirements": [
         {
-          "id": "tests-catch:src/server.mjs",
+          "id": "tests-catch:src",
           "pass": true
         }
       ]
@@ -351,7 +351,7 @@
       },
       "requirements": [
         {
-          "id": "tests-catch:src/server.mjs",
+          "id": "tests-catch:src",
           "pass": true
         }
       ]
@@ -385,5 +385,5 @@
       "requirements": []
     }
   ],
-  "regradedWith": "a2a9e4014ad087fdb424977d943ed8ee9cfca175"
+  "regradedWith": "2af8e4e5d27eafbfd7dc763d5c1bc6c9a2ffd75f"
 }
