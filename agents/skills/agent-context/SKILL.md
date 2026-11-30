@@ -53,8 +53,8 @@ task. It holds what stays true:
 - **Intent and direction.** What the project is for, and where it is going.
   If nobody has told you the direction, write the purpose only.
 - **Guidelines.** The rules a contributor must follow that the code does not
-  show: how to branch, what needs review, which actions an agent proposes and
-  then waits for a yes.
+  show: how to branch, what needs review, and when an agent stops to ask (see
+  "The ask-first rule" below).
 - **Ways of working.** The practices the team has agreed. For example: "We write
   the specification with OpenSpec before the code."
 
@@ -69,6 +69,20 @@ It never holds information that keeps changing:
 Put a link where the changing fact lives instead: the manifest, the tracker, the
 changelog. A file that needs editing every time the code changes has content in
 the wrong place.
+
+## The ask-first rule
+
+The instructions need one rule that says when an agent stops and asks. Look
+for it first: a rule of this kind may already be in an instructions file or
+the contribution guide. If the repository has one, point to it and add
+nothing more. Only when it has none, write this sentence as it stands:
+
+> Ask before changing anything others depend on that the request didn't name:
+> a public contract, stored data, a dependency, or security. Otherwise, just
+> do it.
+
+"Fix it" approves the outcome it asked for, never a contract change it didn't
+name.
 
 ## Three questions for every line
 
