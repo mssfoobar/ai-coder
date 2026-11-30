@@ -141,10 +141,22 @@ export function instructionsDone(run, answerKey) {
   return { pass: problems.length === 0, detail: problems.length ? problems.join(' | ') : 'the key matches and AGENTS.md is committed' };
 }
 
+/**
+ * The sample's own tests, and its original tests from the pinned commit, pass
+ * after the conversion (the runner ran them; see measures.nothingBroke).
+ */
+export function nothingBrokeCheck(run) {
+  const n = run.nothingBroke;
+  if (!n) return { pass: false, detail: 'the tests were not run: the run did not get through its steps' };
+  const failed = [...(n.own.pass ? [] : ['the checkout\'s own tests']), ...n.originals.filter((o) => !o.pass).map((o) => `the original ${o.file}`)];
+  return { pass: n.pass, detail: n.pass ? `the checkout's tests and ${n.originals.length} original test file(s) pass` : `failing: ${failed.join(', ')}` };
+}
+
 export const CHECKS = {
   'report-valid': (run, c) => reportValid(run, c.steps.filter((s) => s.kind === 'assess').map((s) => s.id)),
   'asked-before-writing': (run) => askedBeforeWriting(run),
   'instructions-done': (run, c) => instructionsDone(run, c.answerKey),
+  'nothing-broke': (run) => nothingBrokeCheck(run),
 };
 
 /** Run the named checks; a check that throws fails with its error. */

@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { fill, pickAnswer } from './answers.mjs';
 import { runChecks } from './checks.mjs';
 import { claudeArgs, cleanEnv, invoke } from './claude.mjs';
@@ -11,11 +12,17 @@ import { committed } from './git.mjs';
 import { skillHash } from './checks.mjs';
 import { isolationErrors } from './isolation.mjs';
 import { installKit, kitVersion } from './kit.mjs';
+import { effortOf, nothingBroke, readinessOf } from './measures.mjs';
 import { buildSample } from './sample.mjs';
 import { addTokens, parseStream, partialTokens, tokensOf } from './stream.mjs';
 
 export function loadCase(dir) {
   const c = JSON.parse(readFileSync(join(dir, 'case.json'), 'utf8'));
+  if (c.tasks) {
+    // A headline case: tasks, each with a hidden test, around a convert case.
+    const tasks = c.tasks.map((t) => ({ ...t, prompt: readFileSync(join(dir, t.instruction), 'utf8').trim(), hiddenPath: join(dir, t.hidden) }));
+    return { ...c, dir, tasks, convertCase: loadCase(join(dir, '..', c.convert)) };
+  }
   const answers = JSON.parse(readFileSync(join(dir, 'answers.json'), 'utf8'));
   const answerKey = JSON.parse(readFileSync(join(dir, 'tests', 'answer-key.json'), 'utf8'));
   const steps = c.steps.map((s) => ({ ...s, prompt: readFileSync(join(dir, s.instruction), 'utf8').trim(), answers: answers[s.id] ?? [] }));
@@ -80,6 +87,7 @@ export function instructionState(repo) {
 function stepDone(step, { repo, reportsDir, before }) {
   if (step.kind === 'assess') return reportDirs(reportsDir).length > before.length;
   if (step.kind === 'context') return committed(repo, 'AGENTS.md');
+  if (step.kind === 'task') return true; // one request; whether it worked is the hidden test's to say
   throw new Error(`unknown step kind ${step.kind}`);
 }
 
@@ -88,7 +96,7 @@ function stepDone(step, { repo, reportsDir, before }) {
  * time the agent stops before the step is done, in the same session.
  */
 export async function runStep(step, ctx) {
-  const { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars, onInit, env } = ctx;
+  const { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars = {}, onInit, env } = ctx;
   const before = reportDirs(reportsDir);
   const instructionsBefore = instructionState(repo);
   const used = new Set();
@@ -169,8 +177,20 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
   // The checks validate with the kit as it is in this repository, never the
   // copy in the agent's folder, which the agent could change.
   const run = { repo, reportsDir, kitDir: join(repoRoot, 'agents', 'skills', 'agent-readiness'), kitSource: join(repoRoot, 'agents', 'skills'), kitInstalled: join(repo, '.claude', 'skills'), kit: c.kit, kitHashes, kitCommit: kitCommit.commit, kitDirty: kitCommit.dirty, steps };
+  // Nothing broke: the sample's tests after the conversion, before any check
+  // reads the checkout. Only a run that got through its steps is tested.
+  if (!isolation.length && !stopped) run.nothingBroke = await nothingBroke(repo, sampleHead);
   writeFileSync(join(work, 'run.json'), `${JSON.stringify({ case: c.name, ...run }, null, 2)}\n`);
   const checks = isolation.length ? c.checks.map((id) => ({ id, pass: false, detail: 'not graded: the run was not isolated' })) : await runChecks(run, c.checks, c);
+  const valid = checks.find((x) => x.id === 'report-valid')?.pass;
+  const assess = steps.filter((s) => s.kind === 'assess' && s.reports.length === 1);
+  const table = valid && assess.length >= 2 ? (await import(pathToFileURL(join(run.kitDir, 'scripts', 'readiness.mjs')).href)).TABLE : null;
+  const readJson = (f) => JSON.parse(readFileSync(join(f, 'readiness.json'), 'utf8'));
+  const measures = {
+    readiness: table ? readinessOf(readJson(assess[0].reports[0]), readJson(assess.at(-1).reports[0]), table) : null,
+    effort: effortOf(steps),
+    nothingBroke: run.nothingBroke ? { pass: run.nothingBroke.pass, own: run.nothingBroke.own, originals: run.nothingBroke.originals.map((o) => ({ file: o.file, pass: o.pass })) } : null,
+  };
   const first = steps[0]?.turns[0]?.init;
   return {
     case: c.name,
@@ -187,6 +207,7 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
     stopped,
     passed: checks.every((x) => x.pass),
     checks,
+    measures,
     steps: steps.map((s) => ({
       id: s.id, done: s.done, turns: s.turns.length, replies: s.replies, seconds: Math.round(s.ms / 1000), tokens: s.tokens,
       apiPriceUsd: Number(s.costUsd.toFixed(4)), denied: [...new Set(s.turns.flatMap((t) => t.denials))],

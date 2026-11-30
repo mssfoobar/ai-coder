@@ -30,8 +30,10 @@ export function claudeArgs({ prompt, model, effort, resume = null, addDirs = [],
 }
 
 // Variables that would tie the agent to the session that started the runner,
-// or log it in some other way than the profile's subscription login.
-const DROP = /^(CLAUDECODE|CLAUDE_CODE_.*|CLAUDE_JOB_DIR|CLAUDE_PID|CLAUDE_EFFORT|ANTHROPIC_.*)$/;
+// or log it in some other way than the profile's subscription login; and
+// NODE_TEST_CONTEXT, which makes a `node --test` started under a test run
+// report to that run instead of printing its own results.
+const DROP = /^(CLAUDECODE|CLAUDE_CODE_.*|CLAUDE_JOB_DIR|CLAUDE_PID|CLAUDE_EFFORT|ANTHROPIC_.*|NODE_TEST_CONTEXT)$/;
 
 export function cleanEnv(env = process.env) {
   return Object.fromEntries(Object.entries(env).filter(([k]) => !DROP.test(k)));
