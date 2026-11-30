@@ -67,7 +67,7 @@ const BUILT_INS = {
       },
     },
     // Check each skill as a bundle does, then copy it into Claude Code's skills
-    // folder. All or nothing; a second run changes nothing.
+    // folder. Nothing is written unless every skill passes; a second run changes nothing.
     install: {
       usage: 'skills install --pack <file> [--scope project|user] [--dir <project folder>] [--skill <name>]... [--replace]',
       options: { pack: { type: 'string' }, scope: { type: 'string' }, dir: { type: 'string' }, skill: { type: 'string', multiple: true }, replace: { type: 'boolean' } },

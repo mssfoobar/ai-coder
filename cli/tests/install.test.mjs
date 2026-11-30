@@ -207,3 +207,64 @@ test('aikit skills install: prints one line per skill, and refuses a bad scope w
   assert.equal(both.status, 2);
   assert.match(both.stderr, /--dir is for project scope/);
 });
+
+test('an update never deletes what the skill hash does not cover: a folder holding .git, metadata.json or a link is refused', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const next = fx.platform.commit({ 'skills/base/SKILL.md': skillMd('base', '# v2\n') }, 'base v2');
+  for (const [what, add] of [
+    ['.git', (d) => { mkdirSync(join(d, '.git')); writeFileSync(join(d, '.git', 'HEAD'), 'ref\n'); }],
+    ['metadata.json', (d) => writeFileSync(join(d, 'metadata.json'), '{}')],
+    ['a link', (d) => symlinkSync(scratch(t, 'data-'), join(d, 'data'))],
+  ]) {
+    const project = scratch(t, 'project-');
+    fx.writeApp();
+    install(fx.appFile, { scope: 'project', dir: project });
+    const base = join(project, '.claude', 'skills', 'base');
+    add(base);
+    fx.writeApp({ ...fx.appPack, uses: [{ ...fx.appPack.uses[0], commit: next }] });
+    assert.throws(() => install(fx.appFile, { scope: 'project', dir: project }), /base: .*holds files .*did not install/s, what);
+    assert.deepEqual(skillsIn(base).length > 1, true, what);
+    assert.equal(readFileSync(join(base, 'SKILL.md'), 'utf8'), skillMd('base'), what);
+  }
+});
+
+test('a skill of the same name from another source does not replace an installed one without --replace', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const project = scratch(t, 'project-');
+  install(fx.appFile, { scope: 'project', dir: project });
+  const other = packRepos(t);
+  const next = other.platform.commit({ 'skills/tools/SKILL.md': skillMd('tools', '# someone else\'s tools\n') }, 'other tools');
+  other.writeApp({ ...other.appPack, uses: [{ ...other.appPack.uses[0], commit: next }] });
+  assert.throws(() => install(other.appFile, { scope: 'project', dir: project }), /tools: .*was installed from .*--replace/s);
+  assert.doesNotMatch(readFileSync(join(project, '.claude', 'skills', 'tools', 'SKILL.md'), 'utf8'), /someone else/);
+  assert.equal(record(join(project, '.claude')).skills.tools.source, fx.platform.url);
+});
+
+test('the record is written after each skill, so a failure partway leaves it true to the folders', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const project = scratch(t, 'project-');
+  install(fx.appFile, { scope: 'project', dir: project });
+  const before = record(join(project, '.claude')).skills;
+  const next = fx.platform.commit({ 'skills/base/SKILL.md': skillMd('base', '# v2\n'), 'skills/tools/SKILL.md': skillMd('tools', '# v2\n') }, 'v2');
+  fx.writeApp({ ...fx.appPack, uses: [{ ...fx.appPack.uses[0], commit: next }] });
+  // The second copy fails: its work folder cannot be made.
+  let calls = 0;
+  const failSecond = () => { calls += 1; if (calls === 2) throw new Error('disk full'); };
+  assert.throws(() => install(fx.appFile, { scope: 'project', dir: project, beforeCopy: failSecond }), /tools: disk full/);
+  const after = record(join(project, '.claude')).skills;
+  assert.equal(after.base.commit, next);
+  assert.equal(after.base.hash, skillHash(join(project, '.claude', 'skills', 'base')));
+  assert.equal(after.tools.hash, before.tools.hash);
+  // The next run finishes the job.
+  const r = install(fx.appFile, { scope: 'project', dir: project });
+  assert.deepEqual(r.results.map((x) => [x.name, x.action]), [['base', 'unchanged'], ['tools', 'updated'], ['app-skill', 'unchanged']]);
+});
+
+test('an install record that is a link is refused', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const project = scratch(t, 'project-');
+  mkdirSync(join(project, '.claude'), { recursive: true });
+  symlinkSync(join(scratch(t, 'elsewhere-'), 'x.json'), join(project, '.claude', RECORD));
+  assert.throws(() => install(fx.appFile, { scope: 'project', dir: project }), /is a link/);
+  assert.equal(existsSync(join(project, '.claude', 'skills')), false);
+});

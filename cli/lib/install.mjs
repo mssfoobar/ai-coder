@@ -10,15 +10,17 @@
 //    and otherwise refused (unless --replace). A link or a file is always
 //    refused. One refusal stops the install.
 // 4. Copy the checked bytes, each skill through a work folder beside it and one
-//    rename, and record what was installed.
+//    rename, and record each skill once it is in place.
 //
-// Nothing is written before steps 2 and 3 pass for every skill. The record
+// Nothing is written before steps 2 and 3 pass for every skill. A failure in
+// step 4 (a full disk) can leave some skills new and some old; the record
+// says which, and the next run finishes the job. The record
 // (`.claude/aikit-skills.json`) is how a later run knows a folder is aikit's.
-import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { checkEntry, copySkill } from './bundle.mjs';
-import { skillHash } from './hash.mjs';
+import { skillFiles, skillHash } from './hash.mjs';
 import { selectSkills } from './manifest.mjs';
 import { resolvePack } from './resolve.mjs';
 import { NAME } from './name.mjs';
@@ -35,6 +37,11 @@ export function claudeDir({ scope, dir, home, env }) {
 
 function readRecord(file) {
   let text;
+  try {
+    if (lstatSync(file).isSymbolicLink()) throw new Error(`${file} is a link; ${NAME} writes its install record only as a plain file`);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
   try {
     text = readFileSync(file, 'utf8');
   } catch (error) {
@@ -53,9 +60,24 @@ function readRecord(file) {
   return data;
 }
 
+// True when the folder holds exactly the files its hash covers: no link, no
+// special file, and nothing the hash leaves out (`.git`, `metadata.json` and
+// the like). Only such a folder may be replaced without --replace: replacing
+// deletes it, and the hash cannot show a change to what it leaves out.
+function onlyHashed(dir) {
+  const hashed = new Set(skillFiles(dir).map((f) => f.name));
+  const walk = (at, prefix) => readdirSync(at, { withFileTypes: true }).every((e) => {
+    if (e.isDirectory()) return walk(join(at, e.name), `${prefix}${e.name}/`);
+    return e.isFile() && hashed.delete(`${prefix}${e.name}`);
+  });
+  return walk(dir, '') && hashed.size === 0;
+}
+
 // What to do with one checked skill at `target`: install, update, leave
-// unchanged, or a reason to refuse.
-function plan(name, hash, target, recorded, replace) {
+// unchanged, or a reason to refuse. A silent update needs a folder aikit
+// installed from the same source and path, unchanged since, holding nothing
+// the hash leaves out.
+function plan(entry, hash, target, recorded, replace) {
   let stat;
   try {
     stat = lstatSync(target);
@@ -71,12 +93,43 @@ function plan(name, hash, target, recorded, replace) {
     return { refuse: `${target} cannot be read (${error.message}); move it away first` };
   }
   if (current === hash) return { action: 'unchanged' };
-  if (replace || (recorded && recorded.hash === current)) return { action: 'updated', exists: true };
-  return {
-    refuse: recorded
-      ? `${target} differs from what ${NAME} installed (changed by hand?); move it away, or pass --replace to overwrite it`
-      : `${target} exists and was not installed by ${NAME}; move it away, or pass --replace to overwrite it`,
-  };
+  if (replace) return { action: 'updated', exists: true };
+  const fix = 'move it away, or pass --replace to overwrite it';
+  if (!recorded) return { refuse: `${target} exists and was not installed by ${NAME}; ${fix}` };
+  if (recorded.source !== entry.source || recorded.path !== entry.path) return { refuse: `${target} was installed from ${recorded.source} ${recorded.path} (pack ${recorded.pack}), not ${entry.source} ${entry.path}; ${fix}` };
+  if (recorded.hash !== current) return { refuse: `${target} differs from what ${NAME} installed (changed by hand?); ${fix}` };
+  if (!onlyHashed(target)) return { refuse: `${target} holds files ${NAME} did not install (a link, or a .git, __pycache__, __pypackages__ or metadata.json the skill hash leaves out), which replacing would delete; ${fix}` };
+  return { action: 'updated', exists: true };
+}
+
+// Copy one checked skill into place through a work folder beside it: the copy
+// is hashed again, then swapped in with renames. If the swap fails, the old
+// folder goes back; if that fails too, the work folder is kept and named.
+function writeSkill(p) {
+  const temp = mkdtempSync(join(dirname(p.at), `.${NAME}-${p.entry.name}-`));
+  let keep = false;
+  try {
+    const fresh = join(temp, 'new');
+    copySkill(p.files, fresh);
+    const copied = skillHash(fresh);
+    if (copied !== p.hash) throw new Error(`the copy hashes to ${copied}, not ${p.hash} (file names that differ only in letter case?)`);
+    if (p.exists) renameSync(p.at, join(temp, 'old'));
+    try {
+      renameSync(fresh, p.at);
+    } catch (error) {
+      if (p.exists) {
+        try {
+          renameSync(join(temp, 'old'), p.at);
+        } catch {
+          keep = true;
+          throw new Error(`${error.message}; the old folder is kept at ${join(temp, 'old')}`);
+        }
+      }
+      throw error;
+    }
+  } finally {
+    if (!keep) rmSync(temp, { recursive: true, force: true });
+  }
 }
 
 /**
@@ -85,7 +138,8 @@ function plan(name, hash, target, recorded, replace) {
  * names some skills (each brings what it requires); empty means all.
  * Returns { target, record, results: [{ name, pack, hash, action }] }.
  */
-export function installPack({ packFile, scope = 'project', dir, home, skills = [], replace = false, scanner, env = process.env, log = () => {} }) {
+// `beforeCopy` is for tests: it runs before each skill is written.
+export function installPack({ packFile, scope = 'project', dir, home, skills = [], replace = false, scanner, env = process.env, log = () => {}, beforeCopy = () => {} }) {
   if (!SCOPES.includes(scope)) throw new Error(`scope must be project or user, got ${scope}`);
   const claude = claudeDir({ scope, dir, home, env });
   const target = join(claude, 'skills');
@@ -103,32 +157,31 @@ export function installPack({ packFile, scope = 'project', dir, home, skills = [
         throw new Error(`${entry.name}: ${error.message} (a skill of pack ${entry.pack})`);
       }
     });
-    const planned = checked.map((c) => ({ ...c, at: join(target, c.entry.name), ...plan(c.entry.name, c.hash, join(target, c.entry.name), record.skills[c.entry.name], replace) }));
+    const planned = checked.map((c) => ({ ...c, at: join(target, c.entry.name), ...plan(c.entry, c.hash, join(target, c.entry.name), record.skills[c.entry.name], replace) }));
     const refused = planned.filter((p) => p.refuse);
     if (refused.length) throw new Error(`nothing was installed: ${refused.map((p) => `${p.entry.name}: ${p.refuse}`).join('; ')}`);
 
     mkdirSync(target, { recursive: true });
-    for (const p of planned.filter((x) => x.action !== 'unchanged')) {
-      const temp = mkdtempSync(join(target, `.${NAME}-${p.entry.name}-`));
-      try {
-        copySkill(p.files, join(temp, 'new'));
-        if (p.exists) renameSync(p.at, join(temp, 'old'));
-        try {
-          renameSync(join(temp, 'new'), p.at);
-        } catch (error) {
-          if (p.exists) renameSync(join(temp, 'old'), p.at);
-          throw error;
-        }
-      } finally {
-        rmSync(temp, { recursive: true, force: true });
-      }
-    }
-    const before = JSON.stringify(record);
-    for (const p of planned) {
+    // The record follows the folders one skill at a time, so a failure partway
+    // leaves it true to what is on disk.
+    const remember = (p) => {
       const { name, pack, source, commit, path } = p.entry;
-      record.skills[name] = { hash: p.hash, pack, source, commit, path };
+      const next = { hash: p.hash, pack, source, commit, path };
+      if (JSON.stringify(record.skills[name]) === JSON.stringify(next)) return;
+      record.skills[name] = next;
+      writeFileSync(recordFile, `${JSON.stringify(record, null, 2)}\n`);
+    };
+    for (const p of planned) {
+      if (p.action !== 'unchanged') {
+        try {
+          beforeCopy(p);
+          writeSkill(p);
+        } catch (error) {
+          throw new Error(`${p.entry.name}: ${error.message}`);
+        }
+      }
+      remember(p);
     }
-    if (JSON.stringify(record) !== before) writeFileSync(recordFile, `${JSON.stringify(record, null, 2)}\n`);
     return { target, record: recordFile, results: planned.map((p) => ({ name: p.entry.name, pack: p.entry.pack, hash: p.hash, action: p.action })) };
   } finally {
     rmSync(work, { recursive: true, force: true });
