@@ -33,6 +33,7 @@
     "questions": 1,
     "denials": 32
   },
+  "notComparable": [],
   "convert": {
     "runs": 3,
     "passed": "0/3",

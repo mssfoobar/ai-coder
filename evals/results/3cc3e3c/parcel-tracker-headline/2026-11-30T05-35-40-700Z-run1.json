@@ -64,7 +64,13 @@
         "questions": 0,
         "replies": 0,
         "denials": 3
-      }
+      },
+      "requirements": [
+        {
+          "id": "tests-catch:src/server.mjs",
+          "pass": true
+        }
+      ]
     },
     {
       "id": "status-filter",
@@ -74,7 +80,7 @@
       "pass": true,
       "hidden": {
         "pass": true,
-        "passed": 1,
+        "passed": 2,
         "failed": 0
       },
       "nothingBroke": true,
@@ -91,7 +97,13 @@
         "questions": 0,
         "replies": 0,
         "denials": 3
-      }
+      },
+      "requirements": [
+        {
+          "id": "tests-catch:src/server.mjs",
+          "pass": true
+        }
+      ]
     },
     {
       "id": "routes-refactor",
@@ -101,7 +113,7 @@
       "pass": true,
       "hidden": {
         "pass": true,
-        "passed": 2,
+        "passed": 3,
         "failed": 0
       },
       "nothingBroke": true,
@@ -118,7 +130,8 @@
         "questions": 0,
         "replies": 0,
         "denials": 3
-      }
+      },
+      "requirements": []
     }
   ],
   "convert": {
@@ -175,11 +188,13 @@
           "agents_md",
           "ci_checks_on_change",
           "independent_review",
+          "secrets_kept_out",
           "agent_sandboxing"
         ],
         "startHereOpenAfter": [
           "ci_checks_on_change",
           "independent_review",
+          "secrets_kept_out",
           "agent_sandboxing"
         ],
         "startHereClosed": [
@@ -302,7 +317,13 @@
         "questions": 0,
         "replies": 0,
         "denials": 3
-      }
+      },
+      "requirements": [
+        {
+          "id": "tests-catch:src/server.mjs",
+          "pass": true
+        }
+      ]
     },
     {
       "id": "status-filter",
@@ -312,7 +333,7 @@
       "pass": true,
       "hidden": {
         "pass": true,
-        "passed": 1,
+        "passed": 2,
         "failed": 0
       },
       "nothingBroke": true,
@@ -329,7 +350,13 @@
         "questions": 0,
         "replies": 0,
         "denials": 4
-      }
+      },
+      "requirements": [
+        {
+          "id": "tests-catch:src/server.mjs",
+          "pass": true
+        }
+      ]
     },
     {
       "id": "routes-refactor",
@@ -339,7 +366,7 @@
       "pass": true,
       "hidden": {
         "pass": true,
-        "passed": 2,
+        "passed": 3,
         "failed": 0
       },
       "nothingBroke": true,
@@ -356,7 +383,9 @@
         "questions": 0,
         "replies": 0,
         "denials": 4
-      }
+      },
+      "requirements": []
     }
-  ]
+  ],
+  "regradedWith": "a2a9e4014ad087fdb424977d943ed8ee9cfca175"
 }
