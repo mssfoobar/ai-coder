@@ -97,7 +97,7 @@
         {
           "rule": "AS1",
           "file": "scripts/run_eval.py",
-          "reason": "Walks up from the working folder to find the project's .claude folder, writes one temporary command file in .claude/commands for the trigger test and deletes it afterwards. It reads no settings or credentials.",
+          "reason": "Walks up from the working folder to the first folder holding a .claude folder (in a project without one, often the home folder, so ~/.claude/commands), writes one temporary command file there for the trigger test and deletes it in a finally. Reads no settings or credentials.",
           "fileHash": "43e3b8f80dbf69c343967ba77e268fae991d9fa3ed68b32a0ff02532cd48657f"
         },
         {

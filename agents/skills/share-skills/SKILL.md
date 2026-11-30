@@ -64,8 +64,9 @@ The skill must:
   hyphens, such as `parcels-add-status`. A personal skill of the same name hides
   a repository's skill in Claude Code, with no warning; the prefix avoids that.
 - **Live where the repository's agents read skills.** For Claude Code that is
-  `.claude/skills/<name>/SKILL.md`. If the repository already keeps its skills
-  elsewhere, put it there.
+  `.claude/skills/<name>/SKILL.md`; Claude Code asks the developer before any
+  write under `.claude/`, so say what you are writing. If the repository
+  already keeps its skills elsewhere, put it there.
 - **Start with front matter:** `name` (the folder's name), a `description` that
   says what the job is and the words a developer would use to ask for it, and
   `metadata.version: 0.1.0`. An agent finds the skill by its description alone.
@@ -81,10 +82,11 @@ The skill must:
 A skill that only works with this conversation behind it does not work. Test
 it in a fresh session that knows nothing but the repository and the skill:
 
-1. Make a scratch copy of the committed repository with `git worktree add`, in
-   a folder you may write to that is not inside the working tree (ask where if
-   unsure). First commit the skill on a new branch, never the main branch,
-   so the copy has it.
+1. Make a scratch copy of the committed repository with
+   `git worktree add --detach <folder>`, in a folder you may write to that is
+   not inside the working tree (ask where if unsure). First commit the skill on
+   a new branch, never the main branch, so the copy has it. `--detach` makes no
+   branch, so the test's work leaves nothing behind.
 2. Start a fresh session there (a subagent with no part of this conversation,
    or a new `claude -p` where that is allowed) with a realistic request for the
    job that names the job but none of its rules.

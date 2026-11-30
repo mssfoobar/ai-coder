@@ -120,6 +120,11 @@ async function main() {
     console.error(USAGE);
     process.exit(2);
   }
+  // A stand-in outside skill is unchecked: it is for the runner's tests only.
+  if (!values.oracle && !values.agent && process.env.AI_CODER_EVAL_OUTSIDE_DIR) {
+    console.error('AI_CODER_EVAL_OUTSIDE_DIR is set: a real run uses the registry\'s pinned outside skills; unset it');
+    process.exit(2);
+  }
   const c = loadCase(join(here, 'cases', caseName));
   const sample = loadSample(join(here, 'samples', c.sample));
   // --oracle swaps the agent for the case's known-good solution: it proves the

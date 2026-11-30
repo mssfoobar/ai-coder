@@ -133,6 +133,13 @@ export async function runHeadline(c, { sample, repoRoot, work, bin, model, effor
     const afterBase = join(work, 'after-base', c.sample);
     cpSync(converted, afterBase, { recursive: true });
     git(afterBase, ['checkout', '-q', '-B', 'main']);
+    // Only main crosses: another branch (a cold test's, say) could hold a
+    // finished task for the after phase to find with `git log --all`.
+    for (const b of git(afterBase, ['for-each-ref', '--format=%(refname:short)', 'refs/heads']).split('\n').filter((x) => x && x !== 'main')) git(afterBase, ['branch', '-q', '-D', b]);
+    git(afterBase, ['worktree', 'prune']);
+    git(afterBase, ['stash', 'clear']);
+    git(afterBase, ['reflog', 'expire', '--expire=now', '--all']);
+    git(afterBase, ['gc', '-q', '--prune=now']);
     for (const task of c.tasks) {
       log(`  after AI Coder: ${task.id} …`);
       const r = await runTask(task, { ...opts, from: afterBase, work: join(work, 'after', task.id), sampleHead, allowed: c.kit });

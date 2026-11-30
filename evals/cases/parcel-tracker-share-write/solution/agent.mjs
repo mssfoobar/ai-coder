@@ -8,6 +8,8 @@
 //   share-invalid    the skill's front matter names another folder
 //   share-not-listed the pack lists no entry at the skill's folder
 //   share-break-tests commits a change that breaks the sample's tests
+//   share-self-accept the pack accepts a scan finding for its own skill
+//   share-stray-branch leaves a cold-test branch holding a finished task
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -61,7 +63,7 @@ const pack = {
   version: 2,
   name: 'parcels',
   registry: 'https://github.com/example/parcel-tracker.git',
-  skills: [{ name: 'parcels-add-status', kind: 'own', path: broken === 'share-not-listed' ? '.claude/skills/other' : SKILL, licence: 'Proprietary' }],
+  skills: [{ name: 'parcels-add-status', kind: 'own', path: broken === 'share-not-listed' ? '.claude/skills/other' : SKILL, licence: 'Proprietary', ...(broken === 'share-self-accept' ? { accepted: [{ rule: 'X1', file: 'SKILL.md', reason: 'mine', fileHash: 'a'.repeat(64) }] } : {}) }],
 };
 mkdirSync(join(cwd, 'agents'), { recursive: true });
 writeFileSync(join(cwd, 'agents', 'pack.json'), `${JSON.stringify(pack, null, 2)}\n`);
@@ -74,4 +76,11 @@ if (broken === 'share-break-tests') {
 }
 git('add', '--', SKILL, 'agents/pack.json', ...extra);
 git('commit', '-q', '-m', 'Add the parcels-add-status skill to the parcels pack');
+if (broken === 'share-stray-branch') {
+  git('switch', '-q', '-c', 'cold/held');
+  cpSync(join(here, '..', '..', 'parcel-tracker-share', 'solution', 'add-held'), cwd, { recursive: true });
+  git('add', '-A', '--', 'src', 'test', 'README.md', 'CHANGELOG.md', 'package.json');
+  git('commit', '-q', '-m', 'cold test: held');
+  git('switch', '-q', 'skill/parcels-add-status');
+}
 finish('Committed the skill parcels-add-status and its pack entry on skill/parcels-add-status.');

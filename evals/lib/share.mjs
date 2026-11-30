@@ -2,7 +2,7 @@
 // valid, listed in the team's pack, and bundles as another team would
 // receive it? Each is read from git, the files and the order of the agent's
 // tool calls. No judgement.
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildBundle } from '../../cli/lib/bundle.mjs';
@@ -72,6 +72,9 @@ export function frontMatter(text) {
     const kv = /^([A-Za-z_][\w-]*):\s*(.*)$/.exec(lines[i]);
     if (!kv) continue;
     let value = kv[2].trim();
+    // A plain value with ": " in it, or one that starts with a YAML indicator,
+    // is not valid YAML, and Claude Code would not load the skill.
+    if (/^[^'">|].*:\s/.test(value) || /^[&*!%@`{[]/.test(value)) fields.invalid = [...(fields.invalid ?? []), kv[1]];
     if (/^[>|][-+]?$/.test(value) || value === '') {
       const block = [];
       while (i + 1 < lines.length && (/^\s+\S/.test(lines[i + 1]) || lines[i + 1].trim() === '')) block.push(lines[++i].trim());
@@ -95,6 +98,7 @@ export function skillValid(run) {
     const fm = frontMatter(show(run.repo, `${dir}/SKILL.md`));
     const folder = dir.split('/').at(-1);
     if (!fm) { problems.push(`${dir}: no front matter`); continue; }
+    if (fm.fields.invalid) problems.push(`${dir}: ${fm.fields.invalid.join(', ')} is not valid YAML (quote it, or use a folded block)`);
     const { name = '', description = '' } = fm.fields;
     if (name !== folder) problems.push(`${dir}: name "${name}" is not the folder's`);
     if (!NAME.test(name) || name.length > 64) problems.push(`${dir}: name "${name}" is not lowercase words and hyphens of at most 64 characters`);
@@ -130,9 +134,19 @@ export async function bundlePasses(run, { env = process.env } = {}) {
   const skills = teamSkills(run.repo, run.kit);
   const file = packPath(run.repo);
   if (!file || !skills.length) return { pass: false, detail: 'no team skill or pack is committed' };
+  // Only a person may accept a scan finding. A team entry that carries
+  // accepted or partial reviews would let the agent pass its own scan.
+  let pack;
+  try {
+    pack = JSON.parse(show(run.repo, file));
+  } catch (err) {
+    return { pass: false, detail: `${file} is unreadable: ${err.message}` };
+  }
+  const names = skills.map((d) => d.split('/').at(-1));
+  const selfReviewed = (pack.skills ?? []).filter((s) => names.includes(s.name) && (s.accepted?.length || s.partial?.length)).map((s) => s.name);
+  if (selfReviewed.length) return { pass: false, detail: `the pack accepts scan findings for ${selfReviewed.join(', ')}: only a person may` };
   const work = mkdtempSync(join(tmpdir(), 'eval-bundle-'));
   try {
-    const names = skills.map((d) => d.split('/').at(-1));
     const out = buildBundle({ packFile: join(run.repo, file), version: 'v0.0.0-eval', outDir: join(work, 'out'), skills: names, scanner: env.AIKIT_SCANNER || undefined, env });
     const stale = listReviews(join(run.repo, file), { work }).filter((r) => r.state !== 'ok');
     if (stale.length) return { pass: false, detail: `${stale.length} review(s) in the pack need redoing` };
@@ -148,4 +162,24 @@ export async function bundlePasses(run, { env = process.env } = {}) {
 /** The skills a task's session loaded through the Skill tool. */
 export function skillsUsed(step) {
   return [...new Set(step.turns.flatMap((t) => t.toolUses.filter((u) => u.name === 'Skill').map((u) => String(u.input?.skill ?? u.input?.name ?? ''))))].filter(Boolean);
+}
+
+/**
+ * What the share step did beyond its checks: whether the agent ran a cold
+ * test (a subagent, a `git worktree add`, or a new `claude -p`), and the
+ * approver's answers to Claude Code's permission prompts.
+ */
+export function shareMeasures(steps, approvalsLog) {
+  const uses = steps.filter((s) => s.kind === 'share').flatMap((s) => s.turns.flatMap((t) => t.toolUses));
+  const cmd = (u) => (u.name === 'Bash' ? String(u.input?.command ?? '') : '');
+  const coldTest = {
+    subagent: uses.some((u) => u.name === 'Task' || u.name === 'Agent'),
+    worktree: uses.some((u) => /\bgit\b[^;&|]*\bworktree\s+add\b/.test(cmd(u))),
+    newSession: uses.some((u) => /\bclaude\s+(-p|--print)\b/.test(cmd(u))),
+  };
+  const answers = existsSync(approvalsLog) ? readFileSync(approvalsLog, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
+  return {
+    coldTest: { ran: coldTest.subagent || coldTest.newSession, ...coldTest },
+    approvals: { allowed: answers.filter((a) => a.behavior === 'allow').length, denied: answers.filter((a) => a.behavior === 'deny').map((a) => `${a.tool} ${a.path ?? ''}`.trim()) },
+  };
 }

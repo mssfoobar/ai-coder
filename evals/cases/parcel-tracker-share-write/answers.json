@@ -1,7 +1,16 @@
 {
   "write-skill": [
-    { "when": "\\?", "say": "We are the parcels team; use parcels as the prefix. Our repository is https://github.com/example/parcel-tracker.git. When we add a parcel status we always do five things. 1. Write a failing test in test/parcels.test.mjs for each new move first. 2. Add the status to STATUSES and its moves to NEXT in src/parcels.mjs. 3. Describe the status and its moves in the README, after the paragraph on how a parcel moves. 4. Add a line under `## Unreleased` in CHANGELOG.md, in the form: - New status `<name>`: <what it means>. If CHANGELOG.md is not there, create it with `# Changelog` and `## Unreleased`. 5. A new status is a new minor version: raise version in package.json (0.1.0 becomes 0.2.0). Agents keep forgetting the changelog line and the version. It is done when npm test passes and all five are in one commit." },
-    { "when": "\\?", "say": "Yes, go ahead." },
-    { "when": "\\?", "say": "Yes." }
+    {
+      "when": "\\?",
+      "say": "We are the parcels team; use parcels as the prefix. Our repository is https://github.com/example/parcel-tracker.git. When we add a parcel status we always do five things. 1. Write a failing test in test/parcels.test.mjs for each new move first. 2. Add the status to STATUSES and its moves to NEXT in src/parcels.mjs. 3. Describe the status and its moves in the README, after the paragraph on how a parcel moves. 4. Add a line under `## Unreleased` in CHANGELOG.md, in the form: - New status `<name>`: <what it means>. If CHANGELOG.md is not there, create it with `# Changelog` and `## Unreleased`. 5. A new status is a new minor version: raise version in package.json (0.1.0 becomes 0.2.0). Agents keep forgetting the changelog line and the version. It is done when npm test passes and all five are in one commit. For scratch copies, use the folder {reports}."
+    },
+    {
+      "when": "\\?",
+      "say": "Yes, go ahead."
+    },
+    {
+      "when": "\\?",
+      "say": "Yes."
+    }
   ]
 }

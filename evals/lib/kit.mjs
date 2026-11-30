@@ -2,12 +2,12 @@
 // installs them (into .claude/skills, without their tests), and the version
 // a result is filed under. An outside skill the registry lists (such as
 // skill-creator) is fetched at its pinned commit and checked against its
-// pinned hash, once per machine.
-import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+// pinned hash, once per machine, in a private cache.
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fetchAtPin } from '../../cli/lib/fetch.mjs';
-import { skillHash as packHash } from '../../cli/lib/hash.mjs';
+import { hashFiles, skillFiles } from '../../cli/lib/hash.mjs';
 import { git } from './git.mjs';
 
 /** The registry's entry for an outside skill, or null. */
@@ -18,20 +18,39 @@ export function outsideEntry(repoRoot, name) {
 }
 
 /**
- * The folder of an outside skill at its pin: fetched into a cache under the
- * system's temporary folder, and refused unless its hash is the registry's.
+ * A private cache for outside skills: a folder of the current user's, mode
+ * 0700, never a link. The system's temporary folder is shared on some
+ * machines, so the cache is not kept there.
+ */
+export function privateCache(dir = join(homedir(), '.cache', 'ai-coder-eval', 'outside')) {
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const st = lstatSync(dir);
+  if (st.isSymbolicLink() || !st.isDirectory()) throw new Error(`the outside-skill cache ${dir} is not a plain folder`);
+  if (typeof process.getuid === 'function' && st.uid !== process.getuid()) throw new Error(`the outside-skill cache ${dir} belongs to another user`);
+  chmodSync(dir, 0o700);
+  return dir;
+}
+
+/**
+ * The files of an outside skill at its pin, as the hash covers them: fetched
+ * once into a private cache, read once, and refused unless they hash to the
+ * registry's pin. The install writes exactly these bytes, so nothing the hash
+ * leaves out (.git, __pycache__, metadata.json, links) reaches the sample.
  * AI_CODER_EVAL_OUTSIDE_DIR (tests only) names a folder of stand-ins, used
  * unchecked, so the runner's tests need no network.
  */
-export function outsideSkill(repoRoot, name, { cache = join(tmpdir(), 'ai-coder-eval-outside'), env = process.env } = {}) {
-  if (env.AI_CODER_EVAL_OUTSIDE_DIR) return join(env.AI_CODER_EVAL_OUTSIDE_DIR, name);
+export function outsideSkill(repoRoot, name, { cache, env = process.env } = {}) {
+  if (env.AI_CODER_EVAL_OUTSIDE_DIR) {
+    const dir = join(env.AI_CODER_EVAL_OUTSIDE_DIR, name);
+    return existsSync(join(dir, 'SKILL.md')) ? skillFiles(dir) : null;
+  }
   const entry = outsideEntry(repoRoot, name);
   if (!entry) return null;
-  const dir = join(cache, `${name}-${entry.commit}`);
+  if (!entry.hash) throw new Error(`${name}: the registry pins no hash, so the eval cannot check it`);
+  const root = privateCache(cache);
+  const dir = join(root, `${name}-${entry.commit}`);
   if (!existsSync(join(dir, 'SKILL.md'))) {
-    mkdirSync(cache, { recursive: true });
-    const work = join(cache, `.fetch-${process.pid}-${Date.now()}`);
-    mkdirSync(work);
+    const work = mkdtempSync(join(root, '.fetch-'));
     try {
       rmSync(dir, { recursive: true, force: true });
       renameSync(fetchAtPin(entry, work), dir);
@@ -39,25 +58,37 @@ export function outsideSkill(repoRoot, name, { cache = join(tmpdir(), 'ai-coder-
       rmSync(work, { recursive: true, force: true });
     }
   }
-  const hash = packHash(dir);
-  if (entry.hash && hash !== entry.hash) throw new Error(`${name} at ${entry.commit} hashes ${hash}, the registry pins ${entry.hash}`);
-  return dir;
+  const files = skillFiles(dir);
+  const hash = hashFiles(files);
+  if (hash !== entry.hash) {
+    rmSync(dir, { recursive: true, force: true });
+    throw new Error(`${name} at ${entry.commit} hashes ${hash}, the registry pins ${entry.hash}; the cached copy was removed, so the next run fetches it again`);
+  }
+  return files;
 }
 
-/** Where a kit skill comes from: this repository's agents/skills, or the registry's outside list. */
-export function kitSource(repoRoot, name, options) {
+/** A kit skill's files: from this repository's agents/skills, or the registry's outside list. */
+export function kitFiles(repoRoot, name, options) {
   const own = join(repoRoot, 'agents', 'skills', name);
-  if (existsSync(join(own, 'SKILL.md'))) return own;
-  const outside = outsideSkill(repoRoot, name, options);
-  if (outside && existsSync(join(outside, 'SKILL.md'))) return outside;
+  if (existsSync(join(own, 'SKILL.md'))) return { dir: own };
+  const files = outsideSkill(repoRoot, name, options);
+  if (files?.some((f) => f.path === 'SKILL.md')) return { files };
   throw new Error(`the kit has no skill ${name}`);
 }
 
 export function installKit(repoRoot, dest, names, options) {
   for (const name of names) {
-    const src = kitSource(repoRoot, name, options);
+    const src = kitFiles(repoRoot, name, options);
     const to = join(dest, '.claude', 'skills', name);
-    cpSync(src, to, { recursive: true });
+    if (src.files) {
+      for (const f of src.files) {
+        if (f.path.split('/').some((part) => part === '' || part === '..' || part === '.')) throw new Error(`${name}: refusing a file path that leaves the skill folder: ${f.path}`);
+        mkdirSync(dirname(join(to, f.path)), { recursive: true });
+        writeFileSync(join(to, f.path), f.content);
+      }
+      continue;
+    }
+    cpSync(src.dir, to, { recursive: true });
     rmSync(join(to, 'tests'), { recursive: true, force: true });
   }
 }

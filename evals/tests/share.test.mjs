@@ -12,7 +12,8 @@ import { installKit, kitVersion, outsideSkill } from '../lib/kit.mjs';
 import { git } from '../lib/git.mjs';
 import { baselineSkills, loadCase, runCase } from '../lib/runner.mjs';
 import { buildSample, loadSample } from '../lib/sample.mjs';
-import { frontMatter, teamSkills } from '../lib/share.mjs';
+import { decide } from '../lib/approver.mjs';
+import { frontMatter, shareMeasures, skillValid, teamSkills } from '../lib/share.mjs';
 import { summarizeHeadline } from '../run.mjs';
 
 const EVALS = join(import.meta.dirname, '..');
@@ -86,6 +87,7 @@ for (const [broken, failing] of [
   ['share-invalid', ['skill-valid', 'bundle-passes']],
   ['share-not-listed', ['in-team-pack', 'bundle-passes']],
   ['share-break-tests', ['nothing-broke']],
+  ['share-self-accept', ['bundle-passes']],
 ]) {
   test(`${broken} fails ${failing.join(' and ')}, and nothing else`, async (t) => {
     const r = await writeRun(t, broken);
@@ -165,4 +167,44 @@ test('an outside kit skill installs from the registry\'s pin, refused when its h
     assert.equal(outsideSkill(ROOT, 'no-such-skill', { cache }), null);
   });
   assert.match(kitVersion(ROOT, ['skill-creator']).skills['skill-creator'], /^outside@[0-9a-f]{7}$/);
+});
+
+test('the approver says yes to file writes inside its folder only, never to a shell command', () => {
+  const root = '/w/repo/.claude/skills';
+  assert.equal(decide({ tool_name: 'Write', input: { file_path: '/w/repo/.claude/skills/a/SKILL.md' } }, root).behavior, 'allow');
+  assert.equal(decide({ tool_name: 'Edit', input: { file_path: '/w/repo/.claude/skills/a/x.md' } }, root).behavior, 'allow');
+  for (const [tool, path] of [['Write', '/w/repo/.claude/settings.json'], ['Write', '/w/repo/.claude/skills/../settings.json'], ['Write', '/w/repo/.claude/skills'], ['Write', '/w/repo/.claude/skills-x/a'], ['Bash', '/w/repo/.claude/skills/a']]) {
+    assert.equal(decide({ tool_name: tool, input: { file_path: path, command: 'rm -rf /' } }, root).behavior, 'deny', `${tool} ${path}`);
+  }
+  assert.equal(decide({ tool_name: 'Write', input: {} }, root).behavior, 'deny');
+});
+
+test('skill-valid refuses front matter Claude Code would not load: a plain value with ": "', (t) => {
+  const repo = join(scratch(t), 'repo');
+  buildSample(SAMPLE, repo);
+  mkdirSync(join(repo, '.claude/skills/parcels-x'), { recursive: true });
+  writeFileSync(join(repo, '.claude/skills/parcels-x/SKILL.md'), '---\nname: parcels-x\ndescription: Use it: when adding\n---\n\nSteps.\n');
+  git(repo, ['add', '-A']);
+  git(repo, ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'skill']);
+  assert.match(skillValid({ repo, kit: [] }).detail, /description is not valid YAML/);
+});
+
+test('the share measures record a cold test and the approver\'s answers', (t) => {
+  const log = join(scratch(t), 'approvals.jsonl');
+  writeFileSync(log, `${JSON.stringify({ tool: 'Write', path: '/a', behavior: 'allow' })}\n${JSON.stringify({ tool: 'Write', path: '/b', behavior: 'deny' })}\n`);
+  const step = { kind: 'share', turns: [{ toolUses: [{ name: 'Bash', input: { command: 'git worktree add --detach /r/cold' } }, { name: 'Task', input: {} }] }] };
+  assert.deepEqual(shareMeasures([step], log), { coldTest: { ran: true, subagent: true, worktree: true, newSession: false }, approvals: { allowed: 1, denied: ['Write /b'] } });
+  assert.equal(shareMeasures([{ kind: 'share', turns: [] }], join(scratch(t), 'none')).coldTest.ran, false);
+});
+
+test('only main crosses to the after phase: a cold test\'s branch is gone', async (t) => {
+  const work = scratch(t);
+  const r = await withEnv({ AI_CODER_EVAL_ORACLE_BREAK: 'share-stray-branch' }, async () => {
+    const baseline = await baselineSkills({ bin: ORACLE, model: 'm', effort: 'e', dir: join(work, 'baseline') });
+    return runHeadline(CASE, { sample: SAMPLE, repoRoot: ROOT, work: join(work, 'run'), bin: ORACLE, model: 'm', effort: 'e', baseline, personal: [] });
+  });
+  assert.equal(r.convert.passed, true);
+  const base = join(work, 'run', 'after-base', CASE.sample);
+  assert.equal(git(base, ['for-each-ref', '--format=%(refname:short)', 'refs/heads']), 'main');
+  assert.equal(git(base, ['log', '--all', '--oneline']).includes('cold test'), false);
 });

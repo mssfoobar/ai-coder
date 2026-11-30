@@ -252,8 +252,10 @@ call); the summary gives both rates. A team's committed skill may load in a
 task's session without stopping the run as not isolated.
 
 `skill-creator` is an outside skill: the runner fetches it at the commit
-`registry/manifest.json` pins, once per machine (into the system's temporary
-folder), and refuses it if its hash differs from the registry's. The runner's
+`registry/manifest.json` pins, once per machine, into a private cache
+(`~/.cache/ai-coder-eval/outside`, mode 0700). Each install reads the files
+the hash covers, refuses them if their hash differs from the registry's, and
+writes exactly those bytes into the sample. The runner's
 tests use a stand-in (`AI_CODER_EVAL_OUTSIDE_DIR`) and the CLI's fake scanner,
 so they need no network.
 
