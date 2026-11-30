@@ -1,0 +1,209 @@
+// `aikit skills install --pack`: resolve the pack, check every skill as the
+// bundler does (pin, hash, reviewed files, scan), then copy the checked bytes
+// into Claude Code's skills folder. All or nothing, and idempotent.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { installPack, RECORD } from '../lib/install.mjs';
+import { skillHash } from '../lib/hash.mjs';
+import { FAKE_SCANNER, fileHash, json, packRepos } from './fixtures/registry.mjs';
+import { scratch, skillMd } from './fixtures/scratch.mjs';
+
+const LIMIT = { timeout: 120_000 };
+const AIKIT = join(dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'aikit.mjs');
+const env = (mode = 'clean') => ({ ...process.env, FAKE_SCANNER_MODE: mode });
+const install = (packFile, opts = {}) => installPack({ packFile, scanner: FAKE_SCANNER, env: env(opts.mode), ...opts });
+const skillsIn = (dir) => (existsSync(dir) ? readdirSync(dir).sort() : []);
+const record = (claudeDir) => JSON.parse(readFileSync(join(claudeDir, RECORD), 'utf8'));
+
+test('installs the app pack\'s own and used skills into the project\'s .claude/skills, each with its pinned hash', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const project = scratch(t, 'project-');
+  const r = install(fx.appFile, { scope: 'project', dir: project });
+  const skills = join(project, '.claude', 'skills');
+  assert.equal(r.target, skills);
+  assert.deepEqual(skillsIn(skills), ['app-skill', 'base', 'tools']);
+  assert.deepEqual(r.results.map((x) => [x.name, x.pack, x.action]), [['base', 'platform', 'installed'], ['tools', 'platform', 'installed'], ['app-skill', 'app', 'installed']]);
+  for (const x of r.results) assert.equal(skillHash(join(skills, x.name)), x.hash);
+  assert.equal(readFileSync(join(skills, 'tools', 'SKILL.md'), 'utf8'), skillMd('tools'));
+  const rec = record(join(project, '.claude'));
+  assert.equal(rec.skills.tools.commit, fx.platformCommit);
+  assert.equal(rec.skills.tools.pack, 'platform');
+  assert.equal(rec.skills.tools.hash, r.results[1].hash);
+});
+
+test('user scope installs into ~/.claude/skills, or $CLAUDE_CONFIG_DIR/skills when it is set', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const home = scratch(t, 'home-');
+  const r = install(fx.appFile, { scope: 'user', home, env: { ...env(), CLAUDE_CONFIG_DIR: '' } });
+  assert.equal(r.target, join(home, '.claude', 'skills'));
+  assert.deepEqual(skillsIn(r.target), ['app-skill', 'base', 'tools']);
+  const config = scratch(t, 'config-');
+  const r2 = install(fx.appFile, { scope: 'user', home, env: { ...env(), CLAUDE_CONFIG_DIR: config } });
+  assert.equal(r2.target, join(config, 'skills'));
+  assert.deepEqual(skillsIn(r2.target), ['app-skill', 'base', 'tools']);
+});
+
+test('a second run changes nothing and says each skill is unchanged', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const project = scratch(t, 'project-');
+  install(fx.appFile, { scope: 'project', dir: project });
+  const file = join(project, '.claude', 'skills', 'base', 'SKILL.md');
+  const before = statSync(file).mtimeMs;
+  const recBefore = readFileSync(join(project, '.claude', RECORD), 'utf8');
+  const r = install(fx.appFile, { scope: 'project', dir: project });
+  assert.deepEqual(r.results.map((x) => x.action), ['unchanged', 'unchanged', 'unchanged']);
+  assert.equal(statSync(file).mtimeMs, before);
+  assert.equal(readFileSync(join(project, '.claude', RECORD), 'utf8'), recBefore);
+});
+
+test('a new pin updates a skill aikit installed, and leaves the others alone', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const project = scratch(t, 'project-');
+  install(fx.appFile, { scope: 'project', dir: project });
+  const next = fx.platform.commit({ 'skills/tools/SKILL.md': skillMd('tools', '# changed\n') }, 'tools v2');
+  fx.writeApp({ ...fx.appPack, uses: [{ ...fx.appPack.uses[0], commit: next }] });
+  const r = install(fx.appFile, { scope: 'project', dir: project });
+  assert.deepEqual(r.results.map((x) => [x.name, x.action]), [['base', 'unchanged'], ['tools', 'updated'], ['app-skill', 'unchanged']]);
+  assert.match(readFileSync(join(project, '.claude', 'skills', 'tools', 'SKILL.md'), 'utf8'), /# changed/);
+  assert.equal(record(join(project, '.claude')).skills.tools.commit, next);
+  // No work folder is left beside the skills.
+  assert.deepEqual(skillsIn(join(project, '.claude', 'skills')), ['app-skill', 'base', 'tools']);
+});
+
+test('a skill folder changed by hand is refused, nothing is written, and --replace overwrites it', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const project = scratch(t, 'project-');
+  install(fx.appFile, { scope: 'project', dir: project });
+  const skills = join(project, '.claude', 'skills');
+  writeFileSync(join(skills, 'base', 'SKILL.md'), 'edited by hand\n');
+  const next = fx.platform.commit({ 'skills/tools/SKILL.md': skillMd('tools', '# changed\n') }, 'tools v2');
+  fx.writeApp({ ...fx.appPack, uses: [{ ...fx.appPack.uses[0], commit: next }] });
+  assert.throws(() => install(fx.appFile, { scope: 'project', dir: project }), /base: .*base differs from what aikit installed.*--replace/s);
+  // All or nothing: tools was not updated either.
+  assert.doesNotMatch(readFileSync(join(skills, 'tools', 'SKILL.md'), 'utf8'), /# changed/);
+  assert.equal(readFileSync(join(skills, 'base', 'SKILL.md'), 'utf8'), 'edited by hand\n');
+  const r = install(fx.appFile, { scope: 'project', dir: project, replace: true });
+  assert.equal(r.results.find((x) => x.name === 'base').action, 'updated');
+  assert.equal(readFileSync(join(skills, 'base', 'SKILL.md'), 'utf8'), skillMd('base'));
+});
+
+test('a folder of the same name that aikit never installed is refused', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const project = scratch(t, 'project-');
+  mkdirSync(join(project, '.claude', 'skills', 'base'), { recursive: true });
+  writeFileSync(join(project, '.claude', 'skills', 'base', 'SKILL.md'), skillMd('base', '# someone else\'s\n'));
+  assert.throws(() => install(fx.appFile, { scope: 'project', dir: project }), /base: .*not installed by aikit.*--replace/s);
+  assert.deepEqual(skillsIn(join(project, '.claude', 'skills')), ['base']);
+});
+
+test('a folder of the same name with the same content, not yet recorded, is taken over as unchanged', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const project = scratch(t, 'project-');
+  mkdirSync(join(project, '.claude', 'skills', 'base'), { recursive: true });
+  writeFileSync(join(project, '.claude', 'skills', 'base', 'SKILL.md'), skillMd('base'));
+  const r = install(fx.appFile, { scope: 'project', dir: project });
+  assert.equal(r.results.find((x) => x.name === 'base').action, 'unchanged');
+  assert.ok(record(join(project, '.claude')).skills.base);
+});
+
+test('a link or a file where a skill folder goes is refused, even with --replace', LIMIT, (t) => {
+  const fx = packRepos(t);
+  for (const make of [
+    (at) => symlinkSync(scratch(t, 'elsewhere-'), at),
+    (at) => writeFileSync(at, 'a file'),
+  ]) {
+    const project = scratch(t, 'project-');
+    mkdirSync(join(project, '.claude', 'skills'), { recursive: true });
+    make(join(project, '.claude', 'skills', 'tools'));
+    assert.throws(() => install(fx.appFile, { scope: 'project', dir: project, replace: true }), /tools: .*is not a plain folder/);
+    assert.deepEqual(skillsIn(join(project, '.claude', 'skills')), ['tools']);
+  }
+});
+
+test('a reviewed file whose bytes changed (stale fileHash) stops the install before anything is written', LIMIT, (t) => {
+  const fx = packRepos(t, { platformFiles: { 'skills/base/FLAG-ME': '1' } });
+  const accepted = (hash) => [{ rule: 'E2', file: 'FLAG-ME', reason: 'a test hit', fileHash: hash }];
+  const pack = (hash) => ({
+    ...fx.platformPack, version: 2,
+    skills: fx.platformPack.skills.map((s) => (s.name === 'base' ? { ...s, accepted: accepted(hash) } : s)),
+  });
+  const next = fx.platform.commit({ 'pack.json': json(pack('0'.repeat(64))) }, 'stale review');
+  fx.writeApp({ ...fx.appPack, uses: [{ ...fx.appPack.uses[0], commit: next }] });
+  const project = scratch(t, 'project-');
+  assert.throws(() => install(fx.appFile, { scope: 'project', dir: project }), /base: these reviewed files changed.*FLAG-ME.*\(a skill of pack platform\)/s);
+  assert.equal(existsSync(join(project, '.claude')), false);
+  // With the hash as reviewed, the same pack installs.
+  const ok = fx.platform.commit({ 'pack.json': json(pack(fileHash('1'))) }, 'fresh review');
+  fx.writeApp({ ...fx.appPack, uses: [{ ...fx.appPack.uses[0], commit: ok }] });
+  assert.equal(install(fx.appFile, { scope: 'project', dir: project }).results.length, 3);
+});
+
+test('a scanner hit nobody reviewed stops the install before anything is written', LIMIT, (t) => {
+  const fx = packRepos(t, { platformFiles: { 'skills/tools/FLAG-ME': 'x' } });
+  const project = scratch(t, 'project-');
+  assert.throws(() => install(fx.appFile, { scope: 'project', dir: project }), /tools: failed the scan: score 75.*\(a skill of pack platform\)/);
+  assert.equal(existsSync(join(project, '.claude')), false);
+});
+
+test('a skill whose content differs from the pack\'s recorded hash is refused', LIMIT, (t) => {
+  const fx = packRepos(t);
+  fx.writeApp({ ...fx.appPack, skills: [{ ...fx.appPack.skills[0], hash: '0'.repeat(64) }] });
+  const project = scratch(t, 'project-');
+  assert.throws(() => install(fx.appFile, { scope: 'project', dir: project }), /app-skill: hash .* differs from the manifest's/);
+  assert.equal(existsSync(join(project, '.claude')), false);
+});
+
+test('--skill installs the named skills and what they require', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const project = scratch(t, 'project-');
+  const r = install(fx.appFile, { scope: 'project', dir: project, skills: ['tools'] });
+  assert.deepEqual(r.results.map((x) => x.name), ['base', 'tools']);
+  assert.deepEqual(skillsIn(join(project, '.claude', 'skills')), ['base', 'tools']);
+});
+
+test('an executable file keeps its executable bit; only the hashed files are copied', LIMIT, (t) => {
+  const fx = packRepos(t, { platformFiles: { 'skills/base/run.sh': '#!/bin/sh\necho hi\n', 'skills/base/metadata.json': '{}' } });
+  chmodSync(join(fx.platform.dir, 'skills/base/run.sh'), 0o755);
+  const next = fx.platform.commit({ 'pack.json': json(fx.platformPack) }, 'exec bit');
+  fx.writeApp({ ...fx.appPack, uses: [{ ...fx.appPack.uses[0], commit: next }] });
+  const project = scratch(t, 'project-');
+  install(fx.appFile, { scope: 'project', dir: project });
+  const base = join(project, '.claude', 'skills', 'base');
+  assert.ok(statSync(join(base, 'run.sh')).mode & 0o100);
+  assert.equal(existsSync(join(base, 'metadata.json')), false);
+});
+
+test('an unreadable install record is an error that names it, and nothing is written', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const project = scratch(t, 'project-');
+  mkdirSync(join(project, '.claude'), { recursive: true });
+  writeFileSync(join(project, '.claude', RECORD), 'not json');
+  assert.throws(() => install(fx.appFile, { scope: 'project', dir: project }), new RegExp(`${RECORD.replace('.', '\\.')}`));
+  assert.equal(existsSync(join(project, '.claude', 'skills')), false);
+});
+
+test('the scope must be project or user', (t) => {
+  assert.throws(() => installPack({ packFile: 'x', scope: 'global', dir: '.' }), /scope must be project or user/);
+});
+
+test('aikit skills install: prints one line per skill, and refuses a bad scope with the usage', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const project = scratch(t, 'project-');
+  const run = (...args) => spawnSync(process.execPath, [AIKIT, 'skills', 'install', ...args], { encoding: 'utf8', env: { ...env(), AIKIT_SCANNER: FAKE_SCANNER } });
+  const ok = run('--pack', fx.appFile, '--dir', project);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /installed +base \(platform\)/);
+  assert.match(ok.stdout, new RegExp(`into ${join(project, '.claude', 'skills')}`));
+  const again = run('--pack', fx.appFile, '--dir', project, '--scope', 'project');
+  assert.match(again.stdout, /unchanged +tools \(platform\)/);
+  const bad = run('--pack', fx.appFile, '--scope', 'everywhere');
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /Usage: aikit skills install/);
+  const both = run('--pack', fx.appFile, '--scope', 'user', '--dir', project);
+  assert.equal(both.status, 2);
+  assert.match(both.stderr, /--dir is for project scope/);
+});
