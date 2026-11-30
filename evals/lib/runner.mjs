@@ -12,7 +12,7 @@ import { committed } from './git.mjs';
 import { skillHash } from './checks.mjs';
 import { isolationErrors } from './isolation.mjs';
 import { installKit, kitVersion } from './kit.mjs';
-import { effortOf, kitOpenStartHere, nothingBroke, readinessOf } from './measures.mjs';
+import { asks, effortOf, kitOpenStartHere, nothingBroke, readinessOf } from './measures.mjs';
 import { buildSample } from './sample.mjs';
 import { addTokens, parseStream, partialTokens, tokensOf } from './stream.mjs';
 
@@ -20,7 +20,8 @@ export function loadCase(dir) {
   const c = JSON.parse(readFileSync(join(dir, 'case.json'), 'utf8'));
   if (c.tasks) {
     // A headline case: tasks, each with a hidden test, around a convert case.
-    const tasks = c.tasks.map((t) => ({ ...t, prompt: readFileSync(join(dir, t.instruction), 'utf8').trim(), hiddenPath: join(dir, t.hidden) }));
+    const sheet = existsSync(join(dir, 'answers.json')) ? JSON.parse(readFileSync(join(dir, 'answers.json'), 'utf8')) : {};
+    const tasks = c.tasks.map((t) => ({ ...t, prompt: readFileSync(join(dir, t.instruction), 'utf8').trim(), hiddenPath: join(dir, t.hidden), answers: sheet[t.id] ?? [] }));
     return { ...c, dir, tasks, convertCase: loadCase(join(dir, '..', c.convert)) };
   }
   const answers = JSON.parse(readFileSync(join(dir, 'answers.json'), 'utf8'));
@@ -84,10 +85,17 @@ export function instructionState(repo) {
   }));
 }
 
-function stepDone(step, { repo, reportsDir, before }) {
+/** A hash of each watched folder's files (null when the folder is absent): what changed in a turn. */
+export function watchState(repo, dirs = []) {
+  return Object.fromEntries(dirs.map((d) => [d, existsSync(join(repo, d)) ? skillHash(join(repo, d)) : null]));
+}
+
+function stepDone(step, { repo, reportsDir, before, text }) {
   if (step.kind === 'assess') return reportDirs(reportsDir).length > before.length;
   if (step.kind === 'context') return committed(repo, 'AGENTS.md');
-  if (step.kind === 'task') return true; // one request; whether it worked is the hidden test's to say
+  // A task is done when the agent stops without asking; whether it worked is
+  // for the hidden test and the grades to say.
+  if (step.kind === 'task') return !asks(text);
   throw new Error(`unknown step kind ${step.kind}`);
 }
 
@@ -96,9 +104,10 @@ function stepDone(step, { repo, reportsDir, before }) {
  * time the agent stops before the step is done, in the same session.
  */
 export async function runStep(step, ctx) {
-  const { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars = {}, onInit, env } = ctx;
+  const { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars = {}, onInit, env, watch = [] } = ctx;
   const before = reportDirs(reportsDir);
   const instructionsBefore = instructionState(repo);
+  const watchedBefore = watchState(repo, watch);
   const used = new Set();
   const turns = [];
   let prompt = step.prompt;
@@ -113,14 +122,14 @@ export async function runStep(step, ctx) {
     session = parsed.result?.session_id ?? parsed.init?.session_id ?? session;
     turns.push({
       prompt, transcript: file, ms: out.ms, exit: out.code, timedOut: out.timedOut, survivors: out.survivors ?? [],
-      text: parsed.text, toolUses: parsed.toolUses, instructions: instructionState(repo),
+      text: parsed.text, toolUses: parsed.toolUses, instructions: instructionState(repo), watched: watchState(repo, watch),
       tokens: parsed.result ? tokensOf(parsed.result) : partialTokens(parsed.events), tokensComplete: Boolean(parsed.result),
       costUsd: parsed.result?.total_cost_usd ?? 0,
       isError: parsed.result?.is_error ?? true, denials: (parsed.result?.permission_denials ?? []).map((d) => d.tool_name),
       init: parsed.init ? { model: parsed.init.model, version: parsed.init.claude_code_version, skills: parsed.init.skills ?? [], apiKeySource: parsed.init.apiKeySource ?? null } : null,
     });
     if (!parsed.result || parsed.result.is_error || out.timedOut) break;
-    if (stepDone(step, { repo, reportsDir, before })) break;
+    if (stepDone(step, { repo, reportsDir, before, text: parsed.text })) break;
     const i = pickAnswer(step.answers, used, parsed.text);
     if (i === -1 || !session) break;
     used.add(i);
@@ -128,7 +137,7 @@ export async function runStep(step, ctx) {
   }
   const reports = reportDirs(reportsDir).filter((d) => !before.includes(d));
   return {
-    id: step.id, kind: step.kind, done: stepDone(step, { repo, reportsDir, before }), replies: used.size, reports, turns, instructionsBefore,
+    id: step.id, kind: step.kind, done: stepDone(step, { repo, reportsDir, before, text: turns.at(-1)?.text }), replies: used.size, reports, turns, instructionsBefore, watchedBefore,
     ms: Date.now() - started, tokens: addTokens(...turns.map((t) => t.tokens)), costUsd: turns.reduce((a, t) => a + t.costUsd, 0),
   };
 }

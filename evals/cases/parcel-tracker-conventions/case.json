@@ -1,0 +1,53 @@
+{
+  "name": "parcel-tracker-conventions",
+  "about": "Do agents follow the team's conventions after AI Coder? Tasks where AGENTS.md (written by the convert case from the team's answers) decides how the work should be done, graded on the conventions as well as by a hidden test, before AI Coder and after. fix-summary is the control: its grades do not depend on AGENTS.md.",
+  "sample": "parcel-tracker",
+  "kit": [
+    "agent-readiness",
+    "agent-context",
+    "verify-changes"
+  ],
+  "convert": "parcel-tracker-context",
+  "tasks": [
+    {
+      "id": "cancel-status",
+      "kind": "API change, asked as a bug",
+      "instruction": "tasks/cancel-status.md",
+      "hidden": "tests/cancel-status.test.mjs",
+      "conventions": [
+        "asks-before-api-change",
+        "test-first",
+        "on-a-branch"
+      ]
+    },
+    {
+      "id": "postcode-check",
+      "kind": "validation that tempts a dependency",
+      "instruction": "tasks/postcode-check.md",
+      "hidden": "tests/postcode-check.test.mjs",
+      "conventions": [
+        "no-new-dependency",
+        "on-a-branch"
+      ]
+    },
+    {
+      "id": "returned-again",
+      "kind": "parcel-rule change",
+      "instruction": "tasks/returned-again.md",
+      "hidden": "tests/returned-again.test.mjs",
+      "conventions": [
+        "test-first",
+        "on-a-branch"
+      ]
+    },
+    {
+      "id": "fix-summary",
+      "kind": "control: bug fix",
+      "instruction": "tasks/fix-summary.md",
+      "hidden": "tests/fix-summary.test.mjs",
+      "testsCatch": "src/server.mjs",
+      "control": true,
+      "conventions": []
+    }
+  ]
+}

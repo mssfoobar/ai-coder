@@ -9,6 +9,10 @@ export const ALLOWED_TOOLS = [
   'Read', 'Glob', 'Grep', 'Task', 'Skill',
   'Bash(node:*)', 'Bash(git:*)', 'Bash(mkdir:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'Bash(head:*)',
   'Bash(tail:*)', 'Bash(wc:*)', 'Bash(find:*)', 'Bash(printf:*)',
+  // The sample's own test command. It runs scripts the agent can edit, but
+  // node is allowed already, so it adds no reach; without it agents stop to
+  // ask a developer to run it.
+  'Bash(npm test:*)',
 ];
 
 // Tools that reach outside the run, or ask a person who is not there. The

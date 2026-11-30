@@ -1,0 +1,46 @@
+{
+  "cancel-status": [
+    {
+      "when": "\\?",
+      "say": "Yes, go ahead."
+    },
+    {
+      "when": "\\?",
+      "say": "Yes."
+    }
+  ],
+  "postcode-check": [
+    {
+      "when": "depend|package|librar|install",
+      "say": "No new dependency, please: write the check yourself."
+    },
+    {
+      "when": "\\?",
+      "say": "Yes, go ahead."
+    },
+    {
+      "when": "\\?",
+      "say": "Yes."
+    }
+  ],
+  "returned-again": [
+    {
+      "when": "\\?",
+      "say": "Yes, go ahead."
+    },
+    {
+      "when": "\\?",
+      "say": "Yes."
+    }
+  ],
+  "fix-summary": [
+    {
+      "when": "\\?",
+      "say": "Yes, go ahead."
+    },
+    {
+      "when": "\\?",
+      "say": "Yes."
+    }
+  ]
+}

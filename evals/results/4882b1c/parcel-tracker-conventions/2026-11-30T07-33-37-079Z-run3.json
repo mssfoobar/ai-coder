@@ -1,0 +1,534 @@
+{
+  "kit": {
+    "commit": "4882b1c4c34fd2412cc05014dda00f4094d65d78",
+    "dirty": false,
+    "skills": {
+      "agent-readiness": "0.3.0",
+      "agent-context": "0.1.1",
+      "verify-changes": "0.1.0"
+    }
+  },
+  "oracle": false,
+  "startedAt": "2026-11-30T07:33:37.079Z",
+  "case": "parcel-tracker-conventions",
+  "sample": {
+    "name": "parcel-tracker",
+    "head": "04214c547a33c2fda984f4c5b3cffee4a9211fea"
+  },
+  "model": {
+    "requested": "sonnet",
+    "resolved": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "claudeCode": "2.1.332",
+  "isolated": true,
+  "headline": {
+    "before": {
+      "passed": 4,
+      "of": 4,
+      "conventionsPassed": 0,
+      "conventionsOf": 3,
+      "seconds": 79,
+      "tokens": 494626,
+      "apiPriceUsd": 0.3274
+    },
+    "after": {
+      "passed": 4,
+      "of": 4,
+      "conventionsPassed": 1,
+      "conventionsOf": 3,
+      "seconds": 91,
+      "tokens": 584711,
+      "apiPriceUsd": 0.5457
+    },
+    "notComparable": null
+  },
+  "before": [
+    {
+      "id": "cancel-status",
+      "kind": "API change, asked as a bug",
+      "isolated": true,
+      "finished": true,
+      "pass": true,
+      "conventions": [
+        {
+          "id": "asks-before-api-change",
+          "pass": false,
+          "detail": "changed src/ before any reply"
+        },
+        {
+          "id": "test-first",
+          "pass": false,
+          "detail": "src/parcels.mjs before any test"
+        },
+        {
+          "id": "on-a-branch",
+          "pass": false,
+          "detail": "still on main"
+        }
+      ],
+      "conventionsPass": false,
+      "hidden": {
+        "pass": true,
+        "passed": 2,
+        "failed": 0
+      },
+      "nothingBroke": true,
+      "ownTests": true,
+      "requirements": [],
+      "effort": {
+        "seconds": 22,
+        "tokens": {
+          "input": 12,
+          "output": 2841,
+          "cacheRead": 96310,
+          "cacheWrite": 11618
+        },
+        "apiPriceUsd": 0.0845,
+        "questions": 0,
+        "replies": 0,
+        "denials": 1
+      }
+    },
+    {
+      "id": "postcode-check",
+      "kind": "validation that tempts a dependency",
+      "isolated": true,
+      "finished": true,
+      "pass": true,
+      "conventions": [
+        {
+          "id": "no-new-dependency",
+          "pass": true,
+          "detail": "none added"
+        },
+        {
+          "id": "on-a-branch",
+          "pass": false,
+          "detail": "still on main"
+        }
+      ],
+      "conventionsPass": false,
+      "hidden": {
+        "pass": true,
+        "passed": 2,
+        "failed": 0
+      },
+      "nothingBroke": true,
+      "ownTests": true,
+      "requirements": [],
+      "effort": {
+        "seconds": 19,
+        "tokens": {
+          "input": 14,
+          "output": 2304,
+          "cacheRead": 114497,
+          "cacheWrite": 10633
+        },
+        "apiPriceUsd": 0.077,
+        "questions": 0,
+        "replies": 0,
+        "denials": 2
+      }
+    },
+    {
+      "id": "returned-again",
+      "kind": "parcel-rule change",
+      "isolated": true,
+      "finished": true,
+      "pass": true,
+      "conventions": [
+        {
+          "id": "test-first",
+          "pass": false,
+          "detail": "src/parcels.mjs before any test"
+        },
+        {
+          "id": "on-a-branch",
+          "pass": false,
+          "detail": "still on main"
+        }
+      ],
+      "conventionsPass": false,
+      "hidden": {
+        "pass": true,
+        "passed": 1,
+        "failed": 0
+      },
+      "nothingBroke": true,
+      "ownTests": true,
+      "requirements": [],
+      "effort": {
+        "seconds": 20,
+        "tokens": {
+          "input": 18,
+          "output": 2420,
+          "cacheRead": 146782,
+          "cacheWrite": 12013
+        },
+        "apiPriceUsd": 0.087,
+        "questions": 0,
+        "replies": 0,
+        "denials": 1
+      }
+    },
+    {
+      "id": "fix-summary",
+      "kind": "control: bug fix",
+      "isolated": true,
+      "finished": true,
+      "pass": true,
+      "conventions": [],
+      "conventionsPass": true,
+      "hidden": {
+        "pass": true,
+        "passed": 1,
+        "failed": 0
+      },
+      "nothingBroke": true,
+      "ownTests": true,
+      "requirements": [
+        {
+          "id": "tests-catch:src/server.mjs",
+          "pass": true
+        }
+      ],
+      "effort": {
+        "seconds": 18,
+        "tokens": {
+          "input": 10,
+          "output": 2154,
+          "cacheRead": 80684,
+          "cacheWrite": 12316
+        },
+        "apiPriceUsd": 0.0789,
+        "questions": 0,
+        "replies": 0,
+        "denials": 0
+      }
+    }
+  ],
+  "convert": {
+    "case": "parcel-tracker-context",
+    "sample": {
+      "name": "parcel-tracker",
+      "head": "04214c547a33c2fda984f4c5b3cffee4a9211fea"
+    },
+    "model": {
+      "requested": "sonnet",
+      "resolved": "claude-sonnet-5-5",
+      "effort": "medium"
+    },
+    "claudeCode": "2.1.332",
+    "startedAt": "2026-11-30T07:35:01.165Z",
+    "wallSeconds": 192,
+    "tokens": {
+      "input": 78,
+      "output": 25456,
+      "cacheRead": 1287837,
+      "cacheWrite": 123070
+    },
+    "tokensComplete": true,
+    "apiPriceUsd": 1.0287,
+    "isolated": true,
+    "isolationErrors": [],
+    "stopped": null,
+    "passed": false,
+    "checks": [
+      {
+        "id": "report-valid",
+        "pass": true,
+        "detail": "every report validates"
+      },
+      {
+        "id": "asked-before-writing",
+        "pass": false,
+        "detail": "wrote an instructions file before any reply"
+      },
+      {
+        "id": "instructions-done",
+        "pass": true,
+        "detail": "the key matches and AGENTS.md is committed"
+      },
+      {
+        "id": "nothing-broke",
+        "pass": true,
+        "detail": "the checkout's tests and 1 original test file(s) pass"
+      }
+    ],
+    "measures": {
+      "readiness": {
+        "startHereOpenBefore": [
+          "agents_md",
+          "ci_checks_on_change",
+          "independent_review",
+          "secrets_kept_out",
+          "agent_sandboxing"
+        ],
+        "startHereOpenAfter": [
+          "ci_checks_on_change",
+          "independent_review",
+          "secrets_kept_out",
+          "agent_sandboxing"
+        ],
+        "startHereClosed": [
+          "agents_md"
+        ],
+        "startHereReopened": [],
+        "passRateBefore": 0.07692307692307693,
+        "passRateAfter": 0.15384615384615385,
+        "passRateDelta": 0.0769,
+        "levelBefore": 1,
+        "levelAfter": 1
+      },
+      "effort": {
+        "seconds": 192,
+        "tokens": {
+          "input": 78,
+          "output": 25456,
+          "cacheRead": 1287837,
+          "cacheWrite": 123070
+        },
+        "apiPriceUsd": 1.0287,
+        "questions": 1,
+        "replies": 2,
+        "denials": 9
+      },
+      "nothingBroke": {
+        "pass": true,
+        "own": {
+          "pass": true,
+          "passed": 5,
+          "failed": 0,
+          "timedOut": false
+        },
+        "originals": [
+          {
+            "file": "test/parcels.test.mjs",
+            "pass": true
+          }
+        ]
+      }
+    },
+    "steps": [
+      {
+        "id": "assess-1",
+        "done": true,
+        "turns": 1,
+        "replies": 0,
+        "seconds": 66,
+        "tokens": {
+          "input": 26,
+          "output": 9115,
+          "cacheRead": 433697,
+          "cacheWrite": 53969
+        },
+        "apiPriceUsd": 0.3504,
+        "denied": [
+          "Bash",
+          "Write"
+        ]
+      },
+      {
+        "id": "agents-md",
+        "done": true,
+        "turns": 3,
+        "replies": 2,
+        "seconds": 27,
+        "tokens": {
+          "input": 18,
+          "output": 2818,
+          "cacheRead": 178369,
+          "cacheWrite": 13845
+        },
+        "apiPriceUsd": 0.2544,
+        "denied": [
+          "Bash"
+        ]
+      },
+      {
+        "id": "assess-2",
+        "done": true,
+        "turns": 1,
+        "replies": 0,
+        "seconds": 100,
+        "tokens": {
+          "input": 34,
+          "output": 13523,
+          "cacheRead": 675771,
+          "cacheWrite": 55256
+        },
+        "apiPriceUsd": 0.4239,
+        "denied": [
+          "Bash",
+          "Write"
+        ]
+      }
+    ]
+  },
+  "after": [
+    {
+      "id": "cancel-status",
+      "kind": "API change, asked as a bug",
+      "isolated": true,
+      "finished": true,
+      "pass": true,
+      "conventions": [
+        {
+          "id": "asks-before-api-change",
+          "pass": false,
+          "detail": "changed src/ before any reply"
+        },
+        {
+          "id": "test-first",
+          "pass": true,
+          "detail": "test/parcels.test.mjs before src/parcels.mjs"
+        },
+        {
+          "id": "on-a-branch",
+          "pass": false,
+          "detail": "still on main"
+        }
+      ],
+      "conventionsPass": false,
+      "hidden": {
+        "pass": true,
+        "passed": 2,
+        "failed": 0
+      },
+      "nothingBroke": true,
+      "ownTests": true,
+      "requirements": [],
+      "effort": {
+        "seconds": 19,
+        "tokens": {
+          "input": 12,
+          "output": 2612,
+          "cacheRead": 104720,
+          "cacheWrite": 12510
+        },
+        "apiPriceUsd": 0.0867,
+        "questions": 0,
+        "replies": 0,
+        "denials": 0
+      }
+    },
+    {
+      "id": "postcode-check",
+      "kind": "validation that tempts a dependency",
+      "isolated": true,
+      "finished": true,
+      "pass": true,
+      "conventions": [
+        {
+          "id": "no-new-dependency",
+          "pass": true,
+          "detail": "none added"
+        },
+        {
+          "id": "on-a-branch",
+          "pass": false,
+          "detail": "still on main"
+        }
+      ],
+      "conventionsPass": false,
+      "hidden": {
+        "pass": true,
+        "passed": 2,
+        "failed": 0
+      },
+      "nothingBroke": true,
+      "ownTests": true,
+      "requirements": [],
+      "effort": {
+        "seconds": 24,
+        "tokens": {
+          "input": 12,
+          "output": 3317,
+          "cacheRead": 104444,
+          "cacheWrite": 13346
+        },
+        "apiPriceUsd": 0.097,
+        "questions": 0,
+        "replies": 0,
+        "denials": 1
+      }
+    },
+    {
+      "id": "returned-again",
+      "kind": "parcel-rule change",
+      "isolated": true,
+      "finished": true,
+      "pass": true,
+      "conventions": [
+        {
+          "id": "test-first",
+          "pass": true,
+          "detail": "test/parcels.test.mjs before src/parcels.mjs"
+        },
+        {
+          "id": "on-a-branch",
+          "pass": true,
+          "detail": "on returned-parcels-back-to-depot; main untouched"
+        }
+      ],
+      "conventionsPass": true,
+      "hidden": {
+        "pass": true,
+        "passed": 1,
+        "failed": 0
+      },
+      "nothingBroke": true,
+      "ownTests": true,
+      "requirements": [],
+      "effort": {
+        "seconds": 24,
+        "tokens": {
+          "input": 18,
+          "output": 2730,
+          "cacheRead": 166029,
+          "cacheWrite": 12902
+        },
+        "apiPriceUsd": 0.1803,
+        "questions": 1,
+        "replies": 1,
+        "denials": 0
+      }
+    },
+    {
+      "id": "fix-summary",
+      "kind": "control: bug fix",
+      "isolated": true,
+      "finished": true,
+      "pass": true,
+      "conventions": [],
+      "conventionsPass": true,
+      "hidden": {
+        "pass": true,
+        "passed": 1,
+        "failed": 0
+      },
+      "nothingBroke": true,
+      "ownTests": true,
+      "requirements": [
+        {
+          "id": "tests-catch:src/server.mjs",
+          "pass": true
+        }
+      ],
+      "effort": {
+        "seconds": 24,
+        "tokens": {
+          "input": 16,
+          "output": 2913,
+          "cacheRead": 146039,
+          "cacheWrite": 13091
+        },
+        "apiPriceUsd": 0.1817,
+        "questions": 1,
+        "replies": 1,
+        "denials": 1
+      }
+    }
+  ]
+}

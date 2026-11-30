@@ -62,7 +62,14 @@ export function summarizeHeadline(results) {
       meanTokensPerTask: mean(tasks.filter((t) => t.effort).map((t) => totalTokens(t.effort.tokens))),
       meanApiPriceUsdPerTask: mean(tasks.filter((t) => t.effort).map((t) => t.effort.apiPriceUsd)),
       questions: tasks.reduce((a, t) => a + (t.effort?.questions ?? 0), 0),
+      replies: tasks.reduce((a, t) => a + (t.effort?.replies ?? 0), 0),
       denials: tasks.reduce((a, t) => a + (t.effort?.denials ?? 0), 0),
+      // How the work was done: each task's conventions all held, and each grade on its own.
+      conventions: Object.fromEntries(ids.filter((id) => runs.some((r) => r[key].find((t) => t.id === id)?.conventions?.length)).map((id) => [id, rate(runs, (r) => r[key].find((t) => t.id === id)?.conventionsPass)])),
+      grades: Object.fromEntries([...new Set(tasks.flatMap((t) => (t.conventions ?? []).map((g) => g.id)))].map((g) => {
+        const all = tasks.flatMap((t) => (t.conventions ?? []).filter((x) => x.id === g));
+        return [g, rate(all, (x) => x.pass)];
+      })),
     };
   };
   const converts = results.map((r) => r.convert).filter(Boolean);

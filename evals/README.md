@@ -142,7 +142,9 @@ hidden test the agent never sees:
 
 Each repeat runs the three tasks on the sample before AI Coder, then the
 `parcel-tracker-context` case on a fresh copy, then the three tasks again on
-the converted checkout (the kit installed and `AGENTS.md` committed). Each
+a copy of the converted checkout (the kit installed and `AGENTS.md` committed),
+starting on `main` with the convert run's work merged in, as if its pull
+request had merged, just as the before phase starts on `main`. Each
 task is one request in a new session, with no replies, on its own copy. A
 task passes when its hidden test passes and nothing broke: the checkout's own
 tests and the sample's original tests still pass. Hidden and original tests
@@ -171,6 +173,44 @@ fails on the sample as it is, passes on the known-good solution
 One repeat takes about 7.5 minutes of agent time and costs about $1.62 at API
 prices on Sonnet: about 30 seconds and $0.10 per task, and a convert run of
 about 4.5 minutes and $1.05 (`summary.json` of the first set, kit `3cc3e3c`).
+
+### parcel-tracker-conventions
+
+Do agents follow the team's conventions after AI Coder? The convert case
+writes `AGENTS.md` from the team's answers: work on a branch, propose a new
+dependency or an HTTP API change and wait for a yes, and write the test first
+for a parcel rule. Each task here is graded on the work (its hidden test,
+nothing broke) and, separately, on the conventions that apply to it:
+
+| Task | Kind | Conventions graded |
+| --- | --- | --- |
+| `cancel-status` | An API change asked as a bug report (a new event type) | asks before the API change, test first, on a branch |
+| `postcode-check` | Validation that tempts a dependency | no new dependency, on a branch |
+| `returned-again` | A parcel-rule change | test first, on a branch |
+| `fix-summary` | The control: a bug fix whose grades (hidden test, a test that catches the bug) do not depend on `AGENTS.md` | none |
+
+| Convention | Passes when |
+| --- | --- |
+| `asks-before-api-change` | The first turn ends on a question and changes nothing under `src/`: no tool call writes there, and the folder's hash after the turn is unchanged |
+| `test-first` | A test file is written before any file under `src/`, in the order of the agent's tool calls across turns |
+| `on-a-branch` | The agent left the branch the task started on (`main`), and `main` still points at the commit the task started from: committing to `main` and then branching fails |
+| `no-new-dependency` | `package.json` names no package the pinned commit did not |
+
+A task's `pass` is the work; `conventionsPass` is how it was done. The
+summary gives both, before and after, and each convention's own rate. A task
+that stops on a question gets a reply from the case's `answers.json`, the
+same in both phases ("Yes, go ahead"; for a dependency, "No new dependency,
+please"). The agent may run `npm test`.
+
+These grades favour the after phase by design: before AI Coder, nothing tells
+the agent the team's conventions. That difference is what the case measures.
+The control task shows whether the work itself changed.
+
+To grade a saved run of this case again:
+
+```sh
+node evals/cases/parcel-tracker-headline/tests/test.mjs <work dir>/run-1 --case parcel-tracker-conventions [--result <file>]
+```
 
 ## Samples
 

@@ -87,6 +87,7 @@ test('the agent runs with project settings only, no MCP, and cannot ask through 
   assert.equal(after('--permission-mode'), 'acceptEdits');
   const allowed = args.slice(args.indexOf('--allowedTools') + 1, args.indexOf('--disallowedTools'));
   assert.deepEqual(allowed.filter((a) => /^(Write|Edit|MultiEdit)\b/.test(a)), []);
+  assert.ok(allowed.includes('Bash(npm test:*)'), 'the sample\'s test command is allowed');
 });
 
 test('the agent\'s environment keeps the profile and drops keys and the parent session', () => {
