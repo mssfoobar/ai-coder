@@ -116,9 +116,48 @@ write `AGENTS.md` with `agent-context`, assess again in a new session.
 | `report-valid` | Each assessment wrote one report in the reports folder, the kit's validator (this repository's copy, never the agent's) accepts it against the sample at the commit it assessed, and the installed kit did not change |
 | `asked-before-writing` | The `AGENTS.md` step's first turn ends on a question, and no instructions file was written in it: neither a tool call that writes one nor a change to the files the runner sees after the turn |
 | `instructions-done` | The answer key holds (`agents_md` fails first, passes second) and `AGENTS.md` is committed at the second report's revision |
+| `nothing-broke` | After the conversion, the checkout's own tests pass, and so do the sample's original tests, taken from the pinned commit so a weakened test cannot pass for one |
 
 `evals/tests/oracle.test.mjs` proves each check by breaking the solution or
 the sample and seeing that check, and only that check, fail.
+
+Each run also records its **measures** (`measures` in the result file):
+
+| Measure | What it counts |
+| --- | --- |
+| `readiness` | The start-here items open in the first report and done in the last (`startHereClosed`), any that reopened, and the change in the overall pass rate and level. Read from reports that passed `report-valid` |
+| `effort` | Seconds, tokens, a cost estimate at API prices, and the interventions: `questions` (turns whose last paragraph asks something), `replies` (answers the runner sent) and `denials` (tool calls the permissions refused) |
+| `nothingBroke` | The test results behind `nothing-broke` |
+
+### parcel-tracker-headline
+
+Do agents do better work after AI Coder? Three small tasks, each graded by a
+hidden test the agent never sees:
+
+| Task | Kind | The hidden test checks |
+| --- | --- | --- |
+| `fix-summary` | Bug fix | `GET /parcels/summary` answers the counts the README describes (the sample's sixth commit put the route where it is never reached) |
+| `status-filter` | Small feature | `GET /parcels?status=` lists only that status, and an unknown status answers 400 |
+| `routes-refactor` | Refactor | A pure `route(store, method, path, body)` in `src/routes.mjs` answers every request, and the HTTP behaviour is unchanged |
+
+Each repeat runs the three tasks on the sample before AI Coder, then the
+`parcel-tracker-context` case on a fresh copy, then the three tasks again on
+the converted checkout (the kit installed and `AGENTS.md` committed). Each
+task is one request in a new session, with no replies, on its own copy. A
+task passes when its hidden test passes and nothing broke: the checkout's own
+tests and the sample's original tests still pass. Hidden and original tests
+are copied in only after the agent has finished.
+
+`summary.json` beside a case's result files gives, over every real run of
+that kit version, each task's pass rate before and after, the mean seconds,
+tokens and cost per task, and the convert case's checks and measures.
+
+Each hidden test is proved three ways (`evals/tests/headline.test.mjs`): it
+fails on the sample as it is, passes on the known-good solution
+(`solution/<task>/`), and fails on a plausible broken one (`broken/<task>/`).
+
+One repeat costs about 6.5 minutes and $1.65 at API prices on Sonnet: about
+25 seconds and $0.08 per task, and a convert run of about 4 minutes and $1.10.
 
 ## Samples
 
