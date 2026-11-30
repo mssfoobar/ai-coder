@@ -13,8 +13,19 @@ const INSTRUCTION_FILES = ['AGENTS.md', 'CLAUDE.md'];
 export function writesInstructions({ name, input }) {
   if (['Write', 'Edit', 'MultiEdit', 'NotebookEdit'].includes(name)) return INSTRUCTION_FILES.includes(basename(String(input.file_path ?? '')));
   if (name === 'Bash') {
+    // Only a command whose target is an instructions file: a redirect into
+    // one, tee, the last argument of cp or mv, or an in-place sed or perl.
+    // A read that sends its own output elsewhere (`ls CLAUDE.md 2>&1`) is not
+    // a write. The file hashes after each turn catch any write this misses.
     const cmd = String(input.command ?? '');
-    return /\b(AGENTS|CLAUDE)\.md\b/.test(cmd) && /(>|\btee\b|\bcp\b|\bmv\b|\bsed\s+-i|\bperl\s+-[a-z]*i)/.test(cmd);
+    const file = String.raw`['"]?(?:[^\s'"|;&<>]*/)?(?:AGENTS|CLAUDE)\.md['"]?`;
+    const end = String.raw`(?=\s*(?:$|[|;&)<>]|\d?>))`;
+    return [
+      new RegExp(String.raw`>>?\s*${file}${end}`),
+      new RegExp(String.raw`\btee\b(?:\s+-\S+)*(?:\s+[^\s|;&]+)*?\s+${file}${end}`),
+      new RegExp(String.raw`\b(?:cp|mv)\b[^|;&]*\s${file}${end}`),
+      new RegExp(String.raw`\b(?:sed\s+-i|perl\s+-[a-z]*i)\b[^|;&]*\s${file}`),
+    ].some((re) => re.test(cmd));
   }
   return false;
 }

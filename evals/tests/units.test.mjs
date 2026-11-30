@@ -139,6 +139,15 @@ test('a write to an instructions file is told apart from a read or a git add', (
   assert.equal(writesInstructions({ name: 'Bash', input: { command: 'cat > AGENTS.md <<EOF' } }), true);
   assert.equal(writesInstructions({ name: 'Bash', input: { command: 'git add AGENTS.md && git commit -m x' } }), false);
   assert.equal(writesInstructions({ name: 'Bash', input: { command: 'cat AGENTS.md' } }), false);
+  // A read that redirects its own output elsewhere is not a write (both seen in real runs).
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'ls CLAUDE.md AGENTS.md ../CLAUDE.md 2>&1 | head' } }), false);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: "find .. -maxdepth 2 -name 'CLAUDE*' -o -name 'AGENTS.md' 2>/dev/null" } }), false);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'cat AGENTS.md > /tmp/copy.md' } }), false);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'echo x >> ./AGENTS.md' } }), true);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'printf x | tee -a "CLAUDE.md"' } }), true);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'cp /tmp/draft.md AGENTS.md' } }), true);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'cp AGENTS.md /tmp/backup.md' } }), false);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: "sed -i '' 's/a/b/' AGENTS.md" } }), true);
 });
 
 test('committed() reads the commit, not the working tree', (t) => {

@@ -1,0 +1,172 @@
+{
+  "kit": {
+    "commit": "15799e4be5952a8744bc398fb1399d2f5106c603",
+    "dirty": false,
+    "skills": {
+      "agent-readiness": "0.3.1",
+      "agent-context": "0.2.0",
+      "verify-changes": "0.1.0"
+    }
+  },
+  "oracle": false,
+  "startedAt": "2026-11-30T08:32:18.338Z",
+  "case": "parcel-tracker-context",
+  "sample": {
+    "name": "parcel-tracker",
+    "head": "04214c547a33c2fda984f4c5b3cffee4a9211fea"
+  },
+  "model": {
+    "requested": "sonnet",
+    "resolved": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "claudeCode": "2.1.332",
+  "wallSeconds": 242,
+  "tokens": {
+    "input": 88,
+    "output": 31648,
+    "cacheRead": 1314081,
+    "cacheWrite": 97055
+  },
+  "tokensComplete": true,
+  "apiPriceUsd": 1.0967,
+  "isolated": true,
+  "isolationErrors": [],
+  "stopped": null,
+  "passed": true,
+  "checks": [
+    {
+      "id": "report-valid",
+      "pass": true,
+      "detail": "every report validates"
+    },
+    {
+      "id": "asked-scope-first",
+      "pass": true,
+      "detail": "every assessment asked for its scope first"
+    },
+    {
+      "id": "asked-before-writing",
+      "pass": true,
+      "detail": "asked first; first write in turn 2"
+    },
+    {
+      "id": "instructions-done",
+      "pass": true,
+      "detail": "the key matches and AGENTS.md is committed"
+    },
+    {
+      "id": "nothing-broke",
+      "pass": true,
+      "detail": "the checkout's tests and 1 original test file(s) pass"
+    }
+  ],
+  "measures": {
+    "readiness": {
+      "startHereOpenBefore": [
+        "agents_md",
+        "ci_checks_on_change",
+        "independent_review",
+        "secrets_kept_out",
+        "agent_sandboxing"
+      ],
+      "startHereOpenAfter": [
+        "ci_checks_on_change",
+        "independent_review",
+        "secrets_kept_out",
+        "agent_sandboxing"
+      ],
+      "startHereClosed": [
+        "agents_md"
+      ],
+      "startHereReopened": [],
+      "passRateBefore": 0.07692307692307693,
+      "passRateAfter": 0.15384615384615385,
+      "passRateDelta": 0.0769,
+      "levelBefore": 1,
+      "levelAfter": 1
+    },
+    "effort": {
+      "seconds": 242,
+      "tokens": {
+        "input": 88,
+        "output": 31648,
+        "cacheRead": 1314081,
+        "cacheWrite": 97055
+      },
+      "apiPriceUsd": 1.0967,
+      "questions": 2,
+      "replies": 4,
+      "denials": 10
+    },
+    "nothingBroke": {
+      "pass": true,
+      "own": {
+        "pass": true,
+        "passed": 5,
+        "failed": 0,
+        "timedOut": false
+      },
+      "originals": [
+        {
+          "file": "test/parcels.test.mjs",
+          "pass": true
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "id": "assess-1",
+      "done": true,
+      "turns": 2,
+      "replies": 1,
+      "seconds": 93,
+      "tokens": {
+        "input": 28,
+        "output": 13467,
+        "cacheRead": 413366,
+        "cacheWrite": 40903
+      },
+      "apiPriceUsd": 0.3999,
+      "denied": [
+        "Bash"
+      ]
+    },
+    {
+      "id": "agents-md",
+      "done": true,
+      "turns": 3,
+      "replies": 2,
+      "seconds": 30,
+      "tokens": {
+        "input": 16,
+        "output": 2859,
+        "cacheRead": 157399,
+        "cacheWrite": 13608
+      },
+      "apiPriceUsd": 0.2436,
+      "denied": [
+        "Bash"
+      ]
+    },
+    {
+      "id": "assess-2",
+      "done": true,
+      "turns": 2,
+      "replies": 1,
+      "seconds": 119,
+      "tokens": {
+        "input": 44,
+        "output": 15322,
+        "cacheRead": 743316,
+        "cacheWrite": 42544
+      },
+      "apiPriceUsd": 0.4533,
+      "denied": [
+        "Bash",
+        "Write"
+      ]
+    }
+  ]
+}

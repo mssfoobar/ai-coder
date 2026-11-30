@@ -41,7 +41,7 @@ To grade a saved run again (after changing a check), from a checkout whose
 kit is the one the run tested (the command refuses otherwise):
 
 ```sh
-node evals/cases/parcel-tracker-context/tests/test.mjs <work dir>/run-1
+node evals/cases/parcel-tracker-context/tests/test.mjs <work dir>/run-1 [--result evals/results/<kit>/parcel-tracker-context/<file>.json]
 ```
 
 ## How a run works
