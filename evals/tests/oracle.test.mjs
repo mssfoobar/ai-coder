@@ -127,12 +127,16 @@ test('the graders replay on a saved run of this kit, write a Harbor-style reward
   assert.match(out, /PASS report-valid/);
   const reward = JSON.parse(execFileSync('cat', [join(work, 'run', 'reward.json')], { encoding: 'utf8' }));
   assert.equal(reward.reward, 1);
-  // A run of another kit commit is not graded with this one.
+  // A run of other kit content is not graded with this one.
   const saved = JSON.parse(execFileSync('cat', [join(work, 'run', 'run.json')], { encoding: 'utf8' }));
   assert.match(saved.kitCommit, /^[0-9a-f]{40}$/);
   assert.deepEqual(Object.keys(saved.kitHashes).sort(), [...CASE.kit].sort());
-  writeFileSync(join(work, 'run', 'run.json'), JSON.stringify({ ...saved, kitCommit: (await import('../lib/git.mjs')).git(ROOT, ['rev-list', '--max-parents=0', 'HEAD']).split('\n')[0] }));
-  assert.throws(() => execFileSync(process.execPath, [join(CASE.dir, 'tests', 'test.mjs'), join(work, 'run')], { encoding: 'utf8', stdio: 'pipe' }), /grade it from a checkout of that commit/);
+  writeFileSync(join(work, 'run', 'run.json'), JSON.stringify({ ...saved, kitHashes: { ...saved.kitHashes, 'agent-context': '0'.repeat(64) } }));
+  assert.throws(() => execFileSync(process.execPath, [join(CASE.dir, 'tests', 'test.mjs'), join(work, 'run')], { encoding: 'utf8', stdio: 'pipe' }), /this run tested other versions of agent-context/);
+  // An older run with no hashes and a commit id that is not one is refused too.
+  const { kitHashes, ...old } = saved;
+  writeFileSync(join(work, 'run', 'run.json'), JSON.stringify({ ...old, kitCommit: '--output=/tmp/x' }));
+  assert.throws(() => execFileSync(process.execPath, [join(CASE.dir, 'tests', 'test.mjs'), join(work, 'run')], { encoding: 'utf8', stdio: 'pipe' }), /no valid kit commit/);
 });
 
 test('a run refuses a work folder below an instructions file', async (t) => {

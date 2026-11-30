@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fill, pickAnswer } from '../lib/answers.mjs';
-import { writesInstructions } from '../lib/checks.mjs';
+import { changedSkills, skillHash, writesInstructions } from '../lib/checks.mjs';
 import { alive as isAlive, claudeArgs, cleanEnv, command, descendants, invoke } from '../lib/claude.mjs';
 import { committed } from '../lib/git.mjs';
 import { isolationErrors } from '../lib/isolation.mjs';
@@ -249,4 +249,18 @@ setInterval(() => {}, 1000);
   assert.equal(out.timedOut, true);
   assert.deepEqual(out.survivors, []);
   assert.equal(isAlive(Number(readFileSync(pidFile, 'utf8'))), false);
+});
+
+test('a changed installed skill is found against the hashes recorded at install, not the kit as it is now', (t) => {
+  const dir = scratch(t);
+  installKit(ROOT, join(dir, 'run'), ['agent-context']);
+  const installed = join(dir, 'run', '.claude', 'skills');
+  cpSync(join(ROOT, 'agents', 'skills', 'agent-context'), join(dir, 'src', 'agent-context'), { recursive: true });
+  writeFileSync(join(dir, 'src', 'agent-context', 'SKILL.md'), 'a later kit commit\n');
+  const recorded = { 'agent-context': skillHash(join(installed, 'agent-context')) };
+  const base = { kitSource: join(dir, 'src'), kitInstalled: installed, kit: ['agent-context'] };
+  assert.deepEqual(changedSkills({ ...base, kitHashes: recorded }), [], 'a later kit is not a change made in the run');
+  assert.deepEqual(changedSkills(base), ['agent-context'], 'without recorded hashes, the source is the reference');
+  writeFileSync(join(installed, 'agent-context', 'SKILL.md'), 'changed by the agent\n');
+  assert.deepEqual(changedSkills({ ...base, kitHashes: recorded }), ['agent-context']);
 });
