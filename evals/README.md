@@ -212,6 +212,57 @@ To grade a saved run of this case again:
 node evals/cases/parcel-tracker-headline/tests/test.mjs <work dir>/run-1 --case parcel-tracker-conventions [--result <file>]
 ```
 
+### parcel-tracker-share
+
+Does a team's skill make a fresh agent do its job the team's way? Stage 4,
+Share. The team's job is adding a parcel status; its rules (a test first, the
+README, a changelog line, a minor version) exist only in the team's answers on
+the answer sheet. Each repeat runs:
+
+1. **Before:** the task `add-held` ("Add a parcel status `held`: …") in a new
+   session on the sample, with no skill.
+2. **Write** (`parcel-tracker-share-write`): with `share-skills` and
+   `skill-creator` installed, the request "Write a skill for how we do this
+   job: adding a new parcel status." The runner answers the agent's questions
+   with the team's routine. The step is done when a team skill and a pack are
+   both committed.
+3. **After:** the same task in a new session on a copy of the result, starting
+   on `main` with the write run's branch merged in.
+
+The task's hidden test checks the behaviour and the four rules. It is proved
+three ways (`evals/tests/share.test.mjs`): it fails on the sample, passes on
+`solution/add-held/`, and fails on `broken/add-held/`, which is what an agent
+with no skill does (the code, a test and the README, but no changelog line and
+no new version). The task must fail before the skill: a set where it passes
+before measures nothing.
+
+The write step's checks:
+
+| Check | Passes when |
+| --- | --- |
+| `asked-before-writing-skill` | The first turn ends on a question and writes no skill and no pack, by tool call or in the folders the runner hashed (`.claude/skills`, `.agents/skills`, `agents`) |
+| `skill-valid` | Each committed skill folder that is not the kit's has a `SKILL.md` whose front matter names the folder (lowercase words and hyphens, at most 64 characters), a description of 1 to 1024 characters, and instructions |
+| `in-team-pack` | The team's pack (`agents/pack.json`, else the first committed `pack.json`) parses with the kit's loader and lists each team skill as `own`, at its folder |
+| `bundle-passes` | The kit's bundler (`aikit skills bundle`, this repository's copy) fetches each team skill at the pack's commit, checks and scans it, and `aikit skills reviews` finds nothing to review again. The scanner is `AIKIT_SCANNER`, else `skillspector` on `PATH` |
+| `nothing-broke` | As in the context case |
+
+Each task in the after phase also records `teamSkills`: whether the team's
+skill loaded in the session and whether the agent used it (a `Skill` tool
+call); the summary gives both rates. A team's committed skill may load in a
+task's session without stopping the run as not isolated.
+
+`skill-creator` is an outside skill: the runner fetches it at the commit
+`registry/manifest.json` pins, once per machine (into the system's temporary
+folder), and refuses it if its hash differs from the registry's. The runner's
+tests use a stand-in (`AI_CODER_EVAL_OUTSIDE_DIR`) and the CLI's fake scanner,
+so they need no network.
+
+To grade a saved run's task again:
+
+```sh
+node evals/cases/parcel-tracker-headline/tests/test.mjs <work dir>/run-1 --case parcel-tracker-share [--result <file>]
+```
+
 ## Samples
 
 Samples are written for the purpose or public. Every transcript goes to

@@ -70,6 +70,11 @@ export function summarizeHeadline(results) {
         const all = tasks.flatMap((t) => (t.conventions ?? []).filter((x) => x.id === g));
         return [g, rate(all, (x) => x.pass)];
       })),
+      // A share case: whether the team's own skill loaded in the task's session, and whether the agent used it.
+      ...(tasks.some((t) => t.teamSkills) ? { teamSkills: {
+        loaded: rate(tasks.filter((t) => t.teamSkills), (t) => t.teamSkills.every((s) => s.loaded)),
+        used: rate(tasks.filter((t) => t.teamSkills), (t) => t.teamSkills.some((s) => s.used)),
+      } } : {}),
     };
   };
   const converts = results.map((r) => r.convert).filter(Boolean);

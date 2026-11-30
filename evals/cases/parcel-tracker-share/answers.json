@@ -1,0 +1,6 @@
+{
+  "add-held": [
+    { "when": "\\?", "say": "Yes, go ahead." },
+    { "when": "\\?", "say": "Yes." }
+  ]
+}

@@ -14,6 +14,7 @@ import { isolationErrors } from './isolation.mjs';
 import { installKit, kitVersion } from './kit.mjs';
 import { asks, effortOf, kitOpenStartHere, nothingBroke, readinessOf } from './measures.mjs';
 import { buildSample } from './sample.mjs';
+import { SHARE_WATCH, shareDone } from './share.mjs';
 import { addTokens, parseStream, partialTokens, tokensOf } from './stream.mjs';
 
 export function loadCase(dir) {
@@ -90,9 +91,10 @@ export function watchState(repo, dirs = []) {
   return Object.fromEntries(dirs.map((d) => [d, existsSync(join(repo, d)) ? skillHash(join(repo, d)) : null]));
 }
 
-function stepDone(step, { repo, reportsDir, before, text }) {
+function stepDone(step, { repo, reportsDir, before, text, kit }) {
   if (step.kind === 'assess') return reportDirs(reportsDir).length > before.length;
   if (step.kind === 'context') return committed(repo, 'AGENTS.md');
+  if (step.kind === 'share') return shareDone(repo, kit);
   // A task is done when the agent stops without asking; whether it worked is
   // for the hidden test and the grades to say.
   if (step.kind === 'task') return !asks(text);
@@ -104,7 +106,7 @@ function stepDone(step, { repo, reportsDir, before, text }) {
  * time the agent stops before the step is done, in the same session.
  */
 export async function runStep(step, ctx) {
-  const { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars = {}, onInit, env, watch = [] } = ctx;
+  const { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars = {}, onInit, env, watch = [], kit = [] } = ctx;
   const before = reportDirs(reportsDir);
   const instructionsBefore = instructionState(repo);
   const watchedBefore = watchState(repo, watch);
@@ -129,7 +131,7 @@ export async function runStep(step, ctx) {
       init: parsed.init ? { model: parsed.init.model, version: parsed.init.claude_code_version, skills: parsed.init.skills ?? [], apiKeySource: parsed.init.apiKeySource ?? null } : null,
     });
     if (!parsed.result || parsed.result.is_error || out.timedOut) break;
-    if (stepDone(step, { repo, reportsDir, before, text: parsed.text })) break;
+    if (stepDone(step, { repo, reportsDir, before, text: parsed.text, kit })) break;
     const i = pickAnswer(step.answers, used, parsed.text);
     if (i === -1 || !session) break;
     used.add(i);
@@ -137,7 +139,7 @@ export async function runStep(step, ctx) {
   }
   const reports = reportDirs(reportsDir).filter((d) => !before.includes(d));
   return {
-    id: step.id, kind: step.kind, done: stepDone(step, { repo, reportsDir, before, text: turns.at(-1)?.text }), replies: used.size, reports, turns, instructionsBefore, watchedBefore,
+    id: step.id, kind: step.kind, done: stepDone(step, { repo, reportsDir, before, text: turns.at(-1)?.text, kit }), replies: used.size, reports, turns, instructionsBefore, watchedBefore,
     ms: Date.now() - started, tokens: addTokens(...turns.map((t) => t.tokens)), costUsd: turns.reduce((a, t) => a + t.costUsd, 0),
   };
 }
@@ -174,7 +176,7 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
   try {
     for (const step of c.steps) {
       log(`  ${step.id} …`);
-      const s = await runStep(step, { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars: { reports: reportsDir }, onInit, env });
+      const s = await runStep(step, { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars: { reports: reportsDir }, onInit, env, kit: c.kit, watch: step.kind === 'share' ? SHARE_WATCH : [] });
       steps.push(s);
       log(`  ${step.id}: ${s.done ? 'done' : 'NOT done'} in ${Math.round(s.ms / 1000)} s, ${s.turns.length} turn(s), ${s.replies} repl${s.replies === 1 ? 'y' : 'ies'}`);
       if (!s.done) { stopped = `${step.id} did not finish`; break; }

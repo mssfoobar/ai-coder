@@ -23,7 +23,7 @@ test('a valid manifest loads', () => {
 
 test('the real registry/manifest.json loads', () => {
   const m = loadManifest(join(ROOT, 'registry', 'manifest.json'));
-  assert.deepEqual(m.skills.map((s) => s.kind), ['own', 'own', 'outside', 'outside']);
+  assert.deepEqual(m.skills.map((s) => s.kind), ['own', 'own', 'outside', 'outside', 'outside']);
 });
 
 const refused = [

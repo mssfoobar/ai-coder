@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "registry": "https://github.com/mssfoobar/ai-coder.git",
   "skills": [
     {
@@ -36,8 +36,91 @@
       "commit": "d65391149dbb5fe76478e76fa8d5122b2aa5a70e",
       "path": "skills/productivity/grill-me",
       "licence": "MIT",
-      "requires": ["grilling"],
+      "requires": [
+        "grilling"
+      ],
       "hash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9"
+    },
+    {
+      "name": "skill-creator",
+      "kind": "outside",
+      "source": "https://github.com/anthropics/skills.git",
+      "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "path": "skills/skill-creator",
+      "licence": "Apache-2.0",
+      "hash": "2d7f889e6ae93c6c27d699856942c336b5b8644537496987d5571043d059b1dc",
+      "accepted": [
+        {
+          "rule": "AE1",
+          "file": "SKILL.md",
+          "message": "assets/eval_review.html",
+          "reason": "The scanner flags the link to assets/eval_review.html only because it read that file in part; the file is reviewed under partial below. The link is a plain instruction to read a template.",
+          "fileHash": "dcd4803e61e913e6fc27294184cd3a71f09f5e924ff20c8a9a20173e7b3c2bcf"
+        },
+        {
+          "rule": "LP3",
+          "file": "SKILL.md",
+          "reason": "The skill declares no allowed-tools, as none of the kit's own skills do; the agent's own permissions decide what its scripts may run.",
+          "fileHash": "dcd4803e61e913e6fc27294184cd3a71f09f5e924ff20c8a9a20173e7b3c2bcf"
+        },
+        {
+          "rule": "RA2",
+          "file": "SKILL.md",
+          "message": "nohup",
+          "reason": "Starts the optional local eval viewer (eval-viewer/generate_review.py, a stdlib HTTP server on localhost) in the background, which the skill then stops. share-skills does not use the viewer.",
+          "fileHash": "dcd4803e61e913e6fc27294184cd3a71f09f5e924ff20c8a9a20173e7b3c2bcf"
+        },
+        {
+          "rule": "E2",
+          "file": "scripts/improve_description.py",
+          "reason": "Copies the environment minus CLAUDECODE to start a local `claude -p`; nothing is sent anywhere but that child process.",
+          "fileHash": "87d864570220b699fac52da309d2d6efdb060647bfebc74f768128e646accf80"
+        },
+        {
+          "rule": "AST4",
+          "file": "scripts/improve_description.py",
+          "reason": "Runs `claude -p` with a fixed argument list (no shell) to rewrite a description; optional, and share-skills does not use it.",
+          "fileHash": "87d864570220b699fac52da309d2d6efdb060647bfebc74f768128e646accf80"
+        },
+        {
+          "rule": "E2",
+          "file": "scripts/run_eval.py",
+          "reason": "Copies the environment minus CLAUDECODE to start a local `claude -p`; nothing is sent anywhere but that child process.",
+          "fileHash": "43e3b8f80dbf69c343967ba77e268fae991d9fa3ed68b32a0ff02532cd48657f"
+        },
+        {
+          "rule": "AST4",
+          "file": "scripts/run_eval.py",
+          "reason": "Runs `claude -p` with a fixed argument list (no shell) to test whether a description triggers; optional, and share-skills does not use it.",
+          "fileHash": "43e3b8f80dbf69c343967ba77e268fae991d9fa3ed68b32a0ff02532cd48657f"
+        },
+        {
+          "rule": "AS1",
+          "file": "scripts/run_eval.py",
+          "reason": "Walks up from the working folder to find the project's .claude folder, writes one temporary command file in .claude/commands for the trigger test and deletes it afterwards. It reads no settings or credentials.",
+          "fileHash": "43e3b8f80dbf69c343967ba77e268fae991d9fa3ed68b32a0ff02532cd48657f"
+        },
+        {
+          "rule": "AST4",
+          "file": "eval-viewer/generate_review.py",
+          "reason": "Runs `lsof -ti :<port>` (fixed list, no shell) to find what holds the viewer's port, then kills it. Caveat for the reviewer: it kills whatever process holds that port, which may not be its own; share-skills never starts the viewer.",
+          "fileHash": "fc9d1b9243fe5ab6012ebd579bd76d0035de1b79fd3b969de114defab26478fb"
+        }
+      ],
+      "partial": [
+        {
+          "file": "assets/eval_review.html",
+          "code": "static_parse_limit",
+          "reason": "A static HTML page with inline JavaScript for reviewing trigger queries; the scanner's parser stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: no fetch and no eval; it loads Google Fonts when opened in a browser.",
+          "fileHash": "ce477dcc74dc1c0d1d3352646a79167b5a63634e936b1019160025065974e452"
+        },
+        {
+          "file": "eval-viewer/viewer.html",
+          "code": "static_parse_limit",
+          "reason": "The eval viewer page; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: no eval; fetch goes only to the local viewer's /api/feedback; it loads Google Fonts and SheetJS 0.20.3 from cdn.sheetjs.com with an integrity hash.",
+          "fileHash": "a53213426ee1100441d701a3a0d49cda7a842f992d2c36463f4d3cc0258575fa"
+        }
+      ]
     }
   ]
 }

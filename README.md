@@ -68,6 +68,7 @@ a history, and each new report shows what changed.
 | `agents/skills/agent-readiness/references/criteria.json` | The criteria table (version 1.1) |
 | `agents/skills/agent-context/` | The agent-context skill: writes and maintains a repository's instructions for AI agents (`AGENTS.md`) |
 | `agents/skills/verify-changes/` | The verify-changes skill: independent review of a change before it merges, test gaps closed, the changed flow exercised, one report |
+| `agents/skills/share-skills/` | The share-skills skill: turns a job a team repeats into a skill, tests it in a fresh session and lists it in the team's pack. It writes with Anthropic's `skill-creator`, which `registry/manifest.json` lists as an outside skill |
 | `cli/` | AI Kit (`aikit`): bundles skills and carries them to a site with no internet |
 | `registry/manifest.json` | The skills a bundle may hold, each pinned to a commit |
 | `AGENTS.md` | How to work in this repository |

@@ -30,7 +30,7 @@ test('a full pack loads: name, uses, own skills with and without pins, prerequis
 });
 
 test('registry/manifest.json loads as a pack', () => {
-  assert.deepEqual(loadManifest(join(ROOT, 'registry', 'manifest.json')).skills.map((s) => s.kind), ['own', 'own', 'outside', 'outside']);
+  assert.deepEqual(loadManifest(join(ROOT, 'registry', 'manifest.json')).skills.map((s) => s.kind), ['own', 'own', 'outside', 'outside', 'outside']);
 });
 
 for (const file of ['aoh.pack.json', 'field-manager.pack.json']) {
