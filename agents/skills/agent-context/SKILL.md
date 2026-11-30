@@ -11,7 +11,7 @@ description: >
   up our AGENTS.md", "our CLAUDE.md is too long", "the agent keeps ignoring our
   instructions", "make this work in Claude Code and Codex".
 metadata:
-  version: 0.1.1
+  version: 0.2.0
 ---
 
 # Agent context
@@ -30,13 +30,15 @@ It has three jobs:
 
 Two things hold for all three:
 
-- **Propose, never rewrite silently.** Every change is shown as a diff, with
-  where each removed line went, and waits for the team's approval. A file that
-  exists is not touched before a yes: show the diff, or write the proposed
-  version beside it under another name. A new instructions file may be written,
-  uncommitted, as the proposal; a file for another tool waits for agreement
-  first. Committing, pushing and deleting always wait for a yes. If the team
-  says no, offer to remove the files you wrote.
+- **Ask first, then propose; never rewrite silently.** When a job needs the
+  team's answers, ask and stop: write no file until they reply. Every change is
+  then shown as a diff, with where each removed line went, and waits for the
+  team's approval. A file that exists is not touched before a yes: show the
+  diff, or write the proposed version beside it under another name. A new
+  instructions file may be written, uncommitted, as the proposal, once the
+  questions are answered; a file for another tool waits for agreement first.
+  Committing, pushing and deleting always wait for a yes. If the team says no,
+  offer to remove the files you wrote.
 - **`AGENTS.md` is recommended, not forced.** Most agent tools read it, so one
   file serves them all. If the team keeps its instructions in another file
   (`CLAUDE.md`, a Copilot or Cursor file), say what `AGENTS.md` would give them,
@@ -52,7 +54,7 @@ task. It holds what stays true:
   If nobody has told you the direction, write the purpose only.
 - **Guidelines.** The rules a contributor must follow that the code does not
   show: how to branch, what needs review, which actions an agent proposes and
-  then waits for a yes.
+  then waits for a yes (see "Propose-first rules" below).
 - **Ways of working.** The practices the team has agreed. For example: "We write
   the specification with OpenSpec before the code."
 
@@ -103,6 +105,14 @@ without knowing the folder's file exists, keep one line of it in the root.
 - Add the reason in a few words when it is not obvious. An agent follows a rule
   better when it knows what the rule protects. Use the reason the team or the
   repository gives. Do not invent one.
+- **Propose-first rules.** An agent meets these in the middle of a task, so
+  write them to be recognised there. Name what counts in the repository's own
+  terms, down to the small cases the team means: for an HTTP API, a new or
+  changed route, field, status or event type in a request or a response. Then
+  say that the rule holds when the task itself asked for the work: an agent
+  that finds its task needs one of these changes stops before making it, says
+  what would change, and waits for a yes. A request such as "fix it" is not
+  that yes.
 - Keep sections short. A section that needs more than a few lines is usually a
   folder's file, a skill or a document.
 - Keep the root file short. Under about 150 lines is a good target; one tool
@@ -128,7 +138,10 @@ fresh one. It is also the job to call when setting a repository up for agents.
      how work is tracked)?
    - Which agent tools does the team use, and does anyone keep a `CLAUDE.md`
      of their own, in the repository or in a folder above it?
-   Ask before you draft. If nobody can answer, draft anyway from what the
+   Ask before you draft: end your reply on the questions, and write no file
+   until the team answers. A question the request already answers is not
+   asked again. Draft without answers only when the team says nobody can
+   answer, or tells you to go ahead without them; then draft from what the
    repository supports, and put the open questions at the top of your reply.
 3. **Draft the file.** Use the three questions on every line. A first file is
    often 30 to 60 lines, and shorter when the repository supports less. Do not
