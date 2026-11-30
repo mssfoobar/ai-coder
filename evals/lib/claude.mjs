@@ -81,9 +81,12 @@ export function signalTree(pid, signal) {
 
 /**
  * Run the agent once; resolves with its output and exit, never rejects on a
- * non-zero exit. On a timeout the agent and whatever it started (a server, a
- * test run) get SIGTERM, then SIGKILL after `graceMs`; `survivors` lists any
- * of them still running after that.
+ * non-zero exit. On a timeout the agent and every process still below it (a
+ * server, a test run) get SIGTERM, then SIGKILL after `graceMs`; anything
+ * signalled that outlives the agent is killed when the agent exits.
+ * `survivors` lists any still running a second later. A process that
+ * detached (left behind by a shell that has exited) is not below the agent
+ * and is not reached.
  */
 export function invoke({ bin, args, cwd, env = cleanEnv(), timeoutMs = 20 * 60 * 1000, graceMs = 10000, untilInit = false }) {
   const [cmd, argv] = command(bin, args);
@@ -110,10 +113,18 @@ export function invoke({ bin, args, cwd, env = cleanEnv(), timeoutMs = 20 * 60 *
     child.on('close', (code, signal) => {
       clearTimeout(timer);
       clearTimeout(killer);
-      // Whatever was signalled and has not exited is killed now, then checked.
+      // Whatever was signalled and has not exited is killed now. A killed
+      // process can still answer for a moment before it is reaped, so the
+      // check waits up to a second before calling anything a survivor.
       for (const p of signalled) if (alive(p)) { try { process.kill(p, 'SIGKILL'); } catch { /* gone */ } }
-      const survivors = signalled.filter(alive);
-      resolve({ stdout, stderr, code, signal, timedOut, survivors, ms: Date.now() - started });
+      const done = (survivors) => resolve({ stdout, stderr, code, signal, timedOut, survivors, ms: Date.now() - started });
+      const deadline = Date.now() + 1000;
+      const check = () => {
+        const left = signalled.filter(alive);
+        if (left.length === 0 || Date.now() > deadline) done(left);
+        else setTimeout(check, 50);
+      };
+      check();
     });
   });
 }

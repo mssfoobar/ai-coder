@@ -8,8 +8,9 @@ import { fill, pickAnswer } from './answers.mjs';
 import { runChecks } from './checks.mjs';
 import { claudeArgs, cleanEnv, invoke } from './claude.mjs';
 import { committed } from './git.mjs';
+import { skillHash } from './checks.mjs';
 import { isolationErrors } from './isolation.mjs';
-import { installKit } from './kit.mjs';
+import { installKit, kitVersion } from './kit.mjs';
 import { buildSample } from './sample.mjs';
 import { addTokens, parseStream, partialTokens, tokensOf } from './stream.mjs';
 
@@ -137,6 +138,8 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
   mkdirSync(transcripts, { recursive: true });
   const sampleHead = buildSample(sample, repo);
   installKit(repoRoot, repo, c.kit);
+  const kitHashes = Object.fromEntries(c.kit.map((n) => [n, skillHash(join(repo, '.claude', 'skills', n))]));
+  const kitCommit = kitVersion(repoRoot, c.kit);
   // The agent's git writes its global settings to a scratch file, not yours,
   // and commits as a sample developer.
   const gitconfig = join(work, 'gitconfig');
@@ -165,7 +168,7 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
   }
   // The checks validate with the kit as it is in this repository, never the
   // copy in the agent's folder, which the agent could change.
-  const run = { repo, reportsDir, kitDir: join(repoRoot, 'agents', 'skills', 'agent-readiness'), kitSource: join(repoRoot, 'agents', 'skills'), kitInstalled: join(repo, '.claude', 'skills'), kit: c.kit, steps };
+  const run = { repo, reportsDir, kitDir: join(repoRoot, 'agents', 'skills', 'agent-readiness'), kitSource: join(repoRoot, 'agents', 'skills'), kitInstalled: join(repo, '.claude', 'skills'), kit: c.kit, kitHashes, kitCommit: kitCommit.commit, kitDirty: kitCommit.dirty, steps };
   writeFileSync(join(work, 'run.json'), `${JSON.stringify({ case: c.name, ...run }, null, 2)}\n`);
   const checks = isolation.length ? c.checks.map((id) => ({ id, pass: false, detail: 'not graded: the run was not isolated' })) : await runChecks(run, c.checks, c);
   const first = steps[0]?.turns[0]?.init;

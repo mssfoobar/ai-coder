@@ -21,8 +21,11 @@ release runs. `--work <dir>` keeps the sample checkouts, the reports and the
 transcripts in a folder you choose; by default they go to a new folder under
 the system's temporary directory, and the runner prints where.
 
-A turn that times out is stopped with everything it started; its tokens are
-what its messages reported, and the result says `tokensComplete: false`.
+A turn that times out is stopped with every process still below it (found
+with `pgrep -P`, never by process group or name); a process that detached
+from it, such as one started with `&` from a shell that has exited, is not
+reached. Its tokens are what its messages reported, and the result says
+`tokensComplete: false`.
 
 Each run writes one result file to
 `evals/results/<kit commit>/<case>/<time>-run<n>.json`: the kit's commit
@@ -34,7 +37,8 @@ Commit the result files with the change they test.
 `--oracle` runs the case's known-good solution in place of the agent. It
 proves the runner and the checks in a few seconds, with no tokens.
 
-To grade a saved run again (after changing a check):
+To grade a saved run again (after changing a check), from a checkout whose
+kit is the one the run tested (the command refuses otherwise):
 
 ```sh
 node evals/cases/parcel-tracker-context/tests/test.mjs <work dir>/run-1

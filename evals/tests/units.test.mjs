@@ -234,3 +234,19 @@ test('the PID tree is found with pgrep -P and reaches no process outside it', as
   assert.equal(isAlive(tree[0]), false);
   assert.equal(isAlive(outside.pid), true, 'a process outside the tree was reached');
 });
+
+test('a grandchild that ignores SIGTERM after its agent obeyed is killed and not reported as a survivor', async (t) => {
+  const dir = scratch(t);
+  const pidFile = join(dir, 'grandchild.pid');
+  const agent = join(dir, 'obedient.mjs');
+  writeFileSync(agent, `import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+const g = spawn(process.execPath, ['-e', 'process.on("SIGTERM", () => {}); setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+writeFileSync(${JSON.stringify(pidFile)}, String(g.pid));
+setInterval(() => {}, 1000);
+`);
+  const out = await invoke({ bin: agent, args: [], cwd: dir, env: process.env, timeoutMs: 1500, graceMs: 5000 });
+  assert.equal(out.timedOut, true);
+  assert.deepEqual(out.survivors, []);
+  assert.equal(isAlive(Number(readFileSync(pidFile, 'utf8'))), false);
+});

@@ -27,10 +27,14 @@ export function skillHash(dir) {
   return h.digest('hex');
 }
 
-/** Installed kit skills that differ from the kit they were copied from. */
-export function changedSkills({ kitSource, kitInstalled, kit = [] }) {
-  if (!kitSource || !kitInstalled) return [];
-  return kit.filter((n) => !existsSync(join(kitInstalled, n)) || skillHash(join(kitSource, n)) !== skillHash(join(kitInstalled, n)));
+/**
+ * Installed kit skills that differ from what was installed: the hashes the
+ * runner recorded at install time (or, without them, the kit's source).
+ */
+export function changedSkills({ kitSource, kitInstalled, kit = [], kitHashes = null }) {
+  if (!kitInstalled || (!kitHashes && !kitSource)) return [];
+  const expected = (n) => kitHashes?.[n] ?? skillHash(join(kitSource, n));
+  return kit.filter((n) => !existsSync(join(kitInstalled, n)) || expected(n) !== skillHash(join(kitInstalled, n)));
 }
 
 function readReport(dir) {

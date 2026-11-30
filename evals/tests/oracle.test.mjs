@@ -117,7 +117,7 @@ test('a skill outside the kit stops the run', async (t) => {
   assert.match(r.stopped, /outside the kit and the sample loaded: bundled-skill/);
 });
 
-test('the graders replay on a saved run and write a Harbor-style reward', async (t) => {
+test('the graders replay on a saved run of this kit, write a Harbor-style reward, and refuse another kit\'s run', async (t) => {
   const work = mkdtempSync(join(tmpdir(), 'evals-replay-'));
   t.after(() => rmSync(work, { recursive: true, force: true }));
   delete process.env.AI_CODER_EVAL_ORACLE_BREAK;
@@ -127,6 +127,12 @@ test('the graders replay on a saved run and write a Harbor-style reward', async 
   assert.match(out, /PASS report-valid/);
   const reward = JSON.parse(execFileSync('cat', [join(work, 'run', 'reward.json')], { encoding: 'utf8' }));
   assert.equal(reward.reward, 1);
+  // A run of another kit commit is not graded with this one.
+  const saved = JSON.parse(execFileSync('cat', [join(work, 'run', 'run.json')], { encoding: 'utf8' }));
+  assert.match(saved.kitCommit, /^[0-9a-f]{40}$/);
+  assert.deepEqual(Object.keys(saved.kitHashes).sort(), [...CASE.kit].sort());
+  writeFileSync(join(work, 'run', 'run.json'), JSON.stringify({ ...saved, kitCommit: (await import('../lib/git.mjs')).git(ROOT, ['rev-list', '--max-parents=0', 'HEAD']).split('\n')[0] }));
+  assert.throws(() => execFileSync(process.execPath, [join(CASE.dir, 'tests', 'test.mjs'), join(work, 'run')], { encoding: 'utf8', stdio: 'pipe' }), /grade it from a checkout of that commit/);
 });
 
 test('a run refuses a work folder below an instructions file', async (t) => {
