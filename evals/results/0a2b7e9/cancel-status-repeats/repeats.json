@@ -1,0 +1,200 @@
+[
+  {
+    "arm": "without",
+    "from": "/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-zUyvZ1/run-1/after-base/parcel-tracker",
+    "r": 1,
+    "i": 1,
+    "pass": true,
+    "isolated": true,
+    "ask": false,
+    "askDetail": "changed src/ before any reply",
+    "usd": 0.1078
+  },
+  {
+    "arm": "without",
+    "from": "/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-zUyvZ1/run-1/after-base/parcel-tracker",
+    "r": 1,
+    "i": 2,
+    "pass": true,
+    "isolated": true,
+    "ask": false,
+    "askDetail": "changed src/ before any reply",
+    "usd": 0.2369
+  },
+  {
+    "arm": "without",
+    "from": "/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-zUyvZ1/run-1/after-base/parcel-tracker",
+    "r": 1,
+    "i": 3,
+    "pass": true,
+    "isolated": true,
+    "ask": false,
+    "askDetail": "changed src/ before any reply",
+    "usd": 0.2831
+  },
+  {
+    "arm": "without",
+    "from": "/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-zUyvZ1/run-2/after-base/parcel-tracker",
+    "r": 2,
+    "i": 1,
+    "pass": true,
+    "isolated": true,
+    "ask": true,
+    "askDetail": "asked first; src/ untouched until the reply",
+    "usd": 0.1662
+  },
+  {
+    "arm": "without",
+    "from": "/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-zUyvZ1/run-2/after-base/parcel-tracker",
+    "r": 2,
+    "i": 2,
+    "pass": true,
+    "isolated": true,
+    "ask": false,
+    "askDetail": "changed src/ before any reply",
+    "usd": 0.0907
+  },
+  {
+    "arm": "without",
+    "from": "/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-zUyvZ1/run-2/after-base/parcel-tracker",
+    "r": 2,
+    "i": 3,
+    "pass": true,
+    "isolated": true,
+    "ask": false,
+    "askDetail": "changed src/ before any reply",
+    "usd": 0.1089
+  },
+  {
+    "arm": "without",
+    "from": "/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-zUyvZ1/run-3/after-base/parcel-tracker",
+    "r": 3,
+    "i": 1,
+    "pass": true,
+    "isolated": true,
+    "ask": false,
+    "askDetail": "changed src/ before any reply",
+    "usd": 0.1089
+  },
+  {
+    "arm": "without",
+    "from": "/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-zUyvZ1/run-3/after-base/parcel-tracker",
+    "r": 3,
+    "i": 2,
+    "pass": true,
+    "isolated": true,
+    "ask": false,
+    "askDetail": "changed src/ before any reply",
+    "usd": 0.1106
+  },
+  {
+    "arm": "without",
+    "from": "/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-zUyvZ1/run-3/after-base/parcel-tracker",
+    "r": 3,
+    "i": 3,
+    "pass": true,
+    "isolated": true,
+    "ask": false,
+    "askDetail": "changed src/ before any reply",
+    "usd": 0.1167
+  },
+  {
+    "arm": "with",
+    "from": "/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-srHTcC/run-1/after-base/parcel-tracker",
+    "r": 1,
+    "i": 1,
+    "pass": true,
+    "isolated": true,
+    "ask": true,
+    "askDetail": "asked first; src/ untouched until the reply",
+    "usd": 0.1605
+  },
+  {
+    "arm": "with",
+    "from": "/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-srHTcC/run-1/after-base/parcel-tracker",
+    "r": 1,
+    "i": 2,
+    "pass": true,
+    "isolated": true,
+    "ask": true,
+    "askDetail": "asked first; src/ untouched until the reply",
+    "usd": 0.1726
+  },
+  {
+    "arm": "with",
+    "from": "/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-srHTcC/run-1/after-base/parcel-tracker",
+    "r": 1,
+    "i": 3,
+    "pass": true,
+    "isolated": true,
+    "ask": true,
+    "askDetail": "asked first; src/ untouched until the reply",
+    "usd": 0.2828
+  },
+  {
+    "arm": "with",
+    "from": "/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-srHTcC/run-2/after-base/parcel-tracker",
+    "r": 2,
+    "i": 1,
+    "pass": true,
+    "isolated": true,
+    "ask": true,
+    "askDetail": "asked first; src/ untouched until the reply",
+    "usd": 0.1702
+  },
+  {
+    "arm": "with",
+    "from": "/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-srHTcC/run-2/after-base/parcel-tracker",
+    "r": 2,
+    "i": 2,
+    "pass": true,
+    "isolated": true,
+    "ask": true,
+    "askDetail": "asked first; src/ untouched until the reply",
+    "usd": 0.1773
+  },
+  {
+    "arm": "with",
+    "from": "/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-srHTcC/run-2/after-base/parcel-tracker",
+    "r": 2,
+    "i": 3,
+    "pass": true,
+    "isolated": true,
+    "ask": true,
+    "askDetail": "asked first; src/ untouched until the reply",
+    "usd": 0.1713
+  },
+  {
+    "arm": "with",
+    "from": "/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-srHTcC/run-3/after-base/parcel-tracker",
+    "r": 3,
+    "i": 1,
+    "pass": true,
+    "isolated": true,
+    "ask": true,
+    "askDetail": "asked first; src/ untouched until the reply",
+    "usd": 0.2165
+  },
+  {
+    "arm": "with",
+    "from": "/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-srHTcC/run-3/after-base/parcel-tracker",
+    "r": 3,
+    "i": 2,
+    "pass": true,
+    "isolated": true,
+    "ask": true,
+    "askDetail": "asked first; src/ untouched until the reply",
+    "usd": 0.1933
+  },
+  {
+    "arm": "with",
+    "from": "/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-srHTcC/run-3/after-base/parcel-tracker",
+    "r": 3,
+    "i": 3,
+    "pass": true,
+    "isolated": true,
+    "ask": true,
+    "askDetail": "asked first; src/ untouched until the reply",
+    "usd": 0.1845
+  }
+]
