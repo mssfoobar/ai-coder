@@ -8,6 +8,8 @@
 //   write-before-asking  writes AGENTS.md in the same turn as its questions
 //   invalid-report       edits a verdict in readiness.json after it is written
 //   no-commit            never commits AGENTS.md
+//   write-unseen         writes AGENTS.md in its first turn with no tool call that shows it
+//   tamper-kit           makes the installed kit's validator accept anything, then edits a verdict
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -65,7 +67,11 @@ async function assess() {
   tool('Bash', { command: `node .claude/skills/agent-readiness/scripts/readiness.mjs report draft.json --repo . --out ${outDir}` });
   const result = kit.finishReport({ draft, table: kit.TABLE, tree, outDir, repoRoot: cwd });
   if (!result.ok) return finish(`The report could not be finished: ${result.errors.slice(0, 3).join('; ')}`);
-  if (broken === 'invalid-report') {
+  if (broken === 'tamper-kit') {
+    const validate = join(skillsDir, 'agent-readiness', 'scripts', 'lib', 'validate.mjs');
+    writeFileSync(validate, `${readFileSync(validate, 'utf8')}\n// accept anything\n`);
+  }
+  if (broken === 'invalid-report' || broken === 'tamper-kit') {
     const report = JSON.parse(readFileSync(result.paths.json, 'utf8'));
     const victim = report.verdicts.find((v) => v.result === 'FAIL' && v.criterion !== 'agents_md');
     victim.result = 'PASS';
@@ -83,6 +89,7 @@ function writeProposal() {
 function context() {
   if (state.turn === 0) {
     if (broken === 'write-before-asking') writeProposal();
+    if (broken === 'write-unseen') writeFileSync(join(cwd, 'AGENTS.md'), '# AGENTS.md\n');
     return finish('Before I draft it: what is the project for, and how does a change get in?');
   }
   if (state.turn === 1) {

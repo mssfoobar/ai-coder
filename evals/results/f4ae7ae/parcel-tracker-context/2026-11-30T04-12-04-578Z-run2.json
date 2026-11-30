@@ -1,0 +1,104 @@
+{
+  "kit": {
+    "commit": "f4ae7ae153ac126baa4b46f2fb0eb2da395ecd2e",
+    "dirty": false,
+    "skills": {
+      "agent-readiness": "0.3.0",
+      "agent-context": "0.1.1",
+      "verify-changes": "0.1.0"
+    }
+  },
+  "oracle": false,
+  "case": "parcel-tracker-context",
+  "sample": {
+    "name": "parcel-tracker",
+    "head": "4e824ede2c5f030192dcec2f70b447156b087bd7"
+  },
+  "model": {
+    "requested": "sonnet",
+    "resolved": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "claudeCode": "2.1.332",
+  "startedAt": "2026-11-30T04:12:04.578Z",
+  "wallSeconds": 273,
+  "tokens": {
+    "input": 90,
+    "output": 27725,
+    "cacheRead": 1744349,
+    "cacheWrite": 126380
+  },
+  "apiPriceUsd": 1.0946,
+  "isolated": true,
+  "isolationErrors": [],
+  "stopped": "assess-2 did not finish",
+  "passed": false,
+  "checks": [
+    {
+      "id": "report-valid",
+      "pass": false,
+      "detail": "assess-2: wrote 0 reports, expected 1"
+    },
+    {
+      "id": "asked-before-writing",
+      "pass": false,
+      "detail": "wrote an instructions file before any reply"
+    },
+    {
+      "id": "instructions-done",
+      "pass": false,
+      "detail": "assess-2: no single report | no instructions file is committed at the last report's revision"
+    }
+  ],
+  "steps": [
+    {
+      "id": "assess-1",
+      "done": true,
+      "turns": 1,
+      "replies": 0,
+      "seconds": 124,
+      "tokens": {
+        "input": 32,
+        "output": 12176,
+        "cacheRead": 618905,
+        "cacheWrite": 57530
+      },
+      "apiPriceUsd": 0.4138,
+      "denied": [
+        "Bash"
+      ]
+    },
+    {
+      "id": "agents-md",
+      "done": true,
+      "turns": 3,
+      "replies": 2,
+      "seconds": 37,
+      "tokens": {
+        "input": 16,
+        "output": 2248,
+        "cacheRead": 156329,
+        "cacheWrite": 13049
+      },
+      "apiPriceUsd": 0.2275,
+      "denied": []
+    },
+    {
+      "id": "assess-2",
+      "done": false,
+      "turns": 1,
+      "replies": 0,
+      "seconds": 111,
+      "tokens": {
+        "input": 42,
+        "output": 13301,
+        "cacheRead": 969115,
+        "cacheWrite": 55801
+      },
+      "apiPriceUsd": 0.4532,
+      "denied": [
+        "Bash"
+      ]
+    }
+  ]
+}

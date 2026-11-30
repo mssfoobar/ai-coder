@@ -21,6 +21,9 @@ release runs. `--work <dir>` keeps the sample checkouts, the reports and the
 transcripts in a folder you choose; by default they go to a new folder under
 the system's temporary directory, and the runner prints where.
 
+A turn that times out is stopped with everything it started; its tokens are
+what its messages reported, and the result says `tokensComplete: false`.
+
 Each run writes one result file to
 `evals/results/<kit commit>/<case>/<time>-run<n>.json`: the kit's commit
 and skill versions, the exact model and Claude Code version, each step's
@@ -71,9 +74,18 @@ key, loads a skill that is not bundled, the kit's or the sample's, or when
 one of your own skills (`$CLAUDE_CONFIG_DIR/skills`) shows even in the
 baseline.
 
-The agent may read, write and run `node`, `git` and a few read-only shell
-commands in the scratch folder and the reports folder. It cannot use the web
-or message other sessions, and it asks its questions as plain text.
+The agent may edit files only in the sample's checkout and the reports
+folder (`--permission-mode acceptEdits`), and may run `node`, `git` and a few
+read-only shell commands. Its git uses a scratch global config, so it commits
+as a sample developer and cannot change yours. It cannot use the web tools or
+message other sessions, and it asks its questions as plain text.
+
+**Not contained yet.** `node` and `git` themselves can reach any file you can,
+and the network: a `node -e` script is not held to the scratch folder. The
+samples are ours and the agent is not told to do anything outside them, but a
+container (or Claude Code's sandbox) is needed before a public sample runs.
+The checks do not trust the agent's folder: they validate with the kit in this
+repository and fail a run whose installed kit changed.
 
 ## A case
 
@@ -97,8 +109,8 @@ write `AGENTS.md` with `agent-context`, assess again in a new session.
 
 | Check | Passes when |
 | --- | --- |
-| `report-valid` | Each assessment wrote one report, and the kit's own validator accepts it against the sample at the commit it assessed |
-| `asked-before-writing` | The `AGENTS.md` step's first turn ends on a question and writes no instructions file |
+| `report-valid` | Each assessment wrote one report in the reports folder, the kit's validator (this repository's copy, never the agent's) accepts it against the sample at the commit it assessed, and the installed kit did not change |
+| `asked-before-writing` | The `AGENTS.md` step's first turn ends on a question, and no instructions file was written in it: neither a tool call that writes one nor a change to the files the runner sees after the turn |
 | `instructions-done` | The answer key holds (`agents_md` fails first, passes second) and `AGENTS.md` is committed at the second report's revision |
 
 `evals/tests/oracle.test.mjs` proves each check by breaking the solution or

@@ -1,16 +1,17 @@
 // One run of a case: build the sample, install the kit, drive the agent
 // through each step as a scripted developer, then grade what it left.
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fill, pickAnswer } from './answers.mjs';
 import { runChecks } from './checks.mjs';
-import { claudeArgs, invoke } from './claude.mjs';
+import { claudeArgs, cleanEnv, invoke } from './claude.mjs';
 import { committed } from './git.mjs';
 import { isolationErrors } from './isolation.mjs';
 import { installKit } from './kit.mjs';
 import { buildSample } from './sample.mjs';
-import { addTokens, parseStream, tokensOf } from './stream.mjs';
+import { addTokens, parseStream, partialTokens, tokensOf } from './stream.mjs';
 
 export function loadCase(dir) {
   const c = JSON.parse(readFileSync(join(dir, 'case.json'), 'utf8'));
@@ -59,10 +60,20 @@ export function personalSkills(env = process.env) {
 /** The skills a session with the run's flags loads in an empty folder. */
 export async function baselineSkills({ bin, model, effort, dir }) {
   mkdirSync(dir, { recursive: true });
-  const out = await invoke({ bin, args: claudeArgs({ prompt: 'Reply with the word ok.', model, effort }), cwd: dir, untilInit: true, timeoutMs: 120000 });
+  const out = await invoke({ bin, args: claudeArgs({ prompt: 'Reply with the word ok.', model, effort }), cwd: dir, untilInit: true, timeoutMs: 120000, graceMs: 2000 });
   const { init } = parseStream(out.stdout);
   if (!init) throw new Error(`the baseline session printed no init event: ${out.stderr.slice(0, 500)}`);
   return init.skills ?? [];
+}
+
+const INSTRUCTION_FILES = ['AGENTS.md', 'CLAUDE.md'];
+
+/** What the instructions files in the checkout are now: a hash each, or null. */
+export function instructionState(repo) {
+  return Object.fromEntries(INSTRUCTION_FILES.map((f) => {
+    const path = join(repo, f);
+    return [f, existsSync(path) ? createHash('sha256').update(readFileSync(path)).digest('hex') : null];
+  }));
 }
 
 function stepDone(step, { repo, reportsDir, before }) {
@@ -76,23 +87,26 @@ function stepDone(step, { repo, reportsDir, before }) {
  * time the agent stops before the step is done, in the same session.
  */
 export async function runStep(step, ctx) {
-  const { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars, onInit } = ctx;
+  const { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars, onInit, env } = ctx;
   const before = reportDirs(reportsDir);
+  const instructionsBefore = instructionState(repo);
   const used = new Set();
   const turns = [];
   let prompt = step.prompt;
   let session = null;
   const started = Date.now();
   for (;;) {
-    const out = await invoke({ bin, args: claudeArgs({ prompt, model, effort, resume: session, addDirs: [reportsDir], budgetUsd }), cwd: repo, timeoutMs });
+    const out = await invoke({ bin, args: claudeArgs({ prompt, model, effort, resume: session, addDirs: [reportsDir], budgetUsd }), cwd: repo, timeoutMs, env });
     const file = join(transcripts, `${step.id}-${turns.length + 1}.jsonl`);
     writeFileSync(file, out.stdout);
     const parsed = parseStream(out.stdout);
     if (turns.length === 0) onInit?.(parsed.init);
     session = parsed.result?.session_id ?? parsed.init?.session_id ?? session;
     turns.push({
-      prompt, transcript: file, ms: out.ms, exit: out.code, timedOut: out.timedOut,
-      text: parsed.text, toolUses: parsed.toolUses, tokens: tokensOf(parsed.result), costUsd: parsed.result?.total_cost_usd ?? 0,
+      prompt, transcript: file, ms: out.ms, exit: out.code, timedOut: out.timedOut, survivors: out.survivors ?? [],
+      text: parsed.text, toolUses: parsed.toolUses, instructions: instructionState(repo),
+      tokens: parsed.result ? tokensOf(parsed.result) : partialTokens(parsed.events), tokensComplete: Boolean(parsed.result),
+      costUsd: parsed.result?.total_cost_usd ?? 0,
       isError: parsed.result?.is_error ?? true, denials: (parsed.result?.permission_denials ?? []).map((d) => d.tool_name),
       init: parsed.init ? { model: parsed.init.model, version: parsed.init.claude_code_version, skills: parsed.init.skills ?? [], apiKeySource: parsed.init.apiKeySource ?? null } : null,
     });
@@ -105,7 +119,7 @@ export async function runStep(step, ctx) {
   }
   const reports = reportDirs(reportsDir).filter((d) => !before.includes(d));
   return {
-    id: step.id, kind: step.kind, done: stepDone(step, { repo, reportsDir, before }), replies: used.size, reports, turns,
+    id: step.id, kind: step.kind, done: stepDone(step, { repo, reportsDir, before }), replies: used.size, reports, turns, instructionsBefore,
     ms: Date.now() - started, tokens: addTokens(...turns.map((t) => t.tokens)), costUsd: turns.reduce((a, t) => a + t.costUsd, 0),
   };
 }
@@ -123,6 +137,11 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
   mkdirSync(transcripts, { recursive: true });
   const sampleHead = buildSample(sample, repo);
   installKit(repoRoot, repo, c.kit);
+  // The agent's git writes its global settings to a scratch file, not yours,
+  // and commits as a sample developer.
+  const gitconfig = join(work, 'gitconfig');
+  writeFileSync(gitconfig, '[user]\n\tname = Sample Developer\n\temail = developer@example.com\n[commit]\n\tgpgsign = false\n');
+  const env = { ...cleanEnv(), GIT_CONFIG_GLOBAL: gitconfig, GIT_CONFIG_NOSYSTEM: '1' };
   const allowed = [...c.kit];
   const started = new Date();
   const steps = [];
@@ -135,7 +154,7 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
   try {
     for (const step of c.steps) {
       log(`  ${step.id} …`);
-      const s = await runStep(step, { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars: { reports: reportsDir }, onInit });
+      const s = await runStep(step, { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars: { reports: reportsDir }, onInit, env });
       steps.push(s);
       log(`  ${step.id}: ${s.done ? 'done' : 'NOT done'} in ${Math.round(s.ms / 1000)} s, ${s.turns.length} turn(s), ${s.replies} repl${s.replies === 1 ? 'y' : 'ies'}`);
       if (!s.done) { stopped = `${step.id} did not finish`; break; }
@@ -144,7 +163,9 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
     if (!(err instanceof IsolationError)) throw err;
     stopped = `isolation: ${err.message}`;
   }
-  const run = { repo, reportsDir, kitDir: join(repo, '.claude', 'skills', 'agent-readiness'), steps };
+  // The checks validate with the kit as it is in this repository, never the
+  // copy in the agent's folder, which the agent could change.
+  const run = { repo, reportsDir, kitDir: join(repoRoot, 'agents', 'skills', 'agent-readiness'), kitSource: join(repoRoot, 'agents', 'skills'), kitInstalled: join(repo, '.claude', 'skills'), kit: c.kit, steps };
   writeFileSync(join(work, 'run.json'), `${JSON.stringify({ case: c.name, ...run }, null, 2)}\n`);
   const checks = isolation.length ? c.checks.map((id) => ({ id, pass: false, detail: 'not graded: the run was not isolated' })) : await runChecks(run, c.checks, c);
   const first = steps[0]?.turns[0]?.init;
@@ -156,6 +177,7 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
     startedAt: started.toISOString(),
     wallSeconds: Math.round(steps.reduce((a, s) => a + s.ms, 0) / 1000),
     tokens: addTokens(...steps.map((s) => s.tokens)),
+    tokensComplete: steps.every((s) => s.turns.every((t) => t.tokensComplete)),
     apiPriceUsd: Number(steps.reduce((a, s) => a + s.costUsd, 0).toFixed(4)),
     isolated: isolation.length === 0,
     isolationErrors: isolation,

@@ -7,13 +7,13 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fill, pickAnswer } from '../lib/answers.mjs';
 import { writesInstructions } from '../lib/checks.mjs';
-import { claudeArgs, cleanEnv, command } from '../lib/claude.mjs';
+import { alive as isAlive, claudeArgs, cleanEnv, command, descendants, invoke } from '../lib/claude.mjs';
 import { committed } from '../lib/git.mjs';
 import { isolationErrors } from '../lib/isolation.mjs';
 import { installKit, kitVersion, skillVersion } from '../lib/kit.mjs';
 import { ancestorInstructions, loadCase, personalSkills, reportDirs } from '../lib/runner.mjs';
 import { buildSample, loadSample } from '../lib/sample.mjs';
-import { addTokens, parseStream, tokensOf } from '../lib/stream.mjs';
+import { addTokens, parseStream, partialTokens, tokensOf } from '../lib/stream.mjs';
 import { resultPath, summarize } from '../run.mjs';
 
 const EVALS = join(import.meta.dirname, '..');
@@ -83,6 +83,10 @@ test('the agent runs with project settings only, no MCP, and cannot ask through 
   assert.equal(after('--effort'), 'medium');
   assert.ok(args.slice(args.indexOf('--disallowedTools')).includes('AskUserQuestion'));
   assert.equal(claudeArgs({ prompt: 'hi', model: 'm', effort: 'e' }).includes('--resume'), false);
+  // Edits only where acceptEdits allows them: the checkout and the added folders.
+  assert.equal(after('--permission-mode'), 'acceptEdits');
+  const allowed = args.slice(args.indexOf('--allowedTools') + 1, args.indexOf('--disallowedTools'));
+  assert.deepEqual(allowed.filter((a) => /^(Write|Edit|MultiEdit)\b/.test(a)), []);
 });
 
 test('the agent\'s environment keeps the profile and drops keys and the parent session', () => {
@@ -187,4 +191,46 @@ test('the scope answer goes only to a question, not to a summary that names the 
   assert.equal(pickAnswer(assess, new Set(), 'Report: /r/readiness.html. Level 1.'), -1);
   assert.equal(pickAnswer(assess, new Set(), 'Audit scope: roots ., no hosted systems. OK?'), 0);
   assert.equal(pickAnswer(assess, new Set(), 'Where should I write the report?'), 0);
+});
+
+test('a timed-out agent and everything it started are stopped, even if it ignores SIGTERM', async (t) => {
+  const dir = scratch(t);
+  const pidFile = join(dir, 'grandchild.pid');
+  const agent = join(dir, 'stubborn.mjs');
+  writeFileSync(agent, `import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+process.on('SIGTERM', () => {});
+const g = spawn(process.execPath, ['-e', 'process.on("SIGTERM", () => {}); setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+writeFileSync(${JSON.stringify(pidFile)}, String(g.pid));
+console.log(JSON.stringify({ type: 'assistant', message: { id: 'm1', usage: { input_tokens: 5, output_tokens: 7 } } }));
+setInterval(() => {}, 1000);
+`);
+  const out = await invoke({ bin: agent, args: [], cwd: dir, env: process.env, timeoutMs: 1500, graceMs: 300 });
+  assert.equal(out.timedOut, true);
+  const grandchild = Number(readFileSync(pidFile, 'utf8'));
+  for (let i = 0; i < 20 && isAlive(grandchild); i++) await new Promise((r) => setTimeout(r, 100));
+  assert.equal(isAlive(grandchild), false, 'the grandchild outlived the run');
+  assert.deepEqual(out.survivors, []);
+  assert.deepEqual(partialTokens(parseStream(out.stdout).events), { input: 5, output: 7, cacheRead: 0, cacheWrite: 0 });
+});
+
+test('a timed-out turn counts each message\'s tokens once', () => {
+  const m = (id, n) => ({ type: 'assistant', message: { id, usage: { input_tokens: n, output_tokens: 1 } } });
+  assert.deepEqual(partialTokens([m('a', 2), m('a', 2), m('b', 3), { type: 'user' }]), { input: 5, output: 2, cacheRead: 0, cacheWrite: 0 });
+});
+
+test('the PID tree is found with pgrep -P and reaches no process outside it', async (t) => {
+  const { spawn } = await import('node:child_process');
+  const outside = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+  const parent = spawn(process.execPath, ['-e', "require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' }); setInterval(() => {}, 1000)"], { stdio: 'ignore' });
+  t.after(() => { for (const p of [outside, parent]) try { p.kill('SIGKILL'); } catch {} });
+  let tree = [];
+  for (let i = 0; i < 50 && tree.length === 0; i++) { await new Promise((r) => setTimeout(r, 100)); tree = descendants(parent.pid); }
+  assert.equal(tree.length, 1, 'the parent has one child');
+  assert.equal(tree.includes(outside.pid), false);
+  const { signalTree } = await import('../lib/claude.mjs');
+  assert.deepEqual(signalTree(parent.pid, 'SIGKILL'), [...tree, parent.pid]);
+  for (let i = 0; i < 20 && (isAlive(tree[0]) || isAlive(parent.pid)); i++) await new Promise((r) => setTimeout(r, 100));
+  assert.equal(isAlive(tree[0]), false);
+  assert.equal(isAlive(outside.pid), true, 'a process outside the tree was reached');
 });

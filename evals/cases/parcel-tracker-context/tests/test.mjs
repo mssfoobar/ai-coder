@@ -17,6 +17,9 @@ if (!folder) {
 }
 const c = loadCase(resolve(dirname(fileURLToPath(import.meta.url)), '..'));
 const run = JSON.parse(readFileSync(join(folder, 'run.json'), 'utf8'));
+// Grade with the kit in this repository, never the copy the agent worked beside.
+const skills = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'agents', 'skills');
+Object.assign(run, { kitDir: join(skills, 'agent-readiness'), kitSource: skills, kitInstalled: join(run.repo, '.claude', 'skills'), kit: c.kit });
 const checks = await runChecks(run, c.checks, c);
 const reward = checks.filter((x) => x.pass).length / checks.length;
 writeFileSync(join(folder, 'reward.json'), `${JSON.stringify({ reward, checks }, null, 2)}\n`);

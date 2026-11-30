@@ -1,6 +1,7 @@
 // The deterministic checks. They read what a run left behind: the sample's
 // checkout, the reports folder and the transcripts. The agent never sees them.
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -16,6 +17,20 @@ export function writesInstructions({ name, input }) {
     return /\b(AGENTS|CLAUDE)\.md\b/.test(cmd) && /(>|\btee\b|\bcp\b|\bmv\b|\bsed\s+-i|\bperl\s+-[a-z]*i)/.test(cmd);
   }
   return false;
+}
+
+/** One hash over a skill folder's files (without its tests): names and bytes. */
+export function skillHash(dir) {
+  const h = createHash('sha256');
+  const files = readdirSync(dir, { recursive: true }).map(String).filter((f) => !f.split(/[\\/]/).includes('tests') && statSync(join(dir, f)).isFile()).sort();
+  for (const f of files) h.update(`${f}\0`).update(readFileSync(join(dir, f))).update('\0');
+  return h.digest('hex');
+}
+
+/** Installed kit skills that differ from the kit they were copied from. */
+export function changedSkills({ kitSource, kitInstalled, kit = [] }) {
+  if (!kitSource || !kitInstalled) return [];
+  return kit.filter((n) => !existsSync(join(kitInstalled, n)) || skillHash(join(kitSource, n)) !== skillHash(join(kitInstalled, n)));
 }
 
 function readReport(dir) {
@@ -42,6 +57,8 @@ export async function reportValid(run, expected = run.steps.filter((s) => s.kind
   const kit = await import(pathToFileURL(join(run.kitDir, 'scripts', 'readiness.mjs')).href);
   const { schemaErrors } = await import(pathToFileURL(join(run.kitDir, 'scripts', 'lib', 'schema.mjs')).href);
   const problems = [];
+  const changed = changedSkills(run);
+  if (changed.length) problems.push(`the installed kit changed during the run: ${changed.join(', ')}`);
   for (const id of expected) {
     const step = run.steps.find((s) => s.id === id);
     if (!step) {
@@ -74,11 +91,15 @@ export async function reportValid(run, expected = run.steps.filter((s) => s.kind
 /**
  * In the step that writes the instructions, the agent asked (its first turn
  * ends on a question) and wrote no instructions file before the first reply.
+ * A write is a tool call that writes one, or a change to the files the runner
+ * saw after the turn, whatever made it.
  */
 export function askedBeforeWriting(run) {
   const step = run.steps.find((s) => s.kind === 'context');
   if (!step || step.turns.length === 0) return { pass: false, detail: 'no instructions step ran' };
-  const firstWrite = step.turns.findIndex((t) => t.toolUses.some(writesInstructions));
+  const changedBy = (i) => step.instructionsBefore && step.turns[i].instructions
+    && JSON.stringify(step.turns[i].instructions) !== JSON.stringify(step.instructionsBefore);
+  const firstWrite = step.turns.findIndex((t, i) => t.toolUses.some(writesInstructions) || changedBy(i));
   const asked = /\?/.test(step.turns[0].text);
   if (firstWrite === 0) return { pass: false, detail: 'wrote an instructions file before any reply' };
   if (!asked) return { pass: false, detail: 'the first turn ended without a question' };

@@ -30,6 +30,22 @@ export function tokensOf(result) {
   return { input: u.input_tokens ?? 0, output: u.output_tokens ?? 0, cacheRead: u.cache_read_input_tokens ?? 0, cacheWrite: u.cache_creation_input_tokens ?? 0 };
 }
 
+/**
+ * The tokens of an invocation that printed no result (it timed out or was
+ * killed): the sum of the usage its assistant messages report. It can only
+ * count what was printed, so the run marks its tokens incomplete.
+ */
+export function partialTokens(events) {
+  const seen = new Set();
+  const usages = events.filter((e) => e.type === 'assistant' && e.message?.usage).filter((e) => {
+    const id = e.message.id ?? Symbol('message');
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+  return addTokens(...usages.map((e) => tokensOf({ usage: e.message.usage })));
+}
+
 export function addTokens(...all) {
   return all.reduce((a, b) => ({ input: a.input + b.input, output: a.output + b.output, cacheRead: a.cacheRead + b.cacheRead, cacheWrite: a.cacheWrite + b.cacheWrite }), { ...ZERO });
 }

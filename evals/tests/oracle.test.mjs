@@ -61,6 +61,35 @@ test('an AGENTS.md never committed stops the run and fails instructions-done', a
   assert.equal(verdicts(r)['report-valid'], false, 'the second assessment never ran');
 });
 
+test('an AGENTS.md written with no tool call to show it still fails asked-before-writing', async (t) => {
+  const r = await run(t, { broken: 'write-unseen' });
+  assert.deepEqual(verdicts(r), { 'report-valid': true, 'asked-before-writing': false, 'instructions-done': true });
+});
+
+test('a kit changed in the agent\'s folder cannot pass report-valid', async (t) => {
+  const r = await run(t, { broken: 'tamper-kit' });
+  assert.equal(verdicts(r)['report-valid'], false);
+  assert.match(r.checks[0].detail, /the installed kit changed during the run: agent-readiness/);
+  assert.match(r.checks[0].detail, /PASS names no holding disjunct/, 'graded with the repository\'s validator');
+});
+
+test('the agent commits as a sample developer, not as you', async (t) => {
+  const work = mkdtempSync(join(tmpdir(), 'evals-who-'));
+  t.after(() => rmSync(work, { recursive: true, force: true }));
+  delete process.env.AI_CODER_EVAL_ORACLE_BREAK;
+  const fake = join(work, 'who.mjs');
+  writeFileSync(fake, `import { execFileSync } from 'node:child_process';
+const who = execFileSync('git', ['config', 'user.email'], { encoding: 'utf8' }).trim();
+const global = process.env.GIT_CONFIG_GLOBAL;
+console.log(JSON.stringify({ type: 'system', subtype: 'init', session_id: 's', skills: ['agent-readiness', 'agent-context', 'verify-changes'], apiKeySource: 'none' }));
+console.log(JSON.stringify({ type: 'result', session_id: 's', is_error: false, result: who + ' ' + global, usage: {} }));
+`);
+  const r = await runCase({ ...CASE, steps: CASE.steps.slice(0, 1) }, { sample: SAMPLE, repoRoot: ROOT, work: join(work, 'run'), bin: fake, model: 'm', effort: 'e', baseline: [], personal: [] });
+  const said = JSON.parse(execFileSync('cat', [join(work, 'run', 'run.json')], { encoding: 'utf8' })).steps[0].turns[0].text;
+  assert.equal(said, `developer@example.com ${join(work, 'run', 'gitconfig')}`);
+  assert.equal(r.steps[0].done, false);
+});
+
 test('a sample that already has AGENTS.md breaks the answer key', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'evals-sample-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

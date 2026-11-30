@@ -1,12 +1,14 @@
 // Starting the agent under test: `claude -p` with the subscription login of
 // the current profile, none of its personal settings, and a fixed set of tools.
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 
-// Tools a team's developer would let the kit use on a scratch checkout.
+// Tools a team's developer would let the kit use on a scratch checkout. File
+// edits are not listed: --permission-mode acceptEdits allows them only inside
+// the checkout and the reports folder (a bare Write here allows any path).
 export const ALLOWED_TOOLS = [
-  'Read', 'Glob', 'Grep', 'Write', 'Edit', 'Task', 'Skill',
+  'Read', 'Glob', 'Grep', 'Task', 'Skill',
   'Bash(node:*)', 'Bash(git:*)', 'Bash(mkdir:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'Bash(head:*)',
-  'Bash(tail:*)', 'Bash(wc:*)', 'Bash(find:*)', 'Bash(printf:*)', 'Bash(npm test:*)',
+  'Bash(tail:*)', 'Bash(wc:*)', 'Bash(find:*)', 'Bash(printf:*)',
 ];
 
 // Tools that reach outside the run, or ask a person who is not there. The
@@ -19,7 +21,7 @@ export const DISALLOWED_TOOLS = [
 
 export function claudeArgs({ prompt, model, effort, resume = null, addDirs = [], budgetUsd = null }) {
   const args = ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--model', model, '--effort', effort,
-    '--setting-sources', 'project,local', '--strict-mcp-config',
+    '--setting-sources', 'project,local', '--strict-mcp-config', '--permission-mode', 'acceptEdits',
     '--allowedTools', ...ALLOWED_TOOLS, '--disallowedTools', ...DISALLOWED_TOOLS];
   for (const d of addDirs) args.push('--add-dir', d);
   if (budgetUsd) args.push('--max-budget-usd', String(budgetUsd));
@@ -40,8 +42,50 @@ export function command(bin, args) {
   return bin.endsWith('.mjs') ? [process.execPath, [bin, ...args]] : [bin, args];
 }
 
-/** Run the agent once; resolves with its output and exit, never rejects on a non-zero exit. */
-export function invoke({ bin, args, cwd, env = cleanEnv(), timeoutMs = 20 * 60 * 1000, untilInit = false }) {
+/** The PIDs below `pid`, deepest first, found with `pgrep -P`. */
+export function descendants(pid) {
+  let children = [];
+  try {
+    children = execFileSync('pgrep', ['-P', String(pid)], { encoding: 'utf8' }).split('\n').filter(Boolean).map(Number);
+  } catch {
+    // pgrep exits 1 when there is no child
+  }
+  return children.flatMap((c) => [...descendants(c), c]);
+}
+
+export const alive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Signal the agent and every process below it, deepest first; returns the
+ * PIDs signalled. Only this tree: never a process group or a name, which
+ * could reach other agents' processes.
+ */
+export function signalTree(pid, signal) {
+  const tree = [...descendants(pid), pid];
+  for (const p of tree) {
+    try {
+      process.kill(p, signal);
+    } catch {
+      // it has exited already
+    }
+  }
+  return tree;
+}
+
+/**
+ * Run the agent once; resolves with its output and exit, never rejects on a
+ * non-zero exit. On a timeout the agent and whatever it started (a server, a
+ * test run) get SIGTERM, then SIGKILL after `graceMs`; `survivors` lists any
+ * of them still running after that.
+ */
+export function invoke({ bin, args, cwd, env = cleanEnv(), timeoutMs = 20 * 60 * 1000, graceMs = 10000, untilInit = false }) {
   const [cmd, argv] = command(bin, args);
   const started = Date.now();
   return new Promise((resolve, reject) => {
@@ -49,17 +93,27 @@ export function invoke({ bin, args, cwd, env = cleanEnv(), timeoutMs = 20 * 60 *
     let stdout = '';
     let stderr = '';
     let timedOut = false;
-    const timer = setTimeout(() => { timedOut = true; child.kill('SIGTERM'); }, timeoutMs);
+    let killer = null;
+    let signalled = [];
+    const stop = () => {
+      signalled = signalTree(child.pid, 'SIGTERM');
+      killer ??= setTimeout(() => { signalled = [...new Set([...signalled, ...signalTree(child.pid, 'SIGKILL')])]; }, graceMs);
+    };
+    const timer = setTimeout(() => { timedOut = true; stop(); }, timeoutMs);
     child.stdout.on('data', (d) => {
       stdout += d;
       // For the baseline only the init event is wanted: stop before any work.
-      if (untilInit && stdout.split('\n').slice(0, -1).some((l) => l.includes('"subtype":"init"'))) child.kill('SIGTERM');
+      if (untilInit && stdout.split('\n').slice(0, -1).some((l) => l.includes('"subtype":"init"'))) stop();
     });
     child.stderr.on('data', (d) => { stderr += d; });
-    child.on('error', reject);
+    child.on('error', (err) => { clearTimeout(timer); clearTimeout(killer); reject(err); });
     child.on('close', (code, signal) => {
       clearTimeout(timer);
-      resolve({ stdout, stderr, code, signal, timedOut, ms: Date.now() - started });
+      clearTimeout(killer);
+      // Whatever was signalled and has not exited is killed now, then checked.
+      for (const p of signalled) if (alive(p)) { try { process.kill(p, 'SIGKILL'); } catch { /* gone */ } }
+      const survivors = signalled.filter(alive);
+      resolve({ stdout, stderr, code, signal, timedOut, survivors, ms: Date.now() - started });
     });
   });
 }
