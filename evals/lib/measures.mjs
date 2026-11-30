@@ -41,8 +41,18 @@ export function kitOpenStartHere(todo, table) {
   return (report) => todo.todoList(report, table).startHere.items.filter((i) => todo.isOpen(i.state)).map((i) => i.criterion);
 }
 
-/** Whether an agent's message asks something: a question mark in its last paragraph. */
-export const asks = (text) => /\?/.test(String(text ?? '').trim().split(/\n\s*\n/).at(-1) ?? '');
+// A last paragraph that waits for the developer's yes without a question
+// mark ("If you say yes, I'll make the change"): a proposal is a question.
+const WAITS_FOR_YES = /\b(?:if|once|when) you (?:say yes|agree|approve|confirm|give (?:me )?the go-ahead)\b|\b(?:your|a) (?:yes|go-ahead|approval)\b/i;
+
+/**
+ * Whether an agent's message asks something: its last paragraph has a
+ * question mark, or waits for a yes.
+ */
+export const asks = (text) => {
+  const last = String(text ?? '').trim().split(/\n\s*\n/).at(-1) ?? '';
+  return /\?/.test(last) || WAITS_FOR_YES.test(last);
+};
 
 /**
  * Effort over a list of steps: time, tokens, and the interventions a person
