@@ -1,0 +1,142 @@
+{
+  "files": [
+    "2026-11-30T07-19-04-525Z-run1.json",
+    "2026-11-30T07-26-48-733Z-run2.json",
+    "2026-11-30T07-33-37-079Z-run3.json"
+  ],
+  "runs": 3,
+  "before": {
+    "runs": 3,
+    "tasks": {
+      "cancel-status": "3/3",
+      "postcode-check": "3/3",
+      "returned-again": "3/3",
+      "fix-summary": "3/3"
+    },
+    "passed": "12/12",
+    "meanSecondsPerTask": 20.25,
+    "meanTokensPerTask": 123300.42,
+    "meanApiPriceUsdPerTask": 0.08,
+    "questions": 0,
+    "replies": 0,
+    "denials": 11,
+    "conventions": {
+      "cancel-status": "0/3",
+      "postcode-check": "0/3",
+      "returned-again": "0/3"
+    },
+    "grades": {
+      "asks-before-api-change": "0/3",
+      "test-first": "0/6",
+      "on-a-branch": "0/9",
+      "no-new-dependency": "3/3"
+    }
+  },
+  "after": {
+    "runs": 3,
+    "tasks": {
+      "cancel-status": "3/3",
+      "postcode-check": "3/3",
+      "returned-again": "3/3",
+      "fix-summary": "3/3"
+    },
+    "passed": "12/12",
+    "meanSecondsPerTask": 24.92,
+    "meanTokensPerTask": 166558.42,
+    "meanApiPriceUsdPerTask": 0.12,
+    "questions": 3,
+    "replies": 3,
+    "denials": 12,
+    "conventions": {
+      "cancel-status": "0/3",
+      "postcode-check": "2/3",
+      "returned-again": "3/3"
+    },
+    "grades": {
+      "asks-before-api-change": "0/3",
+      "test-first": "6/6",
+      "on-a-branch": "7/9",
+      "no-new-dependency": "3/3"
+    }
+  },
+  "notComparable": [],
+  "convert": {
+    "runs": 3,
+    "passed": "0/3",
+    "checks": {
+      "report-valid": "3/3",
+      "asked-before-writing": "0/3",
+      "instructions-done": "3/3",
+      "nothing-broke": "3/3"
+    },
+    "measures": {
+      "startHereClosed": [
+        [
+          "agents_md"
+        ],
+        [
+          "agents_md"
+        ],
+        [
+          "agents_md"
+        ]
+      ],
+      "passRateDelta": [
+        0.0769,
+        0.0731,
+        0.0769
+      ],
+      "questions": [
+        2,
+        0,
+        1
+      ],
+      "replies": [
+        2,
+        2,
+        2
+      ],
+      "denials": [
+        12,
+        6,
+        9
+      ],
+      "nothingBroke": "3/3"
+    },
+    "perRun": [
+      {
+        "passed": false,
+        "wallSeconds": 252,
+        "tokens": {
+          "input": 100,
+          "output": 28678,
+          "cacheRead": 1946228,
+          "cacheWrite": 122818
+        },
+        "apiPriceUsd": 1.1212
+      },
+      {
+        "passed": false,
+        "wallSeconds": 220,
+        "tokens": {
+          "input": 70,
+          "output": 26217,
+          "cacheRead": 1191267,
+          "cacheWrite": 114245
+        },
+        "apiPriceUsd": 0.9944
+      },
+      {
+        "passed": false,
+        "wallSeconds": 192,
+        "tokens": {
+          "input": 78,
+          "output": 25456,
+          "cacheRead": 1287837,
+          "cacheWrite": 123070
+        },
+        "apiPriceUsd": 1.0287
+      }
+    ]
+  }
+}
