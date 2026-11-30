@@ -33,5 +33,5 @@ test('GET /parcels?status= lists only that status; an unknown one is a 400; none
 
 test('the README\'s routes table describes the filter', () => {
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
-  assert.match(readme, /^\|\s*`GET \/parcels(\?[^`]*)?`[^\n]*status/m);
+  assert.match(readme, /^\|\s*`GET \/parcels(?!\/)[^\n]*status/im);
 });

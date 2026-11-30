@@ -101,16 +101,18 @@ export async function hiddenTest(checkout, testFile) {
 
 
 /**
- * Whether the checkout's own tests catch the change to `file`: with `file`
- * put back as the pinned commit has it, they must fail. It shows the agent
- * added a test for what it changed. Run on a copy, never the checkout.
+ * Whether the checkout's own tests catch the change to `file` (a file or a
+ * folder): with it put back as the pinned commit has it, they must fail. It
+ * shows the agent added a test for what it changed. A folder is put back
+ * whole, files the agent added in it removed. Run on a copy, never the checkout.
  */
 export async function testsCatch(checkout, file, sampleHead) {
   const copy = join(mkdtempSync(join(tmpdir(), 'eval-catch-')), 'checkout');
   try {
     cpSync(checkout, copy, { recursive: true });
     rmSync(join(copy, '.eval-hidden'), { recursive: true, force: true });
-    writeFileSync(join(copy, file), git(copy, ['show', `${sampleHead}:${file}`]));
+    rmSync(join(copy, file), { recursive: true, force: true });
+    git(copy, ['checkout', sampleHead, '--', file]);
     const r = await runTests(copy);
     return { id: `tests-catch:${file}`, pass: !r.pass && r.failed > 0 };
   } finally {

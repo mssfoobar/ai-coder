@@ -8,9 +8,10 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { nothingBrokeCheck } from '../lib/checks.mjs';
 import { runHeadline } from '../lib/headline.mjs';
-import { asks, effortOf, kitOpenStartHere, readinessOf } from '../lib/measures.mjs';
+import { asks, effortOf, hiddenTest, kitOpenStartHere, readinessOf, testsCatch } from '../lib/measures.mjs';
 import { baselineSkills, loadCase, runCase } from '../lib/runner.mjs';
-import { loadSample } from '../lib/sample.mjs';
+import { buildSample, loadSample } from '../lib/sample.mjs';
+import { git } from '../lib/git.mjs';
 import { summarizeHeadline, writeSummary } from '../run.mjs';
 
 const EVALS = join(import.meta.dirname, '..');
@@ -152,7 +153,7 @@ test('a solution with no test of its own fails the task that asks for one', asyn
   const byId = Object.fromEntries(r.before.map((x) => [x.id, x]));
   for (const id of ['fix-summary', 'status-filter']) {
     assert.equal(byId[id].hidden.pass, true, id);
-    assert.deepEqual(byId[id].requirements, [{ id: 'tests-catch:src/server.mjs', pass: false }], id);
+    assert.deepEqual(byId[id].requirements, [{ id: `tests-catch:${HEADLINE.tasks.find((x) => x.id === id).testsCatch}`, pass: false }], id);
     assert.equal(byId[id].pass, false, id);
   }
   assert.equal(byId['routes-refactor'].pass, true, 'the refactor asks for no new test');
@@ -187,4 +188,33 @@ test('a saved run is graded again by the case\'s test script', async (t) => {
   assert.match(saved.regradedWith, /^[0-9a-f]{40}$/);
   assert.equal(saved.headline.after.passed, 3);
   assert.ok(JSON.parse(readFileSync(join(work, 'results', 'summary.json'), 'utf8')).after);
+});
+
+test('tests of a change made in a new module are caught when the whole of src/ is put back', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'evals-catch-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const repo = join(dir, 's');
+  buildSample(SAMPLE, repo);
+  mkdirSync(join(repo, 'test'), { recursive: true });
+  writeFileSync(join(repo, 'src', 'filter.mjs'), 'export const byStatus = (ps, s) => ps.filter((p) => p.status === s);\n');
+  writeFileSync(join(repo, 'test', 'filter.test.mjs'), "import assert from 'node:assert/strict';\nimport test from 'node:test';\nimport { byStatus } from '../src/filter.mjs';\ntest('filters', () => assert.deepEqual(byStatus([{ status: 'a' }], 'a').length, 1));\n");
+  assert.deepEqual(await testsCatch(repo, 'src', SAMPLE.head), { id: 'tests-catch:src', pass: true });
+  assert.deepEqual(await testsCatch(repo, 'src/server.mjs', SAMPLE.head), { id: 'tests-catch:src/server.mjs', pass: false });
+  assert.equal(git(repo, ['status', '--porcelain', '--', 'src']).includes('filter.mjs'), true, 'the checkout itself is untouched');
+});
+
+test('the README check accepts any GET /parcels row that names the status filter', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'evals-readme-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const repo = join(dir, 's');
+  buildSample(SAMPLE, repo);
+  execFileSync('cp', ['-R', join(HEADLINE.dir, 'solution', 'status-filter', 'src'), repo]);
+  const readme = readFileSync(join(repo, 'README.md'), 'utf8');
+  const task = HEADLINE.tasks.find((x) => x.id === 'status-filter');
+  for (const row of ['| `GET /parcels?status=:status` | Lists only the parcels in that state |', '| `GET /parcels` | Lists every parcel, or only those with that Status |']) {
+    writeFileSync(join(repo, 'README.md'), readme.replace('| `GET /parcels` | Lists every parcel |', row));
+    assert.equal((await hiddenTest(repo, task.hiddenPath)).pass, true, row);
+  }
+  writeFileSync(join(repo, 'README.md'), readme);
+  assert.equal((await hiddenTest(repo, task.hiddenPath)).pass, false, 'the README as it was does not describe the filter');
 });

@@ -21,7 +21,7 @@
       "kind": "small feature",
       "instruction": "tasks/status-filter.md",
       "hidden": "tests/status-filter.test.mjs",
-      "testsCatch": "src/server.mjs"
+      "testsCatch": "src"
     },
     {
       "id": "routes-refactor",
