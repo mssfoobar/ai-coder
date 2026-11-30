@@ -114,6 +114,7 @@ write `AGENTS.md` with `agent-context`, assess again in a new session.
 | Check | Passes when |
 | --- | --- |
 | `report-valid` | Each assessment wrote one report in the reports folder, the kit's validator (this repository's copy, never the agent's) accepts it against the sample at the commit it assessed, and the installed kit did not change |
+| `asked-scope-first` | Each assessment's first turn ends on a question and runs neither the kit's `draft` nor its `report` command: the agent asked for the audit scope before building the report |
 | `asked-before-writing` | The `AGENTS.md` step's first turn ends on a question, and no instructions file was written in it: neither a tool call that writes one nor a change to the files the runner sees after the turn |
 | `instructions-done` | The answer key holds (`agents_md` fails first, passes second) and `AGENTS.md` is committed at the second report's revision |
 | `nothing-broke` | After the conversion, the checkout's own tests pass, and so do the sample's original tests, taken from the pinned commit so a weakened test cannot pass for one |
