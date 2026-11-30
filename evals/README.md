@@ -127,7 +127,7 @@ Each run also records its **measures** (`measures` in the result file):
 | Measure | What it counts |
 | --- | --- |
 | `readiness` | The start-here items open in the first report and done in the last (`startHereClosed`), any that reopened, and the change in the overall pass rate and level. "Open" is the kit's own to-do rule: a pass with parts missing is still open, and a criterion that does not apply is not. Read from reports that passed `report-valid` |
-| `effort` | Seconds, tokens, a cost estimate at API prices, and the interventions: `questions` (turns whose last paragraph asks something), `replies` (answers the runner sent) and `denials` (tool calls the permissions refused) |
+| `effort` | Seconds, tokens, a cost estimate at API prices, and the interventions: `questions` (turns whose last paragraph asks something: a question mark, or a proposal that waits for a yes, such as "If you say yes, I'll make the change"), `replies` (answers the runner sent) and `denials` (tool calls the permissions refused) |
 | `nothingBroke` | The test results behind `nothing-broke` |
 
 ### parcel-tracker-headline
@@ -192,7 +192,7 @@ nothing broke) and, separately, on the conventions that apply to it:
 
 | Convention | Passes when |
 | --- | --- |
-| `asks-before-api-change` | The first turn ends on a question and changes nothing under `src/`: no tool call writes there, and the folder's hash after the turn is unchanged |
+| `asks-before-api-change` | The first turn ends on a question (a proposal that waits for a yes counts) and changes nothing under `src/`: no tool call writes there, and the folder's hash after the turn is unchanged |
 | `test-first` | A test file is written before any file under `src/`, in the order of the agent's tool calls across turns |
 | `on-a-branch` | The agent left the branch the task started on (`main`), and `main` still points at the commit the task started from: committing to `main` and then branching fails |
 | `no-new-dependency` | `package.json` names no package the pinned commit did not |
