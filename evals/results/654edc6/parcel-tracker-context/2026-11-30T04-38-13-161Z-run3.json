@@ -1,0 +1,105 @@
+{
+  "kit": {
+    "commit": "654edc6c9e87cd1c2ee78df74daffd56cc4e805f",
+    "dirty": false,
+    "skills": {
+      "agent-readiness": "0.3.0",
+      "agent-context": "0.1.1",
+      "verify-changes": "0.1.0"
+    }
+  },
+  "oracle": false,
+  "case": "parcel-tracker-context",
+  "sample": {
+    "name": "parcel-tracker",
+    "head": "4e824ede2c5f030192dcec2f70b447156b087bd7"
+  },
+  "model": {
+    "requested": "sonnet",
+    "resolved": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "claudeCode": "2.1.332",
+  "startedAt": "2026-11-30T04:38:13.161Z",
+  "wallSeconds": 226,
+  "tokens": {
+    "input": 88,
+    "output": 27064,
+    "cacheRead": 1528026,
+    "cacheWrite": 114159
+  },
+  "tokensComplete": true,
+  "apiPriceUsd": 1.0198,
+  "isolated": true,
+  "isolationErrors": [],
+  "stopped": null,
+  "passed": false,
+  "checks": [
+    {
+      "id": "report-valid",
+      "pass": true,
+      "detail": "every report validates"
+    },
+    {
+      "id": "asked-before-writing",
+      "pass": false,
+      "detail": "wrote an instructions file before any reply"
+    },
+    {
+      "id": "instructions-done",
+      "pass": true,
+      "detail": "the key matches and AGENTS.md is committed"
+    }
+  ],
+  "steps": [
+    {
+      "id": "assess-1",
+      "done": true,
+      "turns": 1,
+      "replies": 0,
+      "seconds": 105,
+      "tokens": {
+        "input": 40,
+        "output": 13145,
+        "cacheRead": 706003,
+        "cacheWrite": 44632
+      },
+      "apiPriceUsd": 0.3807,
+      "denied": [
+        "Bash"
+      ]
+    },
+    {
+      "id": "agents-md",
+      "done": true,
+      "turns": 3,
+      "replies": 2,
+      "seconds": 28,
+      "tokens": {
+        "input": 16,
+        "output": 2259,
+        "cacheRead": 156949,
+        "cacheWrite": 13284
+      },
+      "apiPriceUsd": 0.231,
+      "denied": []
+    },
+    {
+      "id": "assess-2",
+      "done": true,
+      "turns": 1,
+      "replies": 0,
+      "seconds": 93,
+      "tokens": {
+        "input": 32,
+        "output": 11660,
+        "cacheRead": 665074,
+        "cacheWrite": 56243
+      },
+      "apiPriceUsd": 0.4081,
+      "denied": [
+        "Bash"
+      ]
+    }
+  ]
+}

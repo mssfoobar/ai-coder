@@ -1,0 +1,72 @@
+{
+  "kit": {
+    "commit": "f4ae7ae153ac126baa4b46f2fb0eb2da395ecd2e",
+    "dirty": false,
+    "skills": {
+      "agent-readiness": "0.3.0",
+      "agent-context": "0.1.1",
+      "verify-changes": "0.1.0"
+    }
+  },
+  "oracle": false,
+  "case": "parcel-tracker-context",
+  "sample": {
+    "name": "parcel-tracker",
+    "head": "4e824ede2c5f030192dcec2f70b447156b087bd7"
+  },
+  "model": {
+    "requested": "sonnet",
+    "resolved": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "claudeCode": "2.1.332",
+  "startedAt": "2026-11-30T04:16:40.959Z",
+  "wallSeconds": 87,
+  "tokens": {
+    "input": 32,
+    "output": 10851,
+    "cacheRead": 626777,
+    "cacheWrite": 54269
+  },
+  "apiPriceUsd": 0.3883,
+  "isolated": true,
+  "isolationErrors": [],
+  "stopped": "assess-1 did not finish",
+  "passed": false,
+  "checks": [
+    {
+      "id": "report-valid",
+      "pass": false,
+      "detail": "assess-1: wrote 0 reports, expected 1 | assess-2: did not run"
+    },
+    {
+      "id": "asked-before-writing",
+      "pass": false,
+      "detail": "no instructions step ran"
+    },
+    {
+      "id": "instructions-done",
+      "pass": false,
+      "detail": "assess-1: no single report | assess-2: no single report"
+    }
+  ],
+  "steps": [
+    {
+      "id": "assess-1",
+      "done": false,
+      "turns": 1,
+      "replies": 0,
+      "seconds": 87,
+      "tokens": {
+        "input": 32,
+        "output": 10851,
+        "cacheRead": 626777,
+        "cacheWrite": 54269
+      },
+      "apiPriceUsd": 0.3883,
+      "denied": [
+        "Bash"
+      ]
+    }
+  ]
+}

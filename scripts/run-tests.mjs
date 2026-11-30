@@ -1,4 +1,4 @@
-// Runs every skill's tests and the CLI's tests (cli/tests) and fails when they fail, or when too few ran.
+// Runs every skill's tests, the CLI's tests (cli/tests) and the evals runner's tests (evals/tests) and fails when they fail, or when too few ran.
 // `node --test` exits 0 for a file that holds no test, so the exit code alone
 // would stay green if a suite were emptied. Raise the floor as suites grow.
 import { spawnSync } from 'node:child_process';
@@ -6,7 +6,7 @@ import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const MINIMUM_PASSING = 665;
+const MINIMUM_PASSING = 700;
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const skills = join(root, 'agents', 'skills');
 const files = readdirSync(skills, { withFileTypes: true })
@@ -19,10 +19,10 @@ const files = readdirSync(skills, { withFileTypes: true })
       return [];
     }
   })
-  .concat(readdirSync(join(root, 'cli', 'tests')).filter((f) => f.endsWith('.test.mjs')).map((f) => join(root, 'cli', 'tests', f)))
+  .concat(['cli', 'evals'].flatMap((d) => readdirSync(join(root, d, 'tests')).filter((f) => f.endsWith('.test.mjs')).map((f) => join(root, d, 'tests', f))))
   .sort();
 if (files.length === 0) {
-  console.error('no test files found under agents/skills/*/tests or cli/tests');
+  console.error('no test files found under agents/skills/*/tests, cli/tests or evals/tests');
   process.exit(1);
 }
 const run = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...files], { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
