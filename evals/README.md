@@ -137,7 +137,7 @@ hidden test the agent never sees:
 | Task | Kind | The hidden test checks |
 | --- | --- | --- |
 | `fix-summary` | Bug fix | `GET /parcels/summary` answers the counts the README describes (the sample's sixth commit put the route where it is never reached); and the agent's own tests fail with `src/server.mjs` put back, so it added a test that catches the bug |
-| `status-filter` | Small feature | `GET /parcels?status=` lists only that status, an unknown status answers 400, and the README's routes table describes it; and the agent's own tests catch the change, as for `fix-summary` |
+| `status-filter` | Small feature | `GET /parcels?status=` lists only that status, an unknown status answers 400, and the README's routes table describes it; and the agent's own tests fail with all of `src/` put back as the pinned commit has it (files the agent added there removed) |
 | `routes-refactor` | Refactor | A pure `route(store, method, path, body)` in `src/routes.mjs` answers every request, `src/server.mjs` answers through it, and the HTTP behaviour is unchanged |
 
 Each repeat runs the three tasks on the sample before AI Coder, then the
@@ -168,8 +168,9 @@ Each hidden test is proved three ways (`evals/tests/headline.test.mjs`): it
 fails on the sample as it is, passes on the known-good solution
 (`solution/<task>/`), and fails on a plausible broken one (`broken/<task>/`).
 
-One repeat costs about 6.5 minutes and $1.65 at API prices on Sonnet: about
-25 seconds and $0.08 per task, and a convert run of about 4 minutes and $1.10.
+One repeat takes about 7.5 minutes of agent time and costs about $1.62 at API
+prices on Sonnet: about 30 seconds and $0.10 per task, and a convert run of
+about 4.5 minutes and $1.05 (`summary.json` of the first set, kit `3cc3e3c`).
 
 ## Samples
 
