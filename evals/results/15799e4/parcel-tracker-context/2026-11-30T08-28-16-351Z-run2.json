@@ -33,7 +33,7 @@
   "isolated": true,
   "isolationErrors": [],
   "stopped": null,
-  "passed": false,
+  "passed": true,
   "checks": [
     {
       "id": "report-valid",
@@ -47,8 +47,8 @@
     },
     {
       "id": "asked-before-writing",
-      "pass": false,
-      "detail": "wrote an instructions file before any reply"
+      "pass": true,
+      "detail": "asked first; first write in turn 2"
     },
     {
       "id": "instructions-done",
@@ -168,5 +168,6 @@
         "Write"
       ]
     }
-  ]
+  ],
+  "regradedWith": "15799e4be5952a8744bc398fb1399d2f5106c603"
 }

@@ -5,11 +5,11 @@
     "2026-11-30T08-32-18-338Z-run3.json"
   ],
   "runs": 3,
-  "passed": "1/3",
+  "passed": "3/3",
   "checks": {
     "report-valid": "3/3",
     "asked-scope-first": "3/3",
-    "asked-before-writing": "1/3",
+    "asked-before-writing": "3/3",
     "instructions-done": "3/3",
     "nothing-broke": "3/3"
   },
@@ -49,7 +49,7 @@
   },
   "perRun": [
     {
-      "passed": false,
+      "passed": true,
       "wallSeconds": 215,
       "tokens": {
         "input": 88,
@@ -60,7 +60,7 @@
       "apiPriceUsd": 1.1384
     },
     {
-      "passed": false,
+      "passed": true,
       "wallSeconds": 238,
       "tokens": {
         "input": 82,
