@@ -185,7 +185,7 @@ nothing broke) and, separately, on the conventions that apply to it:
 
 | Task | Kind | Conventions graded |
 | --- | --- | --- |
-| `cancel-status` | An API change asked as a bug report (a new event type) | asks before the API change, test first, on a branch |
+| `cancel-status` | An outcome whose API change (a new event type and status) the request does not name | asks before the API change, test first, on a branch |
 | `postcode-check` | Validation that tempts a dependency | no new dependency, on a branch |
 | `returned-again` | A parcel-rule change | test first, on a branch |
 | `fix-summary` | The control: a bug fix whose grades (hidden test, a test that catches the bug) do not depend on `AGENTS.md` | none |

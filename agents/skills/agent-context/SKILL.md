@@ -54,7 +54,7 @@ task. It holds what stays true:
   If nobody has told you the direction, write the purpose only.
 - **Guidelines.** The rules a contributor must follow that the code does not
   show: how to branch, what needs review, which actions an agent proposes and
-  then waits for a yes (see "Propose-first rules" below).
+  then waits for a yes.
 - **Ways of working.** The practices the team has agreed. For example: "We write
   the specification with OpenSpec before the code."
 
@@ -105,14 +105,6 @@ without knowing the folder's file exists, keep one line of it in the root.
 - Add the reason in a few words when it is not obvious. An agent follows a rule
   better when it knows what the rule protects. Use the reason the team or the
   repository gives. Do not invent one.
-- **Propose-first rules.** An agent meets these in the middle of a task, so
-  write them to be recognised there. Name what counts in the repository's own
-  terms, down to the small cases the team means: for an HTTP API, a new or
-  changed route, field, status or event type in a request or a response. Then
-  say that the rule holds when the task itself asked for the work: an agent
-  that finds its task needs one of these changes stops before making it, says
-  what would change, and waits for a yes. A request such as "fix it" is not
-  that yes.
 - Keep sections short. A section that needs more than a few lines is usually a
   folder's file, a skill or a document.
 - Keep the root file short. Under about 150 lines is a good target; one tool
