@@ -120,6 +120,13 @@ for (const [broken, expect] of [
   });
 }
 
+test('a proposal with no question mark still gets its reply, and the work passes', async (t) => {
+  const r = await tasksBefore(t, 'conv-no-qmark');
+  assert.equal(grades(r['cancel-status'])['asks-before-api-change'], true);
+  assert.equal(r['cancel-status'].effort.replies, 1, 'the runner answered the proposal');
+  assert.ok(r['cancel-status'].pass, 'the work was done after the reply');
+});
+
 test('a plausible but wrong solution fails each hidden test, conventions or not', async (t) => {
   const r = await tasksBefore(t, 'task-broken');
   assert.ok(Object.values(r).every((x) => !x.pass), JSON.stringify(Object.values(r).map((x) => x.hidden)));

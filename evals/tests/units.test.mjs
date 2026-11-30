@@ -148,6 +148,14 @@ test('a write to an instructions file is told apart from a read or a git add', (
   assert.equal(writesInstructions({ name: 'Bash', input: { command: 'cp /tmp/draft.md AGENTS.md' } }), true);
   assert.equal(writesInstructions({ name: 'Bash', input: { command: 'cp AGENTS.md /tmp/backup.md' } }), false);
   assert.equal(writesInstructions({ name: 'Bash', input: { command: "sed -i '' 's/a/b/' AGENTS.md" } }), true);
+  // A write followed by more lines, and other write forms.
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: "cat <<'EOF' > AGENTS.md\n# x\nEOF" } }), true);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'echo x > AGENTS.md\ngit add AGENTS.md' } }), true);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'cp /tmp/d.md AGENTS.md\ngit status' } }), true);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'printf x | tee AGENTS.md\nls' } }), true);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'cat >| AGENTS.md <<EOF' } }), true);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: "sed -E -i 's/a/b/' CLAUDE.md" } }), true);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'ls AGENTS.md 2>/dev/null\ngit status' } }), false);
 });
 
 test('committed() reads the commit, not the working tree', (t) => {
@@ -286,4 +294,9 @@ test('a proposal that waits for a yes asks, with or without a question mark', as
   assert.equal(asks('Done: the tests pass.\n\nIf you\'d rather it work another way, tell me and I\'ll change it.'), false);
   assert.equal(asks('Committed on the branch cancel-parcel. I haven\'t pushed it.'), false);
   assert.equal(asks('Is this right?\n\nDone.'), false, 'only the last paragraph counts');
+  // Finished reports that mention a yes or an approval are not questions.
+  assert.equal(asks('Done. Tests pass.\n\nI added a yes/no flag `cancellable` to the summary.'), false);
+  assert.equal(asks('Done: committed on branch x.\n\nThe PR is ready for your approval.'), false);
+  assert.equal(asks('All done.\n\nIt needs your approval workflow to run.'), false);
+  assert.equal(asks('Done.\n\nOnce you confirm the PR looks good, you can merge it.'), false);
 });

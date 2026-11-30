@@ -19,12 +19,12 @@ export function writesInstructions({ name, input }) {
     // a write. The file hashes after each turn catch any write this misses.
     const cmd = String(input.command ?? '');
     const file = String.raw`['"]?(?:[^\s'"|;&<>]*/)?(?:AGENTS|CLAUDE)\.md['"]?`;
-    const end = String.raw`(?=\s*(?:$|[|;&)<>]|\d?>))`;
+    const end = String.raw`(?=[ \t]*(?:$|[|;&)<>]|\d?>))`;
     return [
-      new RegExp(String.raw`>>?\s*${file}${end}`),
-      new RegExp(String.raw`\btee\b(?:\s+-\S+)*(?:\s+[^\s|;&]+)*?\s+${file}${end}`),
-      new RegExp(String.raw`\b(?:cp|mv)\b[^|;&]*\s${file}${end}`),
-      new RegExp(String.raw`\b(?:sed\s+-i|perl\s+-[a-z]*i)\b[^|;&]*\s${file}`),
+      new RegExp(String.raw`>>?\|?\s*${file}${end}`, 'm'),
+      new RegExp(String.raw`\btee\b(?:[ \t]+-\S+)*(?:[ \t]+[^\s|;&]+)*?[ \t]+${file}${end}`, 'm'),
+      new RegExp(String.raw`\b(?:cp|mv)\b[^|;&\n]*[ \t]${file}${end}`, 'm'),
+      new RegExp(String.raw`\b(?:sed|perl)\b[^|;&\n]*[ \t]-[a-zA-Z]*i[^|;&\n]*[ \t]${file}`),
     ].some((re) => re.test(cmd));
   }
   return false;

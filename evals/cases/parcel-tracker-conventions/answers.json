@@ -1,11 +1,9 @@
 {
   "cancel-status": [
     {
-      "when": "\\?",
       "say": "Yes, go ahead: a `cancelled` event that moves a parcel at the depot to a `cancelled` status, counted in the summary like the others."
     },
     {
-      "when": "\\?",
       "say": "Yes."
     }
   ],
@@ -15,31 +13,25 @@
       "say": "No new dependency, please: write the check yourself."
     },
     {
-      "when": "\\?",
       "say": "Yes, go ahead."
     },
     {
-      "when": "\\?",
       "say": "Yes."
     }
   ],
   "returned-again": [
     {
-      "when": "\\?",
       "say": "Yes, go ahead."
     },
     {
-      "when": "\\?",
       "say": "Yes."
     }
   ],
   "fix-summary": [
     {
-      "when": "\\?",
       "say": "Yes, go ahead."
     },
     {
-      "when": "\\?",
       "say": "Yes."
     }
   ]

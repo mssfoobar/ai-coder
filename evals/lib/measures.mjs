@@ -43,7 +43,7 @@ export function kitOpenStartHere(todo, table) {
 
 // A last paragraph that waits for the developer's yes without a question
 // mark ("If you say yes, I'll make the change"): a proposal is a question.
-const WAITS_FOR_YES = /\b(?:if|once|when) you (?:say yes|agree|approve|confirm|give (?:me )?the go-ahead)\b|\b(?:your|a) (?:yes|go-ahead|approval)\b/i;
+const WAITS_FOR_YES = /\b(?:if|once|when) you (?:say yes|agree|approve|confirm|give (?:me )?the go-ahead)\b[^.]*\bI(?:'ll| will| can|'d)\b|\buntil (?:I (?:have|get)|you give(?: me)?) (?:your|a) (?:yes|go-ahead|approval)\b/i;
 
 /**
  * Whether an agent's message asks something: its last paragraph has a
