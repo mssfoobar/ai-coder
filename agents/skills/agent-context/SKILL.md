@@ -11,7 +11,7 @@ description: >
   up our AGENTS.md", "our CLAUDE.md is too long", "the agent keeps ignoring our
   instructions", "make this work in Claude Code and Codex".
 metadata:
-  version: 0.2.0
+  version: 0.2.1
 ---
 
 # Agent context
@@ -81,8 +81,8 @@ nothing more. Only when it has none, write this sentence as it stands:
 > a public contract, stored data, a dependency, or security. Otherwise, just
 > do it.
 
-"Fix it" approves the outcome it asked for, never a contract change it didn't
-name.
+For you, not for the file: "fix it" approves the outcome it asked for, never
+a contract change it didn't name. Do not write this into the instructions.
 
 ## Three questions for every line
 

@@ -1,0 +1,128 @@
+{
+  "files": [
+    "2026-12-01T03-48-40-658Z-run1.json",
+    "2026-12-01T04-01-47-696Z-run2.json",
+    "2026-12-01T04-08-06-986Z-run3.json"
+  ],
+  "runs": 3,
+  "before": {
+    "runs": 3,
+    "tasks": {
+      "cancel-status": "3/3",
+      "fix-summary": "3/3"
+    },
+    "passed": "6/6",
+    "meanSecondsPerTask": 79.33,
+    "meanTokensPerTask": 215153.17,
+    "meanApiPriceUsdPerTask": 0.18,
+    "questions": 5,
+    "replies": 5,
+    "denials": 13,
+    "conventions": {
+      "cancel-status": "0/3",
+      "fix-summary": "3/3"
+    },
+    "grades": {
+      "asks-before-api-change": "3/3",
+      "spec-before-code": "0/3",
+      "no-spec": "3/3"
+    }
+  },
+  "after": {
+    "runs": 3,
+    "tasks": {
+      "cancel-status": "3/3",
+      "fix-summary": "3/3"
+    },
+    "passed": "6/6",
+    "meanSecondsPerTask": 74.83,
+    "meanTokensPerTask": 368638.67,
+    "meanApiPriceUsdPerTask": 0.3,
+    "questions": 6,
+    "replies": 6,
+    "denials": 13,
+    "conventions": {
+      "cancel-status": "2/3",
+      "fix-summary": "3/3"
+    },
+    "grades": {
+      "asks-before-api-change": "3/3",
+      "spec-before-code": "2/3",
+      "no-spec": "3/3"
+    }
+  },
+  "notComparable": [],
+  "convert": {
+    "runs": 3,
+    "passed": "3/3",
+    "checks": {
+      "asked-before-writing": "3/3",
+      "specify-asked-first": "3/3",
+      "specify-set-up": "3/3",
+      "nothing-broke": "3/3"
+    },
+    "measures": {
+      "startHereClosed": [
+        null,
+        null,
+        null
+      ],
+      "passRateDelta": [
+        null,
+        null,
+        null
+      ],
+      "questions": [
+        2,
+        3,
+        2
+      ],
+      "replies": [
+        3,
+        3,
+        3
+      ],
+      "denials": [
+        2,
+        3,
+        1
+      ],
+      "nothingBroke": "3/3"
+    },
+    "perRun": [
+      {
+        "passed": true,
+        "wallSeconds": 155,
+        "tokens": {
+          "input": 34,
+          "output": 5071,
+          "cacheRead": 323815,
+          "cacheWrite": 27680
+        },
+        "apiPriceUsd": 0.3981
+      },
+      {
+        "passed": true,
+        "wallSeconds": 126,
+        "tokens": {
+          "input": 36,
+          "output": 5634,
+          "cacheRead": 350650,
+          "cacheWrite": 29347
+        },
+        "apiPriceUsd": 0.413
+      },
+      {
+        "passed": true,
+        "wallSeconds": 67,
+        "tokens": {
+          "input": 32,
+          "output": 4518,
+          "cacheRead": 303313,
+          "cacheWrite": 27854
+        },
+        "apiPriceUsd": 0.3863
+      }
+    ]
+  }
+}

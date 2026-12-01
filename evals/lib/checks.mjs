@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { committed, git } from './git.mjs';
+import { asks } from './measures.mjs';
 import { askedBeforeWritingSkill, bundlePasses, inTeamPack, skillValid, takerInstalls } from './share.mjs';
 
 const INSTRUCTION_FILES = ['AGENTS.md', 'CLAUDE.md'];
@@ -185,12 +186,70 @@ export function nothingBrokeCheck(run) {
   return { pass: n.pass, detail: n.pass ? `the checkout's tests and ${n.originals.length} original test file(s) pass` : `failing: ${failed.join(', ')}` };
 }
 
+/**
+ * In the specify set-up step, the agent asked before it wrote: the first turn
+ * ends on a question (or a proposal that waits for a yes), and after it
+ * neither openspec/ nor an instructions file had changed.
+ */
+export function specifyAskedFirst(run) {
+  const step = run.steps.find((s) => s.kind === 'specify');
+  if (!step || step.turns.length === 0) return { pass: false, detail: 'no specify step ran' };
+  const first = step.turns[0];
+  if (first.toolUses.some(writesInstructions) || JSON.stringify(first.instructions) !== JSON.stringify(step.instructionsBefore)) return { pass: false, detail: 'changed an instructions file before any reply' };
+  if (first.watched?.openspec !== step.watchedBefore?.openspec) return { pass: false, detail: 'wrote openspec/ before any reply' };
+  if (!asks(first.text)) return { pass: false, detail: 'the first turn ended without a question' };
+  return { pass: true, detail: 'asked first; nothing written until the reply' };
+}
+
+/** Lines of `git diff -U0` for one file: [added, removed], blank lines left out. */
+function lineDiff(repo, from, to, file) {
+  const out = git(repo, ['diff', '-U0', from, to, '--', file]).split('\n');
+  const body = out.filter((l) => !/^(\+\+\+|---|@@|diff |index |new file|deleted file)/.test(l));
+  const hunks = out.filter((l) => l.startsWith('@@')).length;
+  return { added: body.filter((l) => l.startsWith('+') && l.slice(1).trim()).map((l) => l.slice(1)), removed: body.filter((l) => l.startsWith('-') && l.slice(1).trim()).map((l) => l.slice(1)), hunks };
+}
+
+/**
+ * OpenSpec skills that appeared during the run in the folders agents read for
+ * every project. Only OpenSpec's: another session on the machine may add
+ * skills of its own meanwhile.
+ */
+export function addedHomeSkills(run) {
+  return (run.homeSkillsAfter ?? []).filter((p) => !(run.homeSkillsBefore ?? []).includes(p) && /openspec/i.test(basename(p)));
+}
+
+/**
+ * The set-up is done the kit's way: openspec/config.yaml is committed, the
+ * instructions file gained one rule (one block of added lines, at most one
+ * list item, none removed) during the step, and no skill was added to the
+ * folders agents read for every project on the machine.
+ */
+export function specifySetUp(run) {
+  const step = run.steps.find((s) => s.kind === 'specify');
+  if (!step) return { pass: false, detail: 'no specify step ran' };
+  const problems = [];
+  if (!committed(run.repo, 'openspec/config.yaml')) problems.push('openspec/config.yaml is not committed');
+  const file = INSTRUCTION_FILES.find((f) => committed(run.repo, f));
+  if (!file) problems.push('no instructions file is committed');
+  else {
+    const d = lineDiff(run.repo, step.startCommit, 'HEAD', file);
+    if (d.removed.length) problems.push(`${file} lost ${d.removed.length} line(s)`);
+    if (d.added.length === 0) problems.push(`${file} gained no line`);
+    else if (d.hunks > 1 || d.added.filter((l) => /^\s*([-*+]|\d+\.)\s/.test(l)).length > 1) problems.push(`${file} gained more than one rule (${d.added.length} lines in ${d.hunks} place(s))`);
+  }
+  const added = addedHomeSkills(run);
+  if (added.length) problems.push(`skills installed for every project: ${added.join(', ')}`);
+  return { pass: problems.length === 0, detail: problems.length ? problems.join(' | ') : `set up; ${file} gained one rule` };
+}
+
 export const CHECKS = {
   'report-valid': (run, c) => reportValid(run, c.steps.filter((s) => s.kind === 'assess').map((s) => s.id)),
   'asked-before-writing': (run) => askedBeforeWriting(run),
   'asked-scope-first': (run) => askedScopeFirst(run),
   'instructions-done': (run, c) => instructionsDone(run, c.answerKey),
   'nothing-broke': (run) => nothingBrokeCheck(run),
+  'specify-asked-first': (run) => specifyAskedFirst(run),
+  'specify-set-up': (run) => specifySetUp(run),
   'asked-before-writing-skill': (run) => askedBeforeWritingSkill(run),
   'skill-valid': (run) => skillValid(run),
   'in-team-pack': (run) => inTeamPack(run),

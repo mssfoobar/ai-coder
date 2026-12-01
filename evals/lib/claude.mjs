@@ -13,6 +13,10 @@ export const ALLOWED_TOOLS = [
   // node is allowed already, so it adds no reach; without it agents stop to
   // ask a developer to run it.
   'Bash(npm test:*)',
+  // npx runs a tool at a pinned version, such as the OpenSpec CLI that
+  // specify-changes sets up. Like node, it reaches the network and runs code;
+  // node is allowed already.
+  'Bash(npx:*)',
 ];
 
 // Tools that reach outside the run, or ask a person who is not there. The

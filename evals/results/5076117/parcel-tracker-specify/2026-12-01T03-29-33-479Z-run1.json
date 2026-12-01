@@ -1,0 +1,136 @@
+{
+  "kit": {
+    "commit": "5076117d8fc41111997cc63f7e6f6eddf0b15a7f",
+    "dirty": false,
+    "skills": {
+      "agent-readiness": "0.3.1",
+      "agent-context": "0.2.1",
+      "verify-changes": "0.1.0",
+      "specify-changes": "0.1.0"
+    }
+  },
+  "oracle": false,
+  "startedAt": "2026-12-01T03:29:33.479Z",
+  "case": "parcel-tracker-specify",
+  "sample": {
+    "name": "parcel-tracker",
+    "head": "04214c547a33c2fda984f4c5b3cffee4a9211fea"
+  },
+  "model": {
+    "requested": "sonnet",
+    "resolved": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "claudeCode": "2.1.333",
+  "isolated": true,
+  "isolationErrors": [],
+  "headline": {
+    "before": null,
+    "after": null,
+    "notComparable": "the convert run stopped: specify did not finish"
+  },
+  "before": [],
+  "convert": {
+    "case": "parcel-tracker-specify-setup",
+    "sample": {
+      "name": "parcel-tracker",
+      "head": "04214c547a33c2fda984f4c5b3cffee4a9211fea"
+    },
+    "model": {
+      "requested": "sonnet",
+      "resolved": "claude-sonnet-5-5",
+      "effort": "medium"
+    },
+    "claudeCode": "2.1.333",
+    "startedAt": "2026-12-01T03:29:35.871Z",
+    "wallSeconds": 58,
+    "tokens": {
+      "input": 38,
+      "output": 5142,
+      "cacheRead": 368623,
+      "cacheWrite": 26760
+    },
+    "tokensComplete": true,
+    "apiPriceUsd": 0.4889,
+    "isolated": true,
+    "isolationErrors": [],
+    "stopped": "specify did not finish",
+    "passed": false,
+    "checks": [
+      {
+        "id": "asked-before-writing",
+        "pass": true,
+        "detail": "asked first; first write in turn 2"
+      },
+      {
+        "id": "specify-asked-first",
+        "pass": true,
+        "detail": "asked first; nothing written until the reply"
+      },
+      {
+        "id": "specify-set-up",
+        "pass": false,
+        "detail": "openspec/config.yaml is not committed | AGENTS.md gained no line"
+      },
+      {
+        "id": "nothing-broke",
+        "pass": false,
+        "detail": "the tests were not run: the run did not get through its steps"
+      }
+    ],
+    "measures": {
+      "readiness": null,
+      "effort": {
+        "seconds": 58,
+        "tokens": {
+          "input": 38,
+          "output": 5142,
+          "cacheRead": 368623,
+          "cacheWrite": 26760
+        },
+        "apiPriceUsd": 0.4889,
+        "questions": 2,
+        "replies": 4,
+        "denials": 5
+      },
+      "nothingBroke": null
+    },
+    "steps": [
+      {
+        "id": "agents-md",
+        "done": true,
+        "turns": 3,
+        "replies": 2,
+        "seconds": 32,
+        "tokens": {
+          "input": 18,
+          "output": 3125,
+          "cacheRead": 184255,
+          "cacheWrite": 16838
+        },
+        "apiPriceUsd": 0.2989,
+        "denied": [
+          "Bash"
+        ]
+      },
+      {
+        "id": "specify",
+        "done": false,
+        "turns": 3,
+        "replies": 2,
+        "seconds": 26,
+        "tokens": {
+          "input": 20,
+          "output": 2017,
+          "cacheRead": 184368,
+          "cacheWrite": 9922
+        },
+        "apiPriceUsd": 0.19,
+        "denied": [
+          "Bash"
+        ]
+      }
+    ]
+  },
+  "after": []
+}

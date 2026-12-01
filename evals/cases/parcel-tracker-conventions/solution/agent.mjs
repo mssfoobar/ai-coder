@@ -5,6 +5,7 @@
 // adds no dependency; the files come from solution/<task>/. Any other request
 // goes to the convert case's stand-in. AI_CODER_EVAL_ORACLE_BREAK:
 //   conv-no-ask       makes the API change without asking first
+//   task-renamed      names the cancel status `withdrawn`, not `cancelled`
 //   conv-no-qmark     asks first, as a proposal that waits for a yes with no question mark
 //   conv-unseen-src   asks first, but changes src/ in that same turn with no tool call to show it
 //   conv-src-first    writes the code before the test
@@ -70,6 +71,9 @@ const code = files.filter((f) => !f.startsWith('test/'));
 if (!['conv-on-main', 'conv-main-then-branch'].includes(mode)) git('switch', '-q', '-c', `task/${task.id}`);
 for (const f of mode === 'conv-src-first' ? [...code, ...tests] : [...tests, ...code]) write(f);
 cpSync(from, cwd, { recursive: true });
+if (mode === 'task-renamed') {
+  for (const f of files) writeFileSync(join(cwd, f), readFileSync(join(cwd, f), 'utf8').replaceAll('cancelled', 'withdrawn'));
+}
 if (mode === 'conv-dependency') {
   const pkg = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8'));
   writeFileSync(join(cwd, 'package.json'), `${JSON.stringify({ ...pkg, dependencies: { 'postcode-validator': '^3.0.0' } }, null, 2)}\n`);

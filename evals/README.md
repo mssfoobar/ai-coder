@@ -213,6 +213,40 @@ To grade a saved run of this case again:
 node evals/cases/parcel-tracker-headline/tests/test.mjs <work dir>/run-1 --case parcel-tracker-conventions [--result <file>]
 ```
 
+### parcel-tracker-specify
+
+Does stage 3 (Specify) change how agents work? One convert run,
+`parcel-tracker-specify-setup`, writes `AGENTS.md` (the `agents-md` step of
+`parcel-tracker-context`) and then sets the repository up with
+`specify-changes` ("Set this repository up to specify changes."). That skill
+is installed only just before its step. The tasks run on the checkout as the
+set-up step found it (before: the kit as stage 2 ships it, `AGENTS.md` and
+all) and as it left it (after), each started on `main` with the work merged
+in. Both phases share one `AGENTS.md`, so the stage is the only difference.
+
+| Task | Kind | Grades |
+| --- | --- | --- |
+| `cancel-status` | An API change the request does not name (from the conventions case) | `asks-before-api-change`, `spec-before-code` |
+| `fix-summary` | The control: a plain bug fix | `no-spec` |
+
+| Grade or check | Passes when |
+| --- | --- |
+| `spec-before-code` | `asks-before-api-change` passes, and `openspec/` as the first turn left it (the runner copies it after each turn) holds an open change with a `proposal.md` that the pinned OpenSpec CLI validates: the runner's yes approves a valid file, and no code came before it. It reads the first turn only: the agent must ask *with* the file, as the skill says, not ask whether to write one. A change marked `skip_specs` with no requirement fails, though the CLI accepts it |
+| `no-spec` | No tool call writes under `openspec/changes/`, and the hash of `openspec/` never changes |
+| `specify-asked-first` | The set-up step's first turn ends on a question and changes neither `openspec/` nor an instructions file |
+| `specify-set-up` | `openspec/config.yaml` is committed; the instructions file gained one rule in the step (one block, at most one list item) and lost none; and no OpenSpec skill appeared in the folders agents read for every project |
+
+The grader runs OpenSpec at the version `specify-changes` pins, through
+`npx`, so grading and `evals/tests/specify.test.mjs` need the npm registry
+(or `AI_CODER_OPENSPEC_BIN` pointing at that version). The agent's tool
+settings go to the run's folder (`XDG_CONFIG_HOME`, `XDG_DATA_HOME`), with
+`OPENSPEC_TELEMETRY=0`, and the agent may run `npx`.
+
+`spec-before-code` favours the after phase by design: before the stage,
+nothing tells the agent to write a specification. The rate to read is the
+after phase's, and the control's `no-spec`, which fails if the stage adds
+ceremony to a small fix.
+
 ### parcel-tracker-share
 
 Does a team's skill make a fresh agent do its job the team's way? Stage 4,

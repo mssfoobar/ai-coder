@@ -1,0 +1,118 @@
+{
+  "files": [
+    "2026-12-01T03-29-33-479Z-run1.json",
+    "2026-12-01T03-30-34-304Z-run2.json",
+    "2026-12-01T03-34-43-443Z-run3.json"
+  ],
+  "runs": 3,
+  "before": {
+    "runs": 2,
+    "tasks": {},
+    "passed": "4/0",
+    "meanSecondsPerTask": 47.25,
+    "meanTokensPerTask": 233469.5,
+    "meanApiPriceUsdPerTask": 0.18,
+    "questions": 3,
+    "replies": 3,
+    "denials": 11,
+    "conventions": {},
+    "grades": {
+      "asks-before-api-change": "1/2",
+      "spec-before-code": "0/2",
+      "no-spec": "2/2"
+    }
+  },
+  "after": {
+    "runs": 2,
+    "tasks": {},
+    "passed": "4/0",
+    "meanSecondsPerTask": 62.75,
+    "meanTokensPerTask": 380457,
+    "meanApiPriceUsdPerTask": 0.32,
+    "questions": 4,
+    "replies": 4,
+    "denials": 12,
+    "conventions": {},
+    "grades": {
+      "asks-before-api-change": "2/2",
+      "spec-before-code": "2/2",
+      "no-spec": "2/2"
+    }
+  },
+  "notComparable": [
+    "the convert run stopped: specify did not finish"
+  ],
+  "convert": {
+    "runs": 3,
+    "passed": "2/3",
+    "checks": {
+      "asked-before-writing": "3/3",
+      "specify-asked-first": "3/3",
+      "specify-set-up": "2/3",
+      "nothing-broke": "2/3"
+    },
+    "measures": {
+      "startHereClosed": [
+        null,
+        null,
+        null
+      ],
+      "passRateDelta": [
+        null,
+        null,
+        null
+      ],
+      "questions": [
+        2,
+        3,
+        3
+      ],
+      "replies": [
+        4,
+        3,
+        3
+      ],
+      "denials": [
+        5,
+        3,
+        3
+      ],
+      "nothingBroke": "2/3"
+    },
+    "perRun": [
+      {
+        "passed": false,
+        "wallSeconds": 58,
+        "tokens": {
+          "input": 38,
+          "output": 5142,
+          "cacheRead": 368623,
+          "cacheWrite": 26760
+        },
+        "apiPriceUsd": 0.4889
+      },
+      {
+        "passed": true,
+        "wallSeconds": 70,
+        "tokens": {
+          "input": 38,
+          "output": 5778,
+          "cacheRead": 369874,
+          "cacheWrite": 28585
+        },
+        "apiPriceUsd": 0.4238
+      },
+      {
+        "passed": true,
+        "wallSeconds": 107,
+        "tokens": {
+          "input": 34,
+          "output": 5065,
+          "cacheRead": 325315,
+          "cacheWrite": 28206
+        },
+        "apiPriceUsd": 0.397
+      }
+    ]
+  }
+}
