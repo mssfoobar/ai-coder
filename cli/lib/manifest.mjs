@@ -5,8 +5,12 @@
 import { lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { NAME as NAME_OF_TOOL } from './name.mjs';
+import { neverHashed } from './hash.mjs';
 
 export const KINDS = ['own', 'outside'];
+// A skill's `path` that names its repository's root. Such a skill takes only
+// the files its `files` lists.
+export const ROOT = '.';
 export const COMMIT = /^[0-9a-f]{40}$/;
 const HASH = /^([0-9a-f]{64})?$/;
 export const NAME = /^[a-z0-9][a-z0-9._-]*$/;
@@ -22,9 +26,10 @@ export const VERSION_ARGS = ['--version', '-version', 'version', '-V', '-v'];
 // The format's version is `version`, not the pack's. Version 1 is the format
 // as packs first shipped; version 2 adds a skill's `accepted` scanner hits and a
 // tool's `versionPattern`, and a skill's `partial` files the scanner could not
-// read in full. A key from a later version in an earlier file is
+// read in full; version 3 adds a skill's `files`, the files a skill at its
+// repository's root takes. A key from a later version in an earlier file is
 // refused, so a reader can tell from `version` alone what a file may hold.
-export const FORMATS = [1, 2];
+export const FORMATS = [1, 2, 3];
 const KEYS = {
   pack: ['version', 'name', 'registry', 'uses', 'skills', 'prerequisites'],
   skill: ['name', 'kind', 'source', 'commit', 'path', 'licence', 'hash', 'requires'],
@@ -34,7 +39,11 @@ const KEYS = {
   accepted: ['rule', 'file', 'message', 'reason', 'fileHash'],
   partial: ['file', 'code', 'reason', 'fileHash'],
 };
-const SINCE_2 = { skill: ['accepted', 'partial'], tool: ['versionPattern'] };
+// The format version each later key needs.
+const SINCE = {
+  skill: { accepted: 2, partial: 2, files: 3 },
+  tool: { versionPattern: 2 },
+};
 // A scanner reason code for a partly read file, such as static_parse_limit.
 const REASON_CODE = /^[a-z][a-z_]{2,63}$/;
 // The SHA-256 of a reviewed file, as `aikit hash --files` prints it: a review
@@ -54,14 +63,15 @@ const fail = (where, message) => {
   throw new Error(`manifest: ${where}: ${message}`);
 };
 
-function onlyKeys(object, allowed, where, later = []) {
+// `later`: the format version each key from a later version needs.
+function onlyKeys(object, allowed, where, later = {}) {
   for (const key of Object.keys(object)) {
     if (allowed.includes(key)) continue;
-    fail(where, later.includes(key) ? `"${key}" needs format version 2 ("version": 2)` : `unknown key "${key}"`);
+    fail(where, Object.hasOwn(later, key) ? `"${key}" needs format version ${later[key]} ("version": ${later[key]})` : `unknown key "${key}"`);
   }
 }
 
-const keysFor = (kind, format) => (format >= 2 ? [...KEYS[kind], ...(SINCE_2[kind] ?? [])] : KEYS[kind]);
+const keysFor = (kind, format) => [...KEYS[kind], ...Object.keys(SINCE[kind] ?? {}).filter((key) => SINCE[kind][key] <= format)];
 
 // One scanner hit a person reviewed and accepted: the rule, the file inside the
 // skill folder, optionally text the hit must contain, and the reason.
@@ -133,6 +143,24 @@ export function isInsidePath(path) {
   return path.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
 }
 
+// The files a skill at its repository's root takes: paths inside the
+// repository, SKILL.md among them, each one the skill hash covers. The scanner
+// matches files without regard to case, so no two may differ only in case.
+function checkFiles(list, where) {
+  if (!Array.isArray(list) || list.length === 0) fail(where, 'files must be a non-empty list of file paths');
+  const seen = new Map();
+  list.forEach((file, j) => {
+    const at = `${where}.files[${j}]`;
+    if (!isInsidePath(file)) fail(at, 'must be a relative path that uses "/" and stays inside the repository');
+    if (neverHashed(file)) fail(at, `${file}: the skill hash never covers it (metadata.json, or a file under .git, __pycache__ or __pypackages__), so the skill cannot take it`);
+    const twin = seen.get(file.toLowerCase());
+    if (twin === file) fail(at, `${file} is listed twice`);
+    if (twin !== undefined) fail(at, `${file} and ${twin} differ only in letter case; the scanner matches files without regard to case`);
+    seen.set(file.toLowerCase(), file);
+  });
+  if (!list.includes('SKILL.md')) fail(where, 'files must list SKILL.md, the skill\'s own file at the repository root');
+}
+
 function checkNames(list, where, what) {
   if (!Array.isArray(list) || list.some((r) => typeof r !== 'string' || !NAME.test(r))) fail(where, `${what} must be a list of skill names`);
   if (new Set(list).size !== list.length) fail(where, `${what} names a skill twice`);
@@ -142,7 +170,7 @@ function checkEntry(s, i, snapshot, format) {
   const where = `skills[${i}]${typeof s?.name === 'string' ? ` (${s.name})` : ''}`;
   if (!isObject(s)) fail(where, 'must be an object');
   const keys = keysFor('skill', format);
-  onlyKeys(s, snapshot ? [...keys, ...SNAPSHOT_KEYS.skill] : keys, where, SINCE_2.skill);
+  onlyKeys(s, snapshot ? [...keys, ...SNAPSHOT_KEYS.skill] : keys, where, SINCE.skill);
   if (typeof s.name !== 'string' || !NAME.test(s.name)) fail(where, 'name must be lowercase letters, digits, ".", "_" or "-"');
   if (!KINDS.includes(s.kind)) fail(where, `kind must be one of ${KINDS.join(', ')}`);
   // An own skill may leave out both: it is then this pack's repository, at the
@@ -153,7 +181,12 @@ function checkEntry(s, i, snapshot, format) {
     if (!isSource(s.source)) fail(where, 'source must be a git address');
     if (typeof s.commit !== 'string' || !COMMIT.test(s.commit)) fail(where, 'commit must be a full 40-character lowercase hex id, never a branch or tag');
   }
-  if (!isInsidePath(s.path)) fail(where, 'path must be relative, use "/", and stay inside the repository');
+  const root = s.path === ROOT;
+  if (!root && !isInsidePath(s.path)) fail(where, 'path must be "." (the repository root) or a folder: relative, using "/", and inside the repository');
+  if (root && unpinned) fail(where, 'a skill at the repository root (path ".") must be pinned: give it source and commit');
+  if (root && s.files === undefined) fail(where, 'path "." (the repository root) needs files, the list of files the skill takes from it');
+  if (!root && s.files !== undefined) fail(where, 'files is allowed only with path "." (the repository root); a folder is taken whole');
+  if (s.files !== undefined) checkFiles(s.files, where);
   if (typeof s.licence !== 'string' || s.licence.trim() === '') fail(where, 'licence is required');
   if (s.hash !== undefined && (typeof s.hash !== 'string' || !HASH.test(s.hash))) fail(where, 'hash must be empty or 64 lowercase hex characters');
   if (s.requires !== undefined) checkNames(s.requires, where, 'requires');
@@ -176,7 +209,7 @@ function checkUse(u, i) {
 
 function checkTool(p, where, format) {
   if (!isObject(p)) fail(where, 'must be an object');
-  onlyKeys(p, keysFor('tool', format), where, SINCE_2.tool);
+  onlyKeys(p, keysFor('tool', format), where, SINCE.tool);
   if (typeof p.name !== 'string' || p.name.trim() === '') fail(where, 'name is required');
   if (typeof p.command !== 'string' || !COMMAND.test(p.command)) fail(where, 'command must be a bare program name: letters, digits, ".", "_", "+" or "-"');
   if (!Array.isArray(p.args) || p.args.length !== 1 || !VERSION_ARGS.includes(p.args[0])) fail(where, `args must be exactly one of ${VERSION_ARGS.map((a) => JSON.stringify(a)).join(', ')}`);
