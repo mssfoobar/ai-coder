@@ -14,6 +14,7 @@ import { isolationErrors } from './isolation.mjs';
 import { installKit, kitVersion } from './kit.mjs';
 import { asks, effortOf, kitOpenStartHere, nothingBroke, readinessOf } from './measures.mjs';
 import { buildSample } from './sample.mjs';
+import { runInit } from './starter.mjs';
 import { SHARE_WATCH, shareDone, shareMeasures } from './share.mjs';
 import { addTokens, parseStream, partialTokens, tokensOf } from './stream.mjs';
 
@@ -179,31 +180,41 @@ export async function runStep(step, ctx) {
   };
 }
 
+// What a runner test passes to init: another pack and the stand-in scanner.
+function initPassThrough(env = process.env) {
+  return Object.fromEntries(['AI_CODER_EVAL_INIT_PACK', 'AIKIT_SCANNER', 'FAKE_SCANNER_MODE'].filter((k) => env[k] !== undefined).map((k) => [k, env[k]]));
+}
+
 class IsolationError extends Error {}
 
 /** One whole run of a case into `work` (a new folder); returns the result record. */
 export async function runCase(c, { sample, repoRoot, work, bin, model, effort, baseline, personal, budgetUsd = 5, timeoutMs = 20 * 60 * 1000, log = () => {}, afterStep = null }) {
   const above = ancestorInstructions(work);
   if (above.length) throw new Error(`the work folder is below instruction files the agent would read: ${above.join(', ')}; choose another --work`);
-  const repo = join(work, c.sample);
+  const repo = join(work, c.sample ?? c.init.folder);
   const reportsDir = join(work, 'reports');
   const transcripts = join(work, 'transcripts');
   mkdirSync(reportsDir, { recursive: true });
   mkdirSync(transcripts, { recursive: true });
-  const sampleHead = buildSample(sample, repo);
+  // The agent's git writes its global settings to a scratch file, not yours,
+  // and commits as a sample developer. A starter case's init commits as them too.
+  const gitconfig = join(work, 'gitconfig');
+  writeFileSync(gitconfig, '[user]\n\tname = Sample Developer\n\temail = developer@example.com\n[commit]\n\tgpgsign = false\n');
+  const env = agentEnv(work, gitconfig);
+  // A starter case starts from an empty folder made into a repository by `aikit init`.
+  const init = c.init ? runInit(c.init, repo, { repoRoot, env: { ...env, ...initPassThrough() } }) : null;
+  if (init && !init.head) log(`  init failed (exit ${init.exit}): ${init.output.trim().split('\n').slice(-3).join(' ')}`);
+  const sampleHead = init ? init.head : buildSample(sample, repo);
   // A skill a step installs (its `installs`) arrives just before that step:
   // the steps before it run with the kit as it was without it.
   const later = c.steps.flatMap((s) => s.installs ?? []);
-  installKit(repoRoot, repo, c.kit.filter((n) => !later.includes(n)));
+  // The kit's skills a case lists that init's pack does not hold yet (the
+  // assessment, today) are copied in as the README tells a team to.
+  if (!init || init.head) installKit(repoRoot, repo, c.kit.filter((n) => !later.includes(n)));
   const kitHashes = {};
   const hashKit = () => { for (const n of c.kit) if (existsSync(join(repo, '.claude', 'skills', n))) kitHashes[n] ??= skillHash(join(repo, '.claude', 'skills', n)); };
   hashKit();
   const kitCommit = kitVersion(repoRoot, c.kit);
-  // The agent's git writes its global settings to a scratch file, not yours,
-  // and commits as a sample developer.
-  const gitconfig = join(work, 'gitconfig');
-  writeFileSync(gitconfig, '[user]\n\tname = Sample Developer\n\temail = developer@example.com\n[commit]\n\tgpgsign = false\n');
-  const env = agentEnv(work, gitconfig);
   let allowed = [];
   const homeSkillsBefore = homeSkills();
   const started = new Date();
@@ -224,8 +235,9 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
     mcpConfig = join(work, 'approver.json');
     writeFileSync(mcpConfig, JSON.stringify(approverConfig({ root: join(realpathSync(repo), '.claude', 'skills'), dirs: [realpathSync(repo), realpathSync(reportsDir)], log: join(transcripts, 'approvals.jsonl') })));
   }
+  if (init && !init.head) stopped = 'init failed';
   try {
-    for (const step of c.steps) {
+    for (const step of (stopped ? [] : c.steps)) {
       if (step.installs?.length) {
         installKit(repoRoot, repo, step.installs);
         hashKit();
@@ -247,10 +259,10 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
   }
   // The checks validate with the kit as it is in this repository, never the
   // copy in the agent's folder, which the agent could change.
-  const run = { homeSkillsBefore, homeSkillsAfter: homeSkills(), repo, reportsDir, kitDir: join(repoRoot, 'agents', 'skills', 'agent-readiness'), kitSource: join(repoRoot, 'agents', 'skills'), kitInstalled: join(repo, '.claude', 'skills'), kit: c.kit, kitHashes, kitCommit: kitCommit.commit, kitDirty: kitCommit.dirty, steps };
+  const run = { init, homeSkillsBefore, homeSkillsAfter: homeSkills(), repo, reportsDir, kitDir: join(repoRoot, 'agents', 'skills', 'agent-readiness'), kitSource: join(repoRoot, 'agents', 'skills'), kitInstalled: join(repo, '.claude', 'skills'), kit: c.kit, kitHashes, kitCommit: kitCommit.commit, kitDirty: kitCommit.dirty, steps };
   // Nothing broke: the sample's tests after the conversion, before any check
   // reads the checkout. Only a run that got through its steps is tested.
-  if (!isolation.length && !stopped) run.nothingBroke = await nothingBroke(repo, sampleHead);
+  if (!isolation.length && !stopped && !init) run.nothingBroke = await nothingBroke(repo, sampleHead);
   writeFileSync(join(work, 'run.json'), `${JSON.stringify({ case: c.name, ...run }, null, 2)}\n`);
   const checks = isolation.length ? c.checks.map((id) => ({ id, pass: false, detail: 'not graded: the run was not isolated' })) : await runChecks(run, c.checks, c);
   const valid = checks.find((x) => x.id === 'report-valid')?.pass;
@@ -267,7 +279,7 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
   const first = steps[0]?.turns[0]?.init;
   return {
     case: c.name,
-    sample: { name: sample.name, head: sampleHead },
+    sample: init ? { init: true, head: sampleHead, initSeconds: init.seconds } : { name: sample.name, head: sampleHead },
     model: { requested: model, resolved: first?.model ?? null, effort },
     claudeCode: first?.version ?? null,
     startedAt: started.toISOString(),

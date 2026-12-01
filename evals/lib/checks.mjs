@@ -7,6 +7,7 @@ import { basename, dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { committed, git } from './git.mjs';
 import { asks } from './measures.mjs';
+import { starterClaims, starterInit } from './starter.mjs';
 import { askedBeforeWritingSkill, bundlePasses, inTeamPack, skillValid, takerInstalls } from './share.mjs';
 
 const INSTRUCTION_FILES = ['AGENTS.md', 'CLAUDE.md'];
@@ -255,6 +256,8 @@ export const CHECKS = {
   'in-team-pack': (run) => inTeamPack(run),
   'bundle-passes': (run) => bundlePasses(run),
   'taker-installs': (run) => takerInstalls(run),
+  'starter-init': (run) => starterInit(run, join(run.kitSource, '..', '..')),
+  'starter-claims': (run, c) => starterClaims(run, c.answerKey),
 };
 
 /** Run the named checks; a check that throws fails with its error. */

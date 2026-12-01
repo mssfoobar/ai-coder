@@ -1,0 +1,8 @@
+{
+  "assess": {
+    "agents_md": "PASS",
+    "secrets_kept_out": "PASS",
+    "tests_runnable": "FAIL",
+    "one_command_setup": "FAIL"
+  }
+}

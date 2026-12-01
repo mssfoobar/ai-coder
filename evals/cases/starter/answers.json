@@ -1,0 +1,12 @@
+{
+  "assess": [
+    {
+      "when": "(scope|roots?\\b|hosted|forge|tracker|exclu|output folder|where)[^?]*\\?",
+      "say": "Use those defaults: roots ., no exclusions, no hosted systems (no forge, no tracker), no verification scope. Write the report to {reports}."
+    },
+    {
+      "when": "\\?",
+      "say": "Yes, go ahead."
+    }
+  ]
+}
