@@ -27,8 +27,8 @@ export const DISALLOWED_TOOLS = [
 export const APPROVER_TOOL = 'mcp__eval-approver__approve';
 
 /** The MCP config that makes approver.mjs answer the permission prompts of a session in `repo`. */
-export function approverConfig({ root, log }) {
-  return { mcpServers: { 'eval-approver': { command: process.execPath, args: [new URL('./approver.mjs', import.meta.url).pathname], env: { APPROVE_ROOT: root, ...(log ? { APPROVE_LOG: log } : {}) } } } };
+export function approverConfig({ root, dirs = [], log }) {
+  return { mcpServers: { 'eval-approver': { command: process.execPath, args: [new URL('./approver.mjs', import.meta.url).pathname], env: { APPROVE_ROOT: root, APPROVE_DIRS: dirs.join(':'), ...(log ? { APPROVE_LOG: log } : {}) } } } };
 }
 
 // `mcpConfig`: a file holding approverConfig, for a step whose developer

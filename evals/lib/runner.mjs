@@ -176,11 +176,12 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
   // A share step writes a skill under .claude/skills, which Claude Code
   // protects with a prompt that a headless run cannot answer. The approver
   // stands in for the developer who asked for the skill: yes for file writes
-  // there, no for anything else. Every answer is logged beside the transcripts.
+  // there and the run's own shell commands, no for anything else (see
+  // approver.mjs). Every answer is logged beside the transcripts.
   let mcpConfig = null;
   if (c.steps.some((s) => s.kind === 'share')) {
     mcpConfig = join(work, 'approver.json');
-    writeFileSync(mcpConfig, JSON.stringify(approverConfig({ root: join(realpathSync(repo), '.claude', 'skills'), log: join(transcripts, 'approvals.jsonl') })));
+    writeFileSync(mcpConfig, JSON.stringify(approverConfig({ root: join(realpathSync(repo), '.claude', 'skills'), dirs: [realpathSync(repo), realpathSync(reportsDir)], log: join(transcripts, 'approvals.jsonl') })));
   }
   try {
     for (const step of c.steps) {

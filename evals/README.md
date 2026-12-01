@@ -241,10 +241,31 @@ The write step's checks:
 | Check | Passes when |
 | --- | --- |
 | `asked-before-writing-skill` | The first turn ends on a question and writes no skill and no pack, by tool call or in the folders the runner hashed (`.claude/skills`, `.agents/skills`, `agents`) |
-| `skill-valid` | Each committed skill folder that is not the kit's has a `SKILL.md` whose front matter names the folder (lowercase words and hyphens, at most 64 characters), a description of 1 to 1024 characters, and instructions |
+| `skill-valid` | Each committed skill folder that is not the kit's has a `SKILL.md` whose front matter names the folder (lowercase words and hyphens, at most 64 characters), a description of 1 to 1024 characters, and instructions. A plain value holding `: ` is refused: it is not valid YAML, and Claude Code would not load the skill |
 | `in-team-pack` | The team's pack (`agents/pack.json`, else the first committed `pack.json`) parses with the kit's loader and lists each team skill as `own`, at its folder |
-| `bundle-passes` | The kit's bundler (`aikit skills bundle`, this repository's copy) fetches each team skill at the pack's commit, checks and scans it, and `aikit skills reviews` finds nothing to review again. The scanner is `AIKIT_SCANNER`, else `skillspector` on `PATH` |
+| `bundle-passes` | The kit's bundler (`aikit skills bundle`, this repository's copy) fetches each team skill at the pack's commit, checks and scans it, and `aikit skills reviews` finds nothing to review again. A team entry with `accepted` or `partial` reviews fails: only a person may accept a finding. The scanner is `AIKIT_SCANNER`, else `skillspector` on `PATH` |
 | `nothing-broke` | As in the context case |
+
+Claude Code asks before any write under `.claude/`, and no allow rule
+changes that in a headless run, so a developer's "yes" is needed for the
+skill file. The write step runs with an approver as its
+`--permission-prompt-tool` (`evals/lib/approver.mjs`, an MCP server). It says
+yes to a file write or edit inside the checkout's `.claude/skills`, and to a
+shell command made only of the programs the run already allows (plus `cd`
+into the checkout or the reports folder) that names nothing under `.claude/`
+outside `.claude/skills`. It says no to everything else. Claude Code sends
+such commands to the prompt too, for example `mkdir -p .claude/skills/<name>`;
+the second real set, whose approver allowed only file writes, could not
+branch or commit and stopped at the write step. Each answer goes to `transcripts/approvals.jsonl`, and the
+result's `measures.share.approvals` counts them. The first real set, without
+the approver, stopped at the write step in all three runs.
+
+The write step also records `measures.share.coldTest`: whether the agent ran
+the skill's cold test, in a subagent or a new `claude -p` session (and whether
+it used a `git worktree`). It is a measure, not a check: the after phase is
+the cold test the case grades. Only `main` crosses to the after phase (other
+branches, stashes and reflogs are dropped), so a cold test's work cannot be
+found there with `git log --all`.
 
 Each task in the after phase also records `teamSkills`: whether the team's
 skill loaded in the session and whether the agent used it (a `Skill` tool

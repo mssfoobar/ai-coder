@@ -12,7 +12,7 @@ import { installKit, kitVersion, outsideSkill } from '../lib/kit.mjs';
 import { git } from '../lib/git.mjs';
 import { baselineSkills, loadCase, runCase } from '../lib/runner.mjs';
 import { buildSample, loadSample } from '../lib/sample.mjs';
-import { decide } from '../lib/approver.mjs';
+import { decide, shellAllowed } from '../lib/approver.mjs';
 import { frontMatter, shareMeasures, skillValid, teamSkills } from '../lib/share.mjs';
 import { summarizeHeadline } from '../run.mjs';
 
@@ -207,4 +207,19 @@ test('only main crosses to the after phase: a cold test\'s branch is gone', asyn
   const base = join(work, 'run', 'after-base', CASE.sample);
   assert.equal(git(base, ['for-each-ref', '--format=%(refname:short)', 'refs/heads']), 'main');
   assert.equal(git(base, ['log', '--all', '--oneline']).includes('cold test'), false);
+});
+
+test('the approver says yes to the run\'s own shell commands, and no to anything that reaches further', () => {
+  const o = { root: '/w/r/.claude/skills', dirs: ['/w/r', '/w/rep'] };
+  for (const c of [
+    'git checkout -b x && mkdir -p .claude/skills/x agents',
+    "cat > .claude/skills/x/SKILL.md <<'EOF'\n---\ndescription: a; rm -rf /\n---\nEOF",
+    'cd /w/rep/cold && npm test 2>&1 | tail -20',
+    'git worktree add --detach /w/rep/cold-test',
+  ]) assert.equal(shellAllowed(c, o), true, c);
+  for (const c of [
+    'cd /elsewhere && npm test', 'git add .claude/settings.json', 'mkdir -p .claude/commands', 'rm -rf .claude/skills/x',
+    'git commit -m "$(cat x)"', 'npm install left-pad', 'node -e 1 && curl x', 'mkdir -p /other/.claude/skills/x',
+  ]) assert.equal(shellAllowed(c, o), false, c);
+  assert.equal(decide({ tool_name: 'Bash', input: { command: 'git status' } }, o.root, o.dirs).behavior, 'allow');
 });

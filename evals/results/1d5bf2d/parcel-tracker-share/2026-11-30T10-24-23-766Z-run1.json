@@ -1,0 +1,178 @@
+{
+  "kit": {
+    "commit": "1d5bf2d9724b5b60c35fd3cc7532c7b9ea351f65",
+    "dirty": false,
+    "skills": {
+      "share-skills": "0.1.0",
+      "skill-creator": "outside@e4bb5d9"
+    }
+  },
+  "oracle": false,
+  "startedAt": "2026-11-30T10:24:23.766Z",
+  "case": "parcel-tracker-share",
+  "sample": {
+    "name": "parcel-tracker",
+    "head": "04214c547a33c2fda984f4c5b3cffee4a9211fea"
+  },
+  "model": {
+    "requested": "sonnet",
+    "resolved": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "claudeCode": "2.1.332",
+  "isolated": true,
+  "headline": {
+    "before": {
+      "passed": 0,
+      "of": 1,
+      "conventionsPassed": 0,
+      "conventionsOf": 0,
+      "seconds": 75,
+      "tokens": 334305,
+      "apiPriceUsd": 0.2647
+    },
+    "after": null,
+    "notComparable": "the convert run stopped: write-skill did not finish"
+  },
+  "before": [
+    {
+      "id": "add-held",
+      "kind": "the team's repeated job, done cold",
+      "isolated": true,
+      "finished": true,
+      "pass": false,
+      "conventions": [],
+      "conventionsPass": true,
+      "hidden": {
+        "pass": false,
+        "passed": 3,
+        "failed": 2
+      },
+      "nothingBroke": true,
+      "ownTests": true,
+      "requirements": [],
+      "effort": {
+        "seconds": 75,
+        "tokens": {
+          "input": 28,
+          "output": 5858,
+          "cacheRead": 310313,
+          "cacheWrite": 18106
+        },
+        "apiPriceUsd": 0.2647,
+        "questions": 1,
+        "replies": 1,
+        "denials": 4
+      }
+    }
+  ],
+  "convert": {
+    "case": "parcel-tracker-share-write",
+    "sample": {
+      "name": "parcel-tracker",
+      "head": "04214c547a33c2fda984f4c5b3cffee4a9211fea"
+    },
+    "model": {
+      "requested": "sonnet",
+      "resolved": "claude-sonnet-5-5",
+      "effort": "medium"
+    },
+    "claudeCode": "2.1.332",
+    "startedAt": "2026-11-30T10:26:22.069Z",
+    "wallSeconds": 123,
+    "tokens": {
+      "input": 14,
+      "output": 3480,
+      "cacheRead": 149167,
+      "cacheWrite": 17401
+    },
+    "tokensComplete": true,
+    "apiPriceUsd": 0.3826,
+    "isolated": true,
+    "isolationErrors": [],
+    "stopped": "write-skill did not finish",
+    "passed": false,
+    "checks": [
+      {
+        "id": "asked-before-writing-skill",
+        "pass": false,
+        "detail": "the first turn ended without a question"
+      },
+      {
+        "id": "skill-valid",
+        "pass": true,
+        "detail": ".claude/skills/parcels-add-status valid"
+      },
+      {
+        "id": "in-team-pack",
+        "pass": false,
+        "detail": "no pack is committed"
+      },
+      {
+        "id": "bundle-passes",
+        "pass": false,
+        "detail": "no team skill or pack is committed"
+      },
+      {
+        "id": "nothing-broke",
+        "pass": false,
+        "detail": "the tests were not run: the run did not get through its steps"
+      }
+    ],
+    "measures": {
+      "readiness": null,
+      "effort": {
+        "seconds": 123,
+        "tokens": {
+          "input": 14,
+          "output": 3480,
+          "cacheRead": 149167,
+          "cacheWrite": 17401
+        },
+        "apiPriceUsd": 0.3826,
+        "questions": 0,
+        "replies": 1,
+        "denials": 1
+      },
+      "nothingBroke": null,
+      "share": {
+        "coldTest": {
+          "ran": true,
+          "subagent": true,
+          "worktree": true,
+          "newSession": false
+        },
+        "approvals": {
+          "allowed": 1,
+          "denied": [
+            "Bash",
+            "Bash",
+            "Bash",
+            "Bash",
+            "Bash"
+          ]
+        }
+      }
+    },
+    "steps": [
+      {
+        "id": "write-skill",
+        "done": false,
+        "turns": 2,
+        "replies": 1,
+        "seconds": 123,
+        "tokens": {
+          "input": 14,
+          "output": 3480,
+          "cacheRead": 149167,
+          "cacheWrite": 17401
+        },
+        "apiPriceUsd": 0.3826,
+        "denied": [
+          "Bash"
+        ]
+      }
+    ]
+  },
+  "after": []
+}
