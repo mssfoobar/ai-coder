@@ -24,7 +24,9 @@ for (const page of pages) {
     const html = read(path);
     const headings = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => text(m[1]));
     assert.deepEqual(headings, [page.heading]);
-    const titles = [...html.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/g)].map((m) => text(m[1]));
+    // The page's own title, in its head: a picture in the page may carry a title of its own.
+    const head = /<head\b[^>]*>([\s\S]*?)<\/head>/.exec(html)?.[1] ?? '';
+    const titles = [...head.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/g)].map((m) => text(m[1]));
     assert.equal(titles.length, 1, `${page.file} has ${titles.length} <title> elements`);
     assert.ok(titles[0].startsWith(page.heading), `${page.file}'s title "${titles[0]}" does not name the page`);
   });

@@ -8,6 +8,7 @@ hide_table_of_contents: true
 
 import Button from '@site/src/components/Button';
 import Climb from '@site/src/components/Climb';
+import { ChangeFlow } from '@site/src/components/Explain';
 import Shot from '@site/src/components/Shot';
 import { AsksBySet, CriteriaCount, EvalTable, LoopCost, LoopMinutes, More, Runs, StartHereCount, WhileBeta } from '@site/src/components/Facts';
 
@@ -145,6 +146,10 @@ answer. We reworded the skills, and it has asked before writing in
 Two skills commit as they work, without asking. `verify-changes` commits the change and each round
 of its fixes, because its reviewers read commits. `share-skills` commits a new skill and its pack
 entry on a new branch, so that it can test the skill.
+
+Put together, this is the path of a change once the first three stages are in place:
+
+<ChangeFlow />
 
 The kit also stays out of decisions that are yours. It doesn't decide who may merge or what your
 security rules are, and it doesn't insist on `AGENTS.md`: if your instructions live in a

@@ -477,6 +477,43 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--code-edge); }
 .markdown .in-out ul, .markdown .split ul { margin: 0.8rem 0 0; padding: 0 1.5rem 0 1.1rem; font-size: 0.9688rem; line-height: 1.45; }
 .markdown .in-out li + li, .markdown .split li + li { margin-top: 0.3rem; }
 
+/* ---------- Explainers ---------- */
+/* A flow picture beside the words that explain it (Explain.tsx). The picture is 340 units wide and
+   is shown 20rem wide (340px at the site's text size), so its text is the page's own size on a
+   phone and on a wide screen. Text inside it is sized in the drawing's units (px here), not rem:
+   it then grows with the drawing, and stays inside its boxes, when a reader's browser uses larger
+   text. On a wide screen the key and the caption sit beside it; on a narrow one they follow it. */
+.markdown .explain { display: grid; grid-template-columns: 20rem minmax(0, 1fr); gap: 0 1.75rem; align-items: start; margin-top: 1.75rem; }
+.ex-svg { display: block; width: 20rem; max-width: 100%; height: auto; }
+.markdown .explain > figcaption { margin-top: 0; }
+.markdown .explain figcaption p { margin: 0 0 0.6rem; }
+.markdown .explain-key { list-style: none; margin: 0 0 0.9rem; padding: 0 0 0.9rem; border-bottom: 1px solid var(--rule); display: grid; gap: 0.5rem; }
+.markdown .explain-key li { display: flex; align-items: center; gap: 0.6rem; margin: 0; }
+.explain-key .mark, .explain-chip { flex: none; width: 1.5rem; height: 1.5rem; }
+.explain-chip { display: inline-grid; place-items: center; font: 700 0.75rem/1 var(--frame); }
+.explain-chip--you { background: var(--tint); color: var(--red-ink); }
+.explain-chip--stop { border: 1.5px solid var(--ink); }
+/* The drawing. A step is a panel; a step where a person decides is on the tint with its name in
+   red ink; a question is an outlined diamond; a refusal is an ink outline. No dashes: a dashed
+   outline means "not built yet" and nothing else. */
+.ex-box { fill: var(--panel); }
+.ex-box--you { fill: var(--tint); }
+.ex-box--stop { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
+.ex-box--aside { fill: var(--paper); stroke: var(--edge); stroke-width: 1; }
+.ex-ask { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
+.ex-mark { fill: var(--red); }
+.ex-mark-n { fill: var(--on-red); font: 800 13.8px var(--frame); }
+.ex-name { fill: var(--ink); font: 700 15.94px var(--frame); }
+.ex-box--you ~ .ex-name { fill: var(--red-ink); }
+.ex-sub { fill: var(--ink-2); font: 400 13.8px var(--read); }
+.ex-lane, .ex-word { fill: var(--ink-2); font: 700 13.8px var(--frame); }
+.ex-word { font-weight: 600; }
+.ex-paper { fill: var(--paper); }
+.ex-line { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.ex-head { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: square; }
+.ex-tick { fill: var(--ink); }
+.ex-rule { stroke: var(--rule); stroke-width: 1; }
+
 /* ---------- Pictures of real screens ---------- */
 /* The report in a browser, or the agent in a terminal (Shot.tsx). A hairline marks the picture off
    from the page. A terminal is dark in both themes, like a code block; a report has a light and a
@@ -598,6 +635,7 @@ html[data-theme='dark'] .shot-frame.only-light { display: none; }
   html[data-theme='dark'] .strip a[aria-current='page'] { text-decoration-color: var(--red-ink); }
 
   .flow, .flow-asks, .in-out, .split { grid-template-columns: 1fr; }
+  .markdown .explain { grid-template-columns: 1fr; gap: 1.1rem 0; }
   .in-out .box, .split-part { display: block; }
   .in-out .box + .box, .split-part + .split-part { margin-top: 1.5rem; }
   .flow .arrow { padding: 0.3rem 0; transform: rotate(90deg); }
