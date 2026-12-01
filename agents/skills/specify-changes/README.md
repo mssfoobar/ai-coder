@@ -8,15 +8,15 @@ for a person's yes before any code. A small change gets none.
 1. **Sets a repository up**, once: OpenSpec at a pinned version, its skills
    inside the repository only, and one line in `AGENTS.md`. It asks first.
 2. **Decides** whether a change needs a specification: only when it touches
-   a public contract, stored data, a dependency or security in a way the
-   request didn't name.
+   a public contract, stored data, a dependency or security.
 3. **Writes and validates** the specification: why, what changes, and an
    example (a scenario) for each new behaviour.
 4. **Stops** for a yes on the file. Then a failing test for each example, the
    code, and the change archived into the living specifications.
 
 It builds on the ask-first rule that `agent-context` writes: where that rule
-stops the agent to ask, this skill makes it ask with a file.
+stops the agent to ask, this skill makes it ask with a file. OpenSpec also
+records the project in your OpenSpec data folder, outside the repository.
 
 ## What it leaves to you
 

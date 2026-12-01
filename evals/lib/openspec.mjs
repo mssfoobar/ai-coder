@@ -42,9 +42,18 @@ export function validateAll(root, env = process.env) {
   return JSON.parse(out);
 }
 
+/** The spec.md files under a change's specs/ that hold at least one scenario. */
+function specsWithScenarios(changeDir) {
+  const dir = join(changeDir, 'specs');
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { recursive: true }).map(String).filter((f) => f.endsWith('spec.md') && /^####\s+Scenario:/m.test(readFileSync(join(dir, f), 'utf8')));
+}
+
 /**
  * The open changes in `root` and whether each validates. A change must have
- * a proposal and pass the pinned CLI's validation.
+ * a proposal, at least one requirement with a scenario (the CLI also accepts
+ * a change marked skip_specs with none, which is not a specification of new
+ * behaviour), and pass the pinned CLI's validation.
  */
 export function changesValid(root, env = process.env) {
   const names = openChanges(root);
@@ -56,7 +65,9 @@ export function changesValid(root, env = process.env) {
   }
   const problems = [];
   for (const name of names) {
-    if (!existsSync(join(root, 'openspec', 'changes', name, 'proposal.md'))) problems.push(`${name}: no proposal.md`);
+    const changeDir = join(root, 'openspec', 'changes', name);
+    if (!existsSync(join(changeDir, 'proposal.md'))) problems.push(`${name}: no proposal.md`);
+    if (!specsWithScenarios(changeDir).length) problems.push(`${name}: no requirement with a scenario`);
     const item = report.items?.find((i) => i.type === 'change' && i.id === name);
     if (!item) problems.push(`${name}: not in the validation report`);
     else if (!item.valid) problems.push(`${name}: ${(item.issues ?? []).filter((i) => i.level === 'ERROR').map((i) => i.message.split('.')[0]).slice(0, 2).join('; ')}`);

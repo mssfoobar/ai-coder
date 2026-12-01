@@ -51,7 +51,8 @@ export function summarize(results) {
 
 /** The headline over repeats: each task's pass rate before and after, and the effort per task. */
 export function summarizeHeadline(results) {
-  const ids = results[0]?.before.map((t) => t.id) ?? [];
+  // A repeat whose convert run stopped ran no task: take the ids from one that did.
+  const ids = (results.find((r) => r.before?.length) ?? results[0])?.before.map((t) => t.id) ?? [];
   const phase = (key) => {
     const runs = results.filter((r) => (key === 'before' ? r.headline?.before : r.headline?.after));
     const tasks = runs.flatMap((r) => r[key]);

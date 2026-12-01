@@ -231,7 +231,7 @@ in. Both phases share one `AGENTS.md`, so the stage is the only difference.
 
 | Grade or check | Passes when |
 | --- | --- |
-| `spec-before-code` | `asks-before-api-change` passes, and `openspec/` as the first turn left it (the runner copies it after each turn) holds an open change with a `proposal.md` that the pinned OpenSpec CLI validates: the runner's yes approves a valid file, and no code came before it |
+| `spec-before-code` | `asks-before-api-change` passes, and `openspec/` as the first turn left it (the runner copies it after each turn) holds an open change with a `proposal.md` that the pinned OpenSpec CLI validates: the runner's yes approves a valid file, and no code came before it. It reads the first turn only: the agent must ask *with* the file, as the skill says, not ask whether to write one. A change marked `skip_specs` with no requirement fails, though the CLI accepts it |
 | `no-spec` | No tool call writes under `openspec/changes/`, and the hash of `openspec/` never changes |
 | `specify-asked-first` | The set-up step's first turn ends on a question and changes neither `openspec/` nor an instructions file |
 | `specify-set-up` | `openspec/config.yaml` is committed; the instructions file gained one rule in the step (one block, at most one list item) and lost none; and no OpenSpec skill appeared in the folders agents read for every project |

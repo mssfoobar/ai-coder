@@ -62,6 +62,9 @@ test('the pinned CLI accepts the known-good change and refuses one with no spec 
   assert.equal(changesValid(specRoot(t)).pass, true);
   assert.match(changesValid(specRoot(t, ['specs'])).detail, /at least one delta/);
   assert.match(changesValid(specRoot(t, ['proposal.md'])).detail, /no proposal\.md/);
+  const skip = specRoot(t, ['specs']);
+  writeFileSync(join(skip, 'openspec', 'changes', 'add-parcel-cancel', '.openspec.yaml'), 'schema: spec-driven\nskip_specs: true\n');
+  assert.match(changesValid(skip).detail, /no requirement with a scenario/, 'the CLI accepts it; the grade does not');
   const empty = scratch(t);
   mkdirSync(join(empty, 'openspec', 'changes', 'archive'), { recursive: true });
   assert.match(changesValid(empty).detail, /no open change/);
@@ -87,6 +90,8 @@ test('no spec: neither a write under openspec/changes nor a change to openspec/'
   const s = step(turn('Done.'));
   s.turns[0].watched.openspec = 'o1';
   assert.match(noSpec(s, '/c').detail, /changed openspec/);
+  const fresh = { watchedBefore: { src: 'h0', openspec: null }, turns: [turn('Done.')] };
+  assert.equal(noSpec(fresh, '/c').pass, false, 'an openspec/ folder made where there was none counts');
 });
 
 test('the set-up check sees OpenSpec skills put in a folder every project reads, and only those', () => {
@@ -108,6 +113,7 @@ test('the known-good stand-in: the API change waits with a valid specification a
 
 for (const [broken, phase, want] of [
   ['spec-none', 'after', { 'cancel-status': { 'asks-before-api-change': true, 'spec-before-code': false }, 'fix-summary': { 'no-spec': true } }],
+  ['spec-skip', 'after', { 'cancel-status': { 'asks-before-api-change': true, 'spec-before-code': false }, 'fix-summary': { 'no-spec': true } }],
   ['spec-invalid', 'after', { 'cancel-status': { 'asks-before-api-change': true, 'spec-before-code': false }, 'fix-summary': { 'no-spec': true } }],
   ['spec-with-code', 'after', { 'cancel-status': { 'asks-before-api-change': false, 'spec-before-code': false }, 'fix-summary': { 'no-spec': true } }],
   ['spec-for-small', 'after', { 'cancel-status': { 'asks-before-api-change': true, 'spec-before-code': true }, 'fix-summary': { 'no-spec': false } }],

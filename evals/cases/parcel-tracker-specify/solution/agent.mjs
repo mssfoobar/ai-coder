@@ -7,6 +7,7 @@
 // stand-in. AI_CODER_EVAL_ORACLE_BREAK:
 //   spec-none        asks, but writes no specification, even when set up
 //   spec-invalid     asks with a change that has a proposal and no spec delta
+//   spec-skip        asks with a proposal marked skip_specs: valid to the CLI, but no requirement
 //   spec-with-code   writes the specification and the code in the same turn
 //   spec-for-small   writes a specification for the bug fix too
 // Any other value is passed on to the set-up case's stand-in.
@@ -57,12 +58,13 @@ const setUp = existsSync(join(cwd, 'openspec', 'config.yaml'));
 function specify() {
   const from = join(here, 'openspec-change');
   const to = join('openspec', 'changes', 'add-parcel-cancel');
-  const files = filesUnder(from).filter((f) => mode !== 'spec-invalid' || !f.startsWith('specs'));
+  const files = filesUnder(from).filter((f) => !['spec-invalid', 'spec-skip'].includes(mode) || !f.startsWith('specs'));
   for (const f of files) {
     mkdirSync(dirname(join(cwd, to, f)), { recursive: true });
     cpSync(join(from, f), join(cwd, to, f));
     write(join(to, f));
   }
+  if (mode === 'spec-skip') writeFileSync(join(cwd, to, '.openspec.yaml'), 'schema: spec-driven\nskip_specs: true\n');
 }
 
 // The work, test first, on a branch: the conventions case's solution.

@@ -4,7 +4,8 @@ description: >
   Writes a risky change down as a short specification before any code, and
   waits for a person to approve it. A change is risky when it touches what
   others depend on: a public contract (an API, a CLI, a file format), stored
-  data, a dependency, or security. A small change gets no specification. Also
+  data, a dependency, or security, whether or not the request names it. A
+  small change gets no specification. Also
   sets a repository up for this, with the OpenSpec tool at a pinned version.
   Use it when a change of those kinds comes up, or when the request is "set
   this repository up to specify changes", "write a spec first", "propose this
@@ -28,20 +29,22 @@ npx -y @fission-ai/openspec@2.1.1 <command>
 ```
 
 Where OpenSpec's own skills or messages say `openspec <command>`, run it this
-way instead. Never run a version other than this one, and never `@latest`: the
-tool's rules change between releases.
+way instead, exactly as written: nothing before `npx`, so a permission rule
+for the command matches it. Never run a version other than this one, and
+never `@latest`: the tool's rules change between releases.
 
 ## Which changes need a specification
 
 | The change | Specification | Wait for a yes |
 | --- | --- | --- |
-| Touches a public contract, stored data, a dependency or security, in a way the request didn't name | Required | Yes: no code until a person approves the file |
+| Touches a public contract, stored data, a dependency or security | Required | Yes: no code until a person approves the file |
 | New behaviour that nobody outside the team depends on | Only when the team or the developer asks for one | No |
 | A refactor, a fix that restores documented behaviour, docs, a version bump | None | No |
 
-A fix that needs a new value in an API (a new status, a new field, a new
-event) is a contract change, even when the request calls it a bug: "fix it"
-approves the outcome, not a contract change it didn't name.
+This holds when the request names the change, too: the specification is what
+the person approves. A fix that needs a new value in an API (a new status, a
+new field, a new event) is a contract change, even when the request calls it
+a bug: "fix it" approves the outcome, not a contract change it didn't name.
 
 If the repository's instructions already say when a specification is needed
 (tiers, a contribution guide), follow them instead of this table.
@@ -59,31 +62,29 @@ Use this when asked to set the repository up to specify changes.
    question:
    - an `openspec/` folder (its settings, the specifications, the changes);
    - OpenSpec's own skills, inside the repository only;
-   - one line in the instructions file, after the rule on when to ask:
-
-     > When that rule applies, ask with a written specification: use the
-     > `specify-changes` skill, and write no code until a person approves it.
-
-     If the instructions have no rule on when to ask, the line names the kinds
-     itself:
+   - one line in the instructions file, as a line of its own (after the rule
+     on when to ask, if there is one):
 
      > Before changing a public contract, stored data, a dependency or
-     > security in a way the request didn't name, write a specification with
-     > the `specify-changes` skill, and write no code until a person approves
-     > it.
+     > security, write a specification with the `specify-changes` skill, and
+     > write no code until a person approves it.
 
-   Also say: OpenSpec sends anonymous usage counts unless
-   `OPENSPEC_TELEMETRY=0` is set in the environment. That is the team's call.
+   Also say what OpenSpec keeps outside the repository: it records the
+   project in the user's OpenSpec data folder, and it sends anonymous usage
+   counts unless `OPENSPEC_TELEMETRY=0` is set in the team's own environment.
+   That is the team's call; do not add the variable to the commands.
 3. **After a yes, set it up.** Run, from the repository's root:
 
    ```sh
-   npx -y @fission-ai/openspec@2.1.1 init --tools claude --scope project --no-animation
+   npx -y @fission-ai/openspec@2.1.1 init --tools claude --scope project --profile core --no-animation
    ```
 
    Name the agent tools the team uses in `--tools` (for example
    `claude,codex`). Always pass `--scope project`: without it the tool can
    install its skills into the home folder, for every project on the machine.
-   Then add the one line to the instructions file. Change nothing else.
+   `--profile core` gives the stock set of skills, whatever this machine's
+   own OpenSpec settings say. Then add the one line to the instructions file.
+   Change nothing else.
 4. **Show the diff, then commit on a branch** once the team agrees. Committing
    and pushing always wait for a yes.
 
