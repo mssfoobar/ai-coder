@@ -16,7 +16,7 @@
 // step 4 (a full disk) can leave some skills new and some old; the record
 // says which, and the next run finishes the job. The record
 // (`.claude/aikit-skills.json`) is how a later run knows a folder is aikit's.
-import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, lstatSync, mkdirSync, openSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { checkEntry, copySkill } from './bundle.mjs';
@@ -67,11 +67,17 @@ function readRecord(file) {
 export function fileNameProblem(files) {
   const slash = files.find((f) => f.name.includes('\\'));
   if (slash) return `a file name holds a backslash: ${slash.name}`;
+  // Every folder on a path counts too (Docs/a and docs/b), and so does
+  // Unicode normal form: a disk may treat NFC and NFD spellings as one name.
   const seen = new Map();
   for (const f of files) {
-    const key = f.name.toLowerCase();
-    if (seen.has(key)) return `two file names differ only in letter case: ${seen.get(key)} and ${f.name}`;
-    seen.set(key, f.name);
+    const parts = f.name.split('/');
+    for (let i = 1; i <= parts.length; i += 1) {
+      const spelt = parts.slice(0, i).join('/');
+      const key = spelt.normalize('NFC').toLowerCase();
+      if (seen.has(key) && seen.get(key) !== spelt) return `two file names differ only in letter case or Unicode form: ${seen.get(key)} and ${spelt}`;
+      seen.set(key, spelt);
+    }
   }
   return null;
 }
@@ -192,8 +198,13 @@ export function installPack({ packFile, scope = 'project', dir, home, skills = [
       // A new file, then a rename: a crash never leaves half a record.
       // `wx`: the part file is always new, never a link or file already there.
       const part = `${recordFile}.${process.pid}.part`;
-      writeFileSync(part, `${JSON.stringify(record, null, 2)}\n`, { flag: 'wx' });
+      const fd = openSync(part, 'wx');
       try {
+        try {
+          writeFileSync(fd, `${JSON.stringify(record, null, 2)}\n`);
+        } finally {
+          closeSync(fd);
+        }
         renameSync(part, recordFile);
       } catch (error) {
         rmSync(part, { force: true });

@@ -299,8 +299,12 @@ test('when the swap and the rollback both fail, the old folder is kept and the e
 test('file names that differ only in case, or hold a backslash, are refused before anything is written', () => {
   const f = (name) => ({ name });
   assert.equal(fileNameProblem([f('SKILL.md'), f('notes.md')]), null);
-  assert.match(fileNameProblem([f('Notes.md'), f('SKILL.md'), f('notes.md')]), /differ only in letter case: Notes\.md and notes\.md/);
+  assert.match(fileNameProblem([f('Notes.md'), f('SKILL.md'), f('notes.md')]), /differ only in letter case or Unicode form: Notes\.md and notes\.md/);
   assert.match(fileNameProblem([f('a\\b.md')]), /backslash/);
+  assert.match(fileNameProblem([f('Docs/a.md'), f('docs/b.md')]), /Docs and docs/);
+  assert.match(fileNameProblem([f('Foo'), f('foo/x')]), /Foo and foo/);
+  assert.match(fileNameProblem([f('caf\u00e9.md'), f('cafe\u0301.md')]), /Unicode form/);
+  assert.equal(fileNameProblem([f('docs/a.md'), f('docs/b.md')]), null);
 });
 
 test('a skill named like an object property is still judged by the record alone', LIMIT, (t) => {
