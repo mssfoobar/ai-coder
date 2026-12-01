@@ -197,6 +197,8 @@ export function initRepo({ dir, purpose, owner, forge = 'github', openspec = tru
       if (!existsSync(join(full, 'openspec', 'config.yaml'))) throw new Error('OpenSpec\'s set-up wrote no openspec/config.yaml');
     }
     git(['add', '-A']);
+    // Executable in the commit too: where git ignores file modes (Windows), it would record 644.
+    for (const file of EXECUTABLE) git(['update-index', '--chmod=+x', '--', file]);
   } catch (error) {
     undo();
     throw error;

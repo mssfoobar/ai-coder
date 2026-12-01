@@ -156,6 +156,11 @@ test('./check fails, not passes, when git cannot list the files', () => {
   }
 });
 
+test('check is committed executable even where git ignores file modes (core.fileMode=false, as on Windows)', LIMIT, (t) => {
+  const { dir } = init(t, { env: { ...ENV, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.fileMode', GIT_CONFIG_VALUE_0: 'false' } });
+  assert.match(git(dir, 'ls-files', '-s', 'check'), /^100755 /);
+});
+
 test('a folder that is not empty is refused and nothing is written', LIMIT, (t) => {
   const dir = scratch(t, 'full-');
   writeFileSync(join(dir, 'notes.txt'), 'mine\n');
