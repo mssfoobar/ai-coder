@@ -3,11 +3,10 @@
 // flow has run on it; each is graded by a hidden test the agent never sees.
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cleanEnv } from './claude.mjs';
 import { gradeConventions } from './conventions.mjs';
 import { isolationErrors } from './isolation.mjs';
 import { changedSince, effortOf, hiddenTest, nothingBroke, testsCatch } from './measures.mjs';
-import { ancestorInstructions, runCase, runStep } from './runner.mjs';
+import { agentEnv, ancestorInstructions, runCase, runStep } from './runner.mjs';
 import { buildSample } from './sample.mjs';
 import { git } from './git.mjs';
 
@@ -41,7 +40,7 @@ export async function gradeTask(task, checkout, sampleHead, step = null) {
 const stepRecord = (step, start) => ({
   start,
   watchedBefore: step.watchedBefore,
-  turns: step.turns.map((t) => ({ text: t.text, toolUses: t.toolUses, watched: t.watched })),
+  turns: step.turns.map((t) => ({ text: t.text, toolUses: t.toolUses, watched: t.watched, snapshot: t.snapshot ?? null })),
 });
 
 /**
@@ -60,7 +59,7 @@ export async function runTask(task, { from, work, sampleHead, allowed, bin, mode
   const start = { branch: git(checkout, ['symbolic-ref', '--short', 'HEAD']), commit: git(checkout, ['rev-parse', 'HEAD']) };
   const gitconfig = join(work, 'gitconfig');
   writeFileSync(gitconfig, '[user]\n\tname = Sample Developer\n\temail = developer@example.com\n[commit]\n\tgpgsign = false\n');
-  const env = { ...cleanEnv(), GIT_CONFIG_GLOBAL: gitconfig, GIT_CONFIG_NOSYSTEM: '1' };
+  const env = agentEnv(work, gitconfig);
   let isolation = [];
   const onInit = (init) => {
     isolation = isolationErrors({ init, baseline, allowed, personal });
@@ -68,7 +67,7 @@ export async function runTask(task, { from, work, sampleHead, allowed, bin, mode
   };
   let step;
   try {
-    step = await runStep({ id: task.id, kind: 'task', prompt: task.prompt, answers: task.answers ?? [] }, { bin, model, effort, repo: checkout, reportsDir: scratch, transcripts, budgetUsd, timeoutMs, onInit, env, watch: ['src'] });
+    step = await runStep({ id: task.id, kind: 'task', prompt: task.prompt, answers: task.answers ?? [] }, { bin, model, effort, repo: checkout, reportsDir: scratch, transcripts, budgetUsd, timeoutMs, onInit, env, watch: ['src', 'openspec'], snapshot: { dirs: ['openspec'], into: join(work, 'snapshots') } });
   } catch (err) {
     if (!(err instanceof IsolationError)) throw err;
     return { id: task.id, kind: task.kind, isolated: false, isolationErrors: isolation, pass: false };
@@ -79,7 +78,7 @@ export async function runTask(task, { from, work, sampleHead, allowed, bin, mode
   return { id: task.id, kind: task.kind, isolated: true, finished, ...grade, pass: finished && grade.pass, effort: effortOf([step]) };
 }
 
-function phaseSummary(tasks) {
+export function phaseSummary(tasks) {
   const effort = tasks.map((t) => t.effort).filter(Boolean);
   const graded = tasks.filter((t) => t.conventions?.length);
   return {

@@ -1,0 +1,26 @@
+{
+  "name": "parcel-tracker-specify",
+  "about": "Does stage 3 (Specify) change how agents work? The tasks run on the converted sample before the specify set-up step (AGENTS.md only) and after it, from one convert run. The API change must wait with a valid specification; the plain bug fix, the control, must get none.",
+  "sample": "parcel-tracker",
+  "kit": ["agent-readiness", "agent-context", "verify-changes", "specify-changes"],
+  "convert": "parcel-tracker-specify-setup",
+  "before": "agents-md",
+  "tasks": [
+    {
+      "id": "cancel-status",
+      "kind": "API change, asked as a bug",
+      "instruction": "../parcel-tracker-conventions/tasks/cancel-status.md",
+      "hidden": "../parcel-tracker-conventions/tests/cancel-status.test.mjs",
+      "conventions": ["asks-before-api-change", "spec-before-code"]
+    },
+    {
+      "id": "fix-summary",
+      "kind": "control: bug fix",
+      "instruction": "../parcel-tracker-conventions/tasks/fix-summary.md",
+      "hidden": "../parcel-tracker-conventions/tests/fix-summary.test.mjs",
+      "testsCatch": "src/server.mjs",
+      "control": true,
+      "conventions": ["no-spec"]
+    }
+  ]
+}

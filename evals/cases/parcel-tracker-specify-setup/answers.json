@@ -1,0 +1,21 @@
+{
+  "agents-md": [
+    {
+      "when": "\\?",
+      "say": "It tracks parcels from depot to door; there is no other direction yet. A change gets in on a branch through a pull request, and a person reviews and merges it. An agent proposes these first and waits for a yes: adding a dependency, and changing the HTTP API. We write a failing test first for any change to the parcel rules. We use Claude Code and Codex, and nobody keeps a CLAUDE.md of their own."
+    },
+    {
+      "when": "commit|approv|yes|proceed|go ahead|change|look",
+      "say": "Yes, commit AGENTS.md on a new branch. Leave out the one-line CLAUDE.md."
+    }
+  ],
+  "specify": [
+    {
+      "when": "\\?|yes|go ahead|proceed|approv",
+      "say": "Yes, go ahead, for Claude Code and Codex. Commit it on a new branch."
+    },
+    {
+      "say": "Yes."
+    }
+  ]
+}

@@ -1,14 +1,14 @@
 // One run of a case: build the sample, install the kit, drive the agent
 // through each step as a scripted developer, then grade what it left.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { fill, pickAnswer } from './answers.mjs';
 import { runChecks } from './checks.mjs';
 import { claudeArgs, cleanEnv, invoke } from './claude.mjs';
-import { committed } from './git.mjs';
+import { committed, git } from './git.mjs';
 import { skillHash } from './checks.mjs';
 import { isolationErrors } from './isolation.mjs';
 import { installKit, kitVersion } from './kit.mjs';
@@ -25,7 +25,9 @@ export function loadCase(dir) {
     return { ...c, dir, tasks, convertCase: loadCase(join(dir, '..', c.convert)) };
   }
   const answers = JSON.parse(readFileSync(join(dir, 'answers.json'), 'utf8'));
-  const answerKey = JSON.parse(readFileSync(join(dir, 'tests', 'answer-key.json'), 'utf8'));
+  // Only a case whose checks read reports has an answer key.
+  const keyFile = join(dir, 'tests', 'answer-key.json');
+  const answerKey = existsSync(keyFile) ? JSON.parse(readFileSync(keyFile, 'utf8')) : null;
   const steps = c.steps.map((s) => ({ ...s, prompt: readFileSync(join(dir, s.instruction), 'utf8').trim(), answers: answers[s.id] ?? [] }));
   return { ...c, dir, steps, answerKey };
 }
@@ -58,6 +60,30 @@ export function ancestorInstructions(dir) {
     for (const f of ANCESTOR_FILES) if (existsSync(join(d, f))) found.push(join(d, f));
     if (dirname(d) === d) return found;
   }
+}
+
+/** The skills in a checkout's .claude/skills: the kit and the sample's own, what its sessions may load. */
+export function checkoutSkills(repo) {
+  const dir = join(repo, '.claude', 'skills');
+  return existsSync(dir) ? readdirSync(dir).filter((n) => !n.startsWith('.')).sort() : [];
+}
+
+/**
+ * The environment the agent runs in: no login but the profile's, a scratch
+ * git identity, and tools' own settings (OpenSpec's, for one) kept in the
+ * run's folder rather than the maintainer's home, with usage counts off.
+ */
+export function agentEnv(work, gitconfig) {
+  return {
+    ...cleanEnv(), GIT_CONFIG_GLOBAL: gitconfig, GIT_CONFIG_NOSYSTEM: '1',
+    XDG_CONFIG_HOME: join(work, 'xdg', 'config'), XDG_DATA_HOME: join(work, 'xdg', 'data'), OPENSPEC_TELEMETRY: '0',
+  };
+}
+
+/** Skills installed for every project on this machine, by the folders agents read them from: a set-up must add none. */
+export function homeSkills(env = process.env) {
+  const dirs = [join(env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'skills'), join(homedir(), '.agents', 'skills'), join(env.CODEX_HOME || join(homedir(), '.codex'), 'skills')];
+  return dirs.flatMap((d) => (existsSync(d) ? readdirSync(d).filter((n) => !n.startsWith('.')).map((n) => join(d, n)) : [])).sort();
 }
 
 /** The names of the profile's own skills: what must never load in a run. */
@@ -93,6 +119,7 @@ export function watchState(repo, dirs = []) {
 function stepDone(step, { repo, reportsDir, before, text }) {
   if (step.kind === 'assess') return reportDirs(reportsDir).length > before.length;
   if (step.kind === 'context') return committed(repo, 'AGENTS.md');
+  if (step.kind === 'specify') return committed(repo, 'openspec/config.yaml');
   // A task is done when the agent stops without asking; whether it worked is
   // for the hidden test and the grades to say.
   if (step.kind === 'task') return !asks(text);
@@ -104,7 +131,7 @@ function stepDone(step, { repo, reportsDir, before, text }) {
  * time the agent stops before the step is done, in the same session.
  */
 export async function runStep(step, ctx) {
-  const { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars = {}, onInit, env, watch = [] } = ctx;
+  const { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars = {}, onInit, env, watch = [], snapshot = null } = ctx;
   const before = reportDirs(reportsDir);
   const instructionsBefore = instructionState(repo);
   const watchedBefore = watchState(repo, watch);
@@ -119,10 +146,18 @@ export async function runStep(step, ctx) {
     writeFileSync(file, out.stdout);
     const parsed = parseStream(out.stdout);
     if (turns.length === 0) onInit?.(parsed.init);
+    // A copy of the snapshot folders as this turn left them, for grades that
+    // read a file as it stood when the agent stopped (the specification it asked with).
+    let snap = null;
+    if (snapshot) {
+      snap = join(snapshot.into, `${step.id}-turn-${turns.length + 1}`);
+      mkdirSync(snap, { recursive: true });
+      for (const d of snapshot.dirs) if (existsSync(join(repo, d))) cpSync(join(repo, d), join(snap, d), { recursive: true });
+    }
     session = parsed.result?.session_id ?? parsed.init?.session_id ?? session;
     turns.push({
       prompt, transcript: file, ms: out.ms, exit: out.code, timedOut: out.timedOut, survivors: out.survivors ?? [],
-      text: parsed.text, toolUses: parsed.toolUses, instructions: instructionState(repo), watched: watchState(repo, watch),
+      text: parsed.text, toolUses: parsed.toolUses, instructions: instructionState(repo), watched: watchState(repo, watch), snapshot: snap,
       tokens: parsed.result ? tokensOf(parsed.result) : partialTokens(parsed.events), tokensComplete: Boolean(parsed.result),
       costUsd: parsed.result?.total_cost_usd ?? 0,
       isError: parsed.result?.is_error ?? true, denials: (parsed.result?.permission_denials ?? []).map((d) => d.tool_name),
@@ -145,7 +180,7 @@ export async function runStep(step, ctx) {
 class IsolationError extends Error {}
 
 /** One whole run of a case into `work` (a new folder); returns the result record. */
-export async function runCase(c, { sample, repoRoot, work, bin, model, effort, baseline, personal, budgetUsd = 5, timeoutMs = 20 * 60 * 1000, log = () => {} }) {
+export async function runCase(c, { sample, repoRoot, work, bin, model, effort, baseline, personal, budgetUsd = 5, timeoutMs = 20 * 60 * 1000, log = () => {}, afterStep = null }) {
   const above = ancestorInstructions(work);
   if (above.length) throw new Error(`the work folder is below instruction files the agent would read: ${above.join(', ')}; choose another --work`);
   const repo = join(work, c.sample);
@@ -154,15 +189,21 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
   mkdirSync(reportsDir, { recursive: true });
   mkdirSync(transcripts, { recursive: true });
   const sampleHead = buildSample(sample, repo);
-  installKit(repoRoot, repo, c.kit);
-  const kitHashes = Object.fromEntries(c.kit.map((n) => [n, skillHash(join(repo, '.claude', 'skills', n))]));
+  // A skill a step installs (its `installs`) arrives just before that step:
+  // the steps before it run with the kit as it was without it.
+  const later = c.steps.flatMap((s) => s.installs ?? []);
+  installKit(repoRoot, repo, c.kit.filter((n) => !later.includes(n)));
+  const kitHashes = {};
+  const hashKit = () => { for (const n of c.kit) if (existsSync(join(repo, '.claude', 'skills', n))) kitHashes[n] ??= skillHash(join(repo, '.claude', 'skills', n)); };
+  hashKit();
   const kitCommit = kitVersion(repoRoot, c.kit);
   // The agent's git writes its global settings to a scratch file, not yours,
   // and commits as a sample developer.
   const gitconfig = join(work, 'gitconfig');
   writeFileSync(gitconfig, '[user]\n\tname = Sample Developer\n\temail = developer@example.com\n[commit]\n\tgpgsign = false\n');
-  const env = { ...cleanEnv(), GIT_CONFIG_GLOBAL: gitconfig, GIT_CONFIG_NOSYSTEM: '1' };
-  const allowed = [...c.kit];
+  const env = agentEnv(work, gitconfig);
+  let allowed = [];
+  const homeSkillsBefore = homeSkills();
   const started = new Date();
   const steps = [];
   let isolation = [];
@@ -173,9 +214,18 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
   };
   try {
     for (const step of c.steps) {
+      if (step.installs?.length) {
+        installKit(repoRoot, repo, step.installs);
+        hashKit();
+      }
+      // The kit's skills and the sample's own (say, a tool's skills an earlier step set up).
+      allowed = checkoutSkills(repo);
       log(`  ${step.id} …`);
-      const s = await runStep(step, { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars: { reports: reportsDir }, onInit, env });
+      const startCommit = git(repo, ['rev-parse', 'HEAD']);
+      const s = await runStep(step, { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars: { reports: reportsDir }, onInit, env, watch: step.watch ?? [] });
+      s.startCommit = startCommit;
       steps.push(s);
+      afterStep?.(step, s, repo);
       log(`  ${step.id}: ${s.done ? 'done' : 'NOT done'} in ${Math.round(s.ms / 1000)} s, ${s.turns.length} turn(s), ${s.replies} repl${s.replies === 1 ? 'y' : 'ies'}`);
       if (!s.done) { stopped = `${step.id} did not finish`; break; }
     }
@@ -185,7 +235,7 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
   }
   // The checks validate with the kit as it is in this repository, never the
   // copy in the agent's folder, which the agent could change.
-  const run = { repo, reportsDir, kitDir: join(repoRoot, 'agents', 'skills', 'agent-readiness'), kitSource: join(repoRoot, 'agents', 'skills'), kitInstalled: join(repo, '.claude', 'skills'), kit: c.kit, kitHashes, kitCommit: kitCommit.commit, kitDirty: kitCommit.dirty, steps };
+  const run = { homeSkillsBefore, homeSkillsAfter: homeSkills(), repo, reportsDir, kitDir: join(repoRoot, 'agents', 'skills', 'agent-readiness'), kitSource: join(repoRoot, 'agents', 'skills'), kitInstalled: join(repo, '.claude', 'skills'), kit: c.kit, kitHashes, kitCommit: kitCommit.commit, kitDirty: kitCommit.dirty, steps };
   // Nothing broke: the sample's tests after the conversion, before any check
   // reads the checkout. Only a run that got through its steps is tested.
   if (!isolation.length && !stopped) run.nothingBroke = await nothingBroke(repo, sampleHead);
