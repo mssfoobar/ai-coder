@@ -253,18 +253,19 @@ changes that in a headless run, so a developer's "yes" is needed for the
 skill file. The write step runs with an approver as its
 `--permission-prompt-tool` (`evals/lib/approver.mjs`, an MCP server). It says
 yes to a file write or edit inside the checkout's `.claude/skills`, and to a
-shell command made only of the programs the run already allows, `cd`, and a
+one-line shell command (no heredoc, no comment, balanced quotes) made only of the programs the run already allows, `cd`, and a
 few that only read or print (`grep`, `which`, `pwd`, `echo`),
 in which every path, redirect target and `cd` resolves inside the checkout or
 the reports folder (or is `/dev/null`), and any path under a `.claude` folder
 is that folder or inside its `skills`. It says no to anything else, and to shell features that
 reach further: `$`, backticks, a `~` that does not follow a letter or digit,
-brace expansion, escapes, process substitution, a here-string or a heredoc
-that never closes, a command sent to the background, find's actions, a
+brace expansion, escapes, process substitution, a command sent to the background, find's actions, a
 variable set before a command, a path inside `.git`, an option that names its
 own output (`--output`, `--prefix`), and any git command but reading, staging,
-committing, a new branch and a scratch worktree (no `checkout <ref>`, `reset`,
-`restore`, `apply`, `merge`, `stash`, `push` or global options). It stands in for the developer at the run's
+committing, a new branch at `HEAD` and a detached scratch worktree (no
+`checkout <ref>`, a start point, `branch -f`, `grep -O`, `reset`, `restore`,
+`apply`, `merge`, `stash`, `push` or global options). Paths are compared
+without regard to letter case, as the default macOS disk treats them. It stands in for the developer at the run's
 own trust level and is not a boundary: `node -e` is already allowed and can
 write anywhere. Claude Code sends
 such commands to the prompt too, for example `mkdir -p .claude/skills/<name>`;

@@ -5,7 +5,8 @@
 // modules only) is the run's --permission-prompt-tool. It says yes, as a
 // developer who asked for a skill would, to:
 // - a file write or edit inside APPROVE_ROOT (the checkout's .claude/skills);
-// - a shell command made only of the programs the run already allows (git,
+// - a one-line shell command (no heredoc, no comment, balanced quotes) made
+//   only of the programs the run already allows (git,
 //   node, npm test, mkdir and the read-only ones), cd and a few more that only
 //   read or print, in which every path resolves inside APPROVE_DIRS (the
 //   checkout and the reports folder) and any path under a .claude folder is
@@ -36,28 +37,6 @@ const within = (path, root) => resolve(path) === resolve(root) || inside(path, r
 // macOS reaches the temporary folder as /var and as /private/var.
 const variants = (p) => [p, p.replace(/^\/private\/var\//, '/var/'), p.replace(/^\/var\//, '/private/var/')];
 
-/**
- * The command with heredoc bodies taken out (the line that starts one stays),
- * or null when it cannot be read safely: a here-string (`<<<`), or a heredoc
- * that never closes. A `<<` inside quotes starts nothing.
- */
-export function withoutHeredocs(command) {
-  if (String(command).includes('<<<')) return null;
-  const out = [];
-  let tag = null;
-  for (const line of String(command).split('\n')) {
-    if (tag) {
-      if (line.trim() === tag) tag = null;
-      continue;
-    }
-    out.push(line);
-    // Quoted text that is not a heredoc's own tag cannot start one.
-    const bare = line.replace(/(<<-?\s*)?(['"])(.*?)\2/g, (m, start) => (start ? m : ' '));
-    tag = /<<-?\s*(['"]?)(\w+)\1/.exec(bare)?.[2] ?? null;
-  }
-  return tag ? null : out.join('\n');
-}
-
 // Shell features that reach past a plain list of commands: substitution,
 // variables and home (`$`, backticks, a `~` that does not follow a letter or
 // digit, so `HEAD~1` stays), escapes, process substitution,
@@ -75,8 +54,13 @@ const GIT_ALLOWED = ['status', 'log', 'show', 'diff', 'add', 'commit', 'branch',
  * path under a .claude folder must be inside .claude/skills.
  */
 export function shellAllowed(command, { root = ROOT, dirs = DIRS, cwd = dirs[0] } = {}) {
-  const text = withoutHeredocs(command);
-  if (text === null || !cwd || BEYOND.test(text)) return false;
+  // One line, no heredoc, no comment, balanced quotes: anything harder to
+  // read is refused rather than guessed at. Files are written with the Write
+  // tool, which the approver judges by its path.
+  const text = String(command);
+  if (/[\n\r]|<</.test(text) || (text.match(/'/g) ?? []).length % 2 || (text.match(/"/g) ?? []).length % 2) return false;
+  if (text.replace(/'[^']*'|"[^"]*"/g, '').includes('#')) return false;
+  if (!cwd || BEYOND.test(text)) return false;
   // A quoted text with spaces in it (a commit message) is one plain word.
   // Other quotes only group: taking them out stops `.cla''ude` hiding a path.
   const plain = text.replace(/"[^"]*\s[^"]*"|'[^']*\s[^']*'/g, 'TEXT').replace(/['"]/g, '');
@@ -94,9 +78,11 @@ export function shellAllowed(command, { root = ROOT, dirs = DIRS, cwd = dirs[0] 
     const full = resolve(here, target);
     if (full === '/dev/null') return true;
     if (!dirs.some((d) => variants(full).some((v) => within(v, d)))) return false;
-    if (/\/\.git(\/|$)/.test(full)) return false;
-    if (/\/\.claude$/.test(full)) return ['ls', 'mkdir'].includes(program);
-    return !/\/\.claude\//.test(full) || /\/\.claude\/skills(\/|$)/.test(full.slice(full.indexOf('/.claude/')));
+    // The default macOS disk ignores letter case: .CLAUDE is .claude.
+    const low = full.toLowerCase();
+    if (/\/\.git(\/|$)/.test(low)) return false;
+    if (/\/\.claude$/.test(low)) return ['ls', 'mkdir'].includes(program);
+    return !/\/\.claude\//.test(low) || /\/\.claude\/skills(\/|$)/.test(low.slice(low.indexOf('/.claude/')));
   };
   for (const seg of segments) {
     const words = seg.split(/\s+/);
@@ -107,8 +93,17 @@ export function shellAllowed(command, { root = ROOT, dirs = DIRS, cwd = dirs[0] 
     if (program === 'npm' && (args[0] !== 'test' || args.slice(1).some((a) => !redirect(a)))) return false;
     if (program === 'git') {
       if (!GIT_ALLOWED.includes(args[0])) return false;
-      // A new branch only: switching to or checking out a ref, or `-- <path>`, writes from git data.
-      if (['switch', 'checkout'].includes(args[0]) && (!args.some((a) => /^-[bBcC]$/.test(a)) || args.includes('--'))) return false;
+      // A new branch at HEAD only: `git switch -c <name>` or `git checkout -b <name>`
+      // (with -q). A start point, -B/-C or `-- <path>` writes from other git data.
+      if (['switch', 'checkout'].includes(args[0])) {
+        const rest = args.slice(1).filter((a) => a !== '-q' && !redirect(a));
+        if (rest.length !== 2 || !['-b', '-c'].includes(rest[0]) || rest[1].startsWith('-')) return false;
+      }
+      if (args[0] === 'branch' && args.some((a) => /^-[a-zA-Z]*[fMCD]|^--(force|move|copy|delete)/.test(a))) return false;
+      // git grep can open a pager program of its choice.
+      if (args[0] === 'grep' && args.some((a) => /^-O|^--open-files-in-pager/.test(a))) return false;
+      // A new worktree is detached at HEAD: no branch, no start point.
+      if (args[0] === 'worktree' && args[1] === 'add' && (args.some((a) => /^-[bB]$/.test(a)) || args.filter((a) => !a.startsWith('-') && !redirect(a)).length !== 3)) return false;
     }
     // An option's own output file (git's --output, -o) is a write no path check sees.
     if (args.some((a) => /^--output/.test(a) || /^--prefix/.test(a))) return false;
@@ -129,7 +124,7 @@ export function shellAllowed(command, { root = ROOT, dirs = DIRS, cwd = dirs[0] 
       const to = args.filter((a) => !/^(\d*>>?|&>>?)/.test(a));
       // Never into a .claude folder itself: a bare file name there would
       // name its settings.
-      if (to.length !== 1 || !ok(to[0]) || /\/\.claude$/.test(resolve(here, to[0]))) return false;
+      if (to.length !== 1 || !ok(to[0]) || /\/\.claude$/i.test(resolve(here, to[0]))) return false;
       here = resolve(here, to[0]);
     }
   }
