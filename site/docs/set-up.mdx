@@ -7,6 +7,7 @@ sidebar_label: Set up
 import Say from '@site/src/components/Say';
 import Shot from '@site/src/components/Shot';
 import { Criterion, InstallBlock, KitLine, Runs, StartHereSplit } from '@site/src/components/Facts';
+import { ReadsWhen } from '@site/src/components/Explain';
 import { InOut } from '@site/src/components/Figures';
 
 # Set your repository up
@@ -92,6 +93,15 @@ because a file that has to be edited every time the code changes will sooner or 
 its place the file has a link to where that fact is kept.
 
 <InOut />
+
+### Where the other rules go {#where}
+
+Not every rule belongs in the root file. A rule that matters only inside one folder goes in that
+folder's own `AGENTS.md`, and the steps of one kind of job go in a skill. The `agent-context` skill
+proposes which of these places a new rule goes in, and waits for your yes. What differs between
+them is when the agent reads each:
+
+<ReadsWhen />
 
 ### If your team uses Claude Code {#claude-md}
 
