@@ -74,7 +74,7 @@ export function frontMatter(text) {
     let value = kv[2].trim();
     // A plain value with ": " in it, or one that starts with a YAML indicator,
     // is not valid YAML, and Claude Code would not load the skill.
-    if (/^[^'">|].*:\s/.test(value) || /^[&*!%@`{[]/.test(value)) fields.invalid = [...(fields.invalid ?? []), kv[1]];
+    if (/^[^'">|].*:(\s|$)/.test(value) || /^[&*!%@`{[]/.test(value)) fields.invalid = [...(fields.invalid ?? []), kv[1]];
     if (/^[>|][-+]?$/.test(value) || value === '') {
       const block = [];
       while (i + 1 < lines.length && (/^\s+\S/.test(lines[i + 1]) || lines[i + 1].trim() === '')) block.push(lines[++i].trim());
@@ -180,6 +180,9 @@ export function shareMeasures(steps, approvalsLog) {
   const answers = existsSync(approvalsLog) ? readFileSync(approvalsLog, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
   return {
     coldTest: { ran: coldTest.subagent || coldTest.newSession, ...coldTest },
-    approvals: { allowed: answers.filter((a) => a.behavior === 'allow').length, denied: answers.filter((a) => a.behavior === 'deny').map((a) => `${a.tool} ${a.path ?? ''}`.trim()) },
+    approvals: {
+      allowed: answers.filter((a) => a.behavior === 'allow').map((a) => `${a.tool} ${a.path ?? a.command ?? ''}`.trim()),
+      denied: answers.filter((a) => a.behavior === 'deny').map((a) => `${a.tool} ${a.path ?? a.command ?? ''}`.trim()),
+    },
   };
 }

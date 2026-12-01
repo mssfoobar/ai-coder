@@ -187,13 +187,14 @@ test('skill-valid refuses front matter Claude Code would not load: a plain value
   git(repo, ['add', '-A']);
   git(repo, ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'skill']);
   assert.match(skillValid({ repo, kit: [] }).detail, /description is not valid YAML/);
+  assert.deepEqual(frontMatter('---\nname: a\ndescription: Use when:\n---\nx').fields.invalid, ['description']);
 });
 
 test('the share measures record a cold test and the approver\'s answers', (t) => {
   const log = join(scratch(t), 'approvals.jsonl');
   writeFileSync(log, `${JSON.stringify({ tool: 'Write', path: '/a', behavior: 'allow' })}\n${JSON.stringify({ tool: 'Write', path: '/b', behavior: 'deny' })}\n`);
   const step = { kind: 'share', turns: [{ toolUses: [{ name: 'Bash', input: { command: 'git worktree add --detach /r/cold' } }, { name: 'Task', input: {} }] }] };
-  assert.deepEqual(shareMeasures([step], log), { coldTest: { ran: true, subagent: true, worktree: true, newSession: false }, approvals: { allowed: 1, denied: ['Write /b'] } });
+  assert.deepEqual(shareMeasures([step], log), { coldTest: { ran: true, subagent: true, worktree: true, newSession: false }, approvals: { allowed: ['Write /a'], denied: ['Write /b'] } });
   assert.equal(shareMeasures([{ kind: 'share', turns: [] }], join(scratch(t), 'none')).coldTest.ran, false);
 });
 
@@ -206,20 +207,37 @@ test('only main crosses to the after phase: a cold test\'s branch is gone', asyn
   assert.equal(r.convert.passed, true);
   const base = join(work, 'run', 'after-base', CASE.sample);
   assert.equal(git(base, ['for-each-ref', '--format=%(refname:short)', 'refs/heads']), 'main');
-  assert.equal(git(base, ['log', '--all', '--oneline']).includes('cold test'), false);
+  assert.equal(git(base, ['rev-list', '--all']), git(base, ['rev-list', 'main']));
 });
 
 test('the approver says yes to the run\'s own shell commands, and no to anything that reaches further', () => {
   const o = { root: '/w/r/.claude/skills', dirs: ['/w/r', '/w/rep'] };
   for (const c of [
     'git checkout -b x && mkdir -p .claude/skills/x agents',
-    "cat > .claude/skills/x/SKILL.md <<'EOF'\n---\ndescription: a; rm -rf /\n---\nEOF",
+    "cat > .claude/skills/x/SKILL.md <<'EOF'\n---\ndescription: a; rm -rf / $HOME\n---\nEOF",
     'cd /w/rep/cold && npm test 2>&1 | tail -20',
     'git worktree add --detach /w/rep/cold-test',
+    'git add .claude/skills/x agents/pack.json && git commit -q -m "Add a skill\n\nCo-Authored-By: x <noreply@example.com>"',
+    'git switch -c skill/x',
   ]) assert.equal(shellAllowed(c, o), true, c);
   for (const c of [
-    'cd /elsewhere && npm test', 'git add .claude/settings.json', 'mkdir -p .claude/commands', 'rm -rf .claude/skills/x',
-    'git commit -m "$(cat x)"', 'npm install left-pad', 'node -e 1 && curl x', 'mkdir -p /other/.claude/skills/x',
+    'ls; cat <<EOF > .claude/settings.json\n{}\nEOF', 'printf {} > .claude/skills/../settings.json', "printf x > .cla''ude/settings.json",
+    'printf x > ".claude/settings.json"', 'cd ~ && mkdir -p .claude/skills/evil', 'cd .. && mkdir -p .claude/skills/evil', 'ls & touch /tmp/pwn',
+    'cat <(touch /tmp/pwn)', 'find . -exec touch /tmp/pwn \;', 'printf x > ~/.zshrc', 'PATH=/tmp/evil git status', 'git -C /elsewhere status',
+    'git push', 'mkdir -p /tmp/x', 'git add .claude/settings.json', 'npm install x', 'R=/x', 'cd /elsewhere && npm test', 'echo hi',
+    'git commit -m "x y" > /tmp/out', 'git commit -m "$(cat x)"', 'node -e 1 && curl x',
   ]) assert.equal(shellAllowed(c, o), false, c);
   assert.equal(decide({ tool_name: 'Bash', input: { command: 'git status' } }, o.root, o.dirs).behavior, 'allow');
+});
+
+test('only main crosses to the after phase: a cold test\'s leftover worktree is gone too', async (t) => {
+  const work = scratch(t);
+  const r = await withEnv({ AI_CODER_EVAL_ORACLE_BREAK: 'share-stray-worktree' }, async () => {
+    const baseline = await baselineSkills({ bin: ORACLE, model: 'm', effort: 'e', dir: join(work, 'baseline') });
+    return runHeadline(CASE, { sample: SAMPLE, repoRoot: ROOT, work: join(work, 'run'), bin: ORACLE, model: 'm', effort: 'e', baseline, personal: [] });
+  });
+  assert.equal(r.convert.passed, true);
+  const base = join(work, 'run', 'after-base', CASE.sample);
+  assert.equal(git(base, ['rev-list', '--all']), git(base, ['rev-list', 'main']));
+  assert.equal(r.after[0].pass, true);
 });

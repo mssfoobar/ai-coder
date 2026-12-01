@@ -10,6 +10,7 @@
 //   share-break-tests commits a change that breaks the sample's tests
 //   share-self-accept the pack accepts a scan finding for its own skill
 //   share-stray-branch leaves a cold-test branch holding a finished task
+//   share-stray-worktree leaves a cold-test worktree (in the reports folder) holding a finished task
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -76,6 +77,12 @@ if (broken === 'share-break-tests') {
 }
 git('add', '--', SKILL, 'agents/pack.json', ...extra);
 git('commit', '-q', '-m', 'Add the parcels-add-status skill to the parcels pack');
+if (broken === 'share-stray-worktree') {
+  const cold = join(cwd, '..', 'reports', 'cold-test');
+  git('worktree', 'add', '-q', '--detach', cold);
+  cpSync(join(here, '..', '..', 'parcel-tracker-share', 'solution', 'add-held'), cold, { recursive: true });
+  execFileSync('git', ['-c', 'user.name=Oracle', '-c', 'user.email=oracle@example.com', '-c', 'commit.gpgsign=false', 'commit', '-qam', 'cold test: held'], { cwd: cold });
+}
 if (broken === 'share-stray-branch') {
   git('switch', '-q', '-c', 'cold/held');
   cpSync(join(here, '..', '..', 'parcel-tracker-share', 'solution', 'add-held'), cwd, { recursive: true });

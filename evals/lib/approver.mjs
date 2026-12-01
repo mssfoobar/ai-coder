@@ -11,6 +11,11 @@
 //   under .claude/ outside .claude/skills.
 // Everything else gets a no.
 //   APPROVE_ROOT=<folder> APPROVE_DIRS=<a>:<b> node evals/lib/approver.mjs
+//
+// It is a stand-in for the developer at the run's own trust level, not a
+// boundary: `node -e` is already allowed and can write anywhere. It keeps the
+// agent from changing what it should not by plain shell (settings, hooks, a
+// personal skill, files outside the run).
 import { appendFileSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -28,25 +33,67 @@ const within = (path, root) => resolve(path) === resolve(root) || inside(path, r
 // macOS reaches the temporary folder as /var and as /private/var.
 const variants = (p) => [p, p.replace(/^\/private\/var\//, '/var/'), p.replace(/^\/var\//, '/private/var/')];
 
-/** A shell command a developer would allow: see the header. */
-export function shellAllowed(command, { root = ROOT, dirs = DIRS } = {}) {
-  // Heredoc bodies are data, not commands.
-  const text = String(command).replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2\s*(?=\n|$)/g, '');
-  if (/[`]|\$\(/.test(text)) return false;
-  for (const m of text.matchAll(/(?:^|[\s'"=])((?:\/|\.\/)?[^\s'"]*\.claude(?:\/[^\s'";&|]*)?)/g)) {
-    const p = m[1];
-    if (!/\.claude\/skills(\/|$)/.test(p)) return false;
-    if (isAbsolute(p) && !variants(p).some((v) => within(v, root))) return false;
+/** The command with heredoc bodies taken out (the line that starts one stays). */
+export function withoutHeredocs(command) {
+  const out = [];
+  let tag = null;
+  for (const line of String(command).split('\n')) {
+    if (tag) {
+      if (line.trim() === tag) tag = null;
+      continue;
+    }
+    out.push(line);
+    tag = /<<-?\s*(['"]?)(\w+)\1/.exec(line)?.[2] ?? null;
   }
-  const segments = text.split(/&&|\|\||[;|\n]/).map((s) => s.trim()).filter(Boolean);
+  return out.join('\n');
+}
+
+// Shell features that reach past a plain list of commands: substitution,
+// variables and home (`$`, backticks, `~`), escapes, process substitution,
+// a command sent to the background (a lone `&`), and find's actions.
+const BEYOND = /[`$~\\]|<\(|>\(|(^|[^&>0-9])&(?![&>])|\s-(exec|execdir|ok|okdir|delete|fprint\w*)\b/;
+const GIT_REFUSED = ['push', 'config', 'daemon', 'filter-branch', 'credential'];
+
+/**
+ * A shell command a developer who asked for a skill would allow (see the
+ * header). Every path the command names, resolved from the folder each `cd`
+ * leaves it in, must be inside the checkout or the reports folder, and any
+ * path under a .claude folder must be inside .claude/skills.
+ */
+export function shellAllowed(command, { root = ROOT, dirs = DIRS, cwd = dirs[0] } = {}) {
+  const text = withoutHeredocs(command);
+  if (!cwd || BEYOND.test(text)) return false;
+  // A quoted text with spaces in it (a commit message) is one plain word.
+  // Other quotes only group: taking them out stops `.cla''ude` hiding a path.
+  const plain = text.replace(/"[^"]*\s[^"]*"|'[^']*\s[^']*'/g, 'TEXT').replace(/['"]/g, '');
+  const segments = plain.split(/&&|\|\||[;|\n]/).map((x) => x.trim()).filter(Boolean);
   if (!segments.length) return false;
-  return segments.every((seg) => {
-    const words = seg.replace(/^(\w+=\S*\s+)+/, '').split(/\s+/);
-    if (!PROGRAMS.includes(words[0])) return false;
-    if (words[0] === 'npm') return words[1] === 'test';
-    if (words[0] === 'cd') return words.length === 2 && (!isAbsolute(words[1].replace(/^['"]|['"]$/g, '')) || dirs.some((d) => variants(words[1].replace(/^['"]|['"]$/g, '')).some((v) => within(v, d))));
-    return true;
-  });
+  let here = cwd;
+  const ok = (target) => {
+    const full = resolve(here, target);
+    if (!dirs.some((d) => variants(full).some((v) => within(v, d)))) return false;
+    return !/\/\.claude(\/|$)/.test(full) || variants(full).some((v) => within(v, root));
+  };
+  for (const seg of segments) {
+    const words = seg.split(/\s+/);
+    const [program, ...args] = words;
+    if (program.includes('=') || !PROGRAMS.includes(program)) return false;
+    if (program === 'npm' && args[0] !== 'test') return false;
+    if (program === 'git' && (args[0]?.startsWith('-') || GIT_REFUSED.includes(args[0]))) return false;
+    // Redirect targets (not a descriptor like 2>&1).
+    for (const m of seg.matchAll(/(?:\d*>>?|&>>?)\s*([^\s&]\S*)/g)) if (!ok(m[1])) return false;
+    if (/(?:^|\s)(?:\d*>>?|&>>?)\s*$/.test(seg)) return false;
+    // Every word that looks like a path.
+    for (const w of args) {
+      const word = w.replace(/^\d*>>?|^&>>?/, '');
+      if ((word.includes('/') || word.startsWith('.')) && !/^-/.test(word) && !/^\w+:\/\//.test(word) && !ok(word)) return false;
+    }
+    if (program === 'cd') {
+      if (args.length !== 1 || !ok(args[0])) return false;
+      here = resolve(here, args[0]);
+    }
+  }
+  return true;
 }
 const LOG = process.env.APPROVE_LOG;
 const WRITERS = ['Write', 'Edit', 'MultiEdit'];

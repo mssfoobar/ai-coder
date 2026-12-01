@@ -251,13 +251,19 @@ changes that in a headless run, so a developer's "yes" is needed for the
 skill file. The write step runs with an approver as its
 `--permission-prompt-tool` (`evals/lib/approver.mjs`, an MCP server). It says
 yes to a file write or edit inside the checkout's `.claude/skills`, and to a
-shell command made only of the programs the run already allows (plus `cd`
-into the checkout or the reports folder) that names nothing under `.claude/`
-outside `.claude/skills`. It says no to everything else. Claude Code sends
+shell command made only of the programs the run already allows (plus `cd`)
+in which every path, redirect target and `cd` resolves inside the checkout or
+the reports folder, and any path under a `.claude` folder inside
+`.claude/skills`. It says no to anything else, and to shell features that
+reach further: `$`, backticks, `~`, escapes, process substitution, a command
+sent to the background, find's actions, a variable set before a command, and
+git's global options or `push`. It stands in for the developer at the run's
+own trust level and is not a boundary: `node -e` is already allowed and can
+write anywhere. Claude Code sends
 such commands to the prompt too, for example `mkdir -p .claude/skills/<name>`;
 the second real set, whose approver allowed only file writes, could not
 branch or commit and stopped at the write step. Each answer goes to `transcripts/approvals.jsonl`, and the
-result's `measures.share.approvals` counts them. The first real set, without
+result's `measures.share.approvals` lists them (the tool and the path or command). The first real set, without
 the approver, stopped at the write step in all three runs.
 
 The write step also records `measures.share.coldTest`: whether the agent ran
