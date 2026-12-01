@@ -48,7 +48,7 @@ framework or platform to use it.
   and no more words than the thought needs. Let each sentence be as long as its
   thought: keep a reason beside what it explains, and keep separate thoughts
   apart. Before you write prose for this repository or its site, skill text
-  included, read `WRITING.md`, which shows this with examples. Check a
-  finished page or document with the `humanizer` skill.
+  included, read `WRITING.md`, which shows this with examples. When you finish
+  a page or a document, check what you wrote with the `humanizer` skill.
 - Keep each fact in one place. Before adding a rule, look for a mechanism that
   removes the problem.

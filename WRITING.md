@@ -45,7 +45,7 @@ After:
 
 > The importer reads the file once and keeps every row in memory, because
 > reading a large file twice is slow. That takes more memory than the size of
-> the file, so give it twice that.
+> the file, so give it twice the file's size.
 
 The first version runs an explanation and an instruction into one chain, and
 the reader cannot tell where the instruction starts. Join two statements only when you know how they relate: a "so" or a
@@ -123,8 +123,9 @@ Before:
 After:
 
 > The check catches secrets in the formats it knows, such as cloud access keys
-> and private key files. It will miss a password someone typed into a
-> configuration file, so a reviewer still needs to look.
+> and private key files, before they reach the repository. It will miss a
+> password someone typed into a configuration file, so a reviewer still needs
+> to look.
 
 The reader will rely on what you wrote, so tell them how far they can.
 
@@ -133,9 +134,13 @@ The reader will rely on what you wrote, so tell them how far they can.
 The pairs show a direction and are not a pattern to copy. If you are unsure
 about a passage, read it as the person it is for.
 
-When a page or a document is finished, run the `humanizer` skill over it
-(`.claude/skills/humanizer`, installed from the kit's registry). This file is
-for writing the draft, and the skill is a check afterwards: it looks for marks
-of machine writing that the pairs do not cover, such as stock phrases and
-staged openings. Where the text is vague it may add a specific detail. Keep
-one only when a file in this repository backs it.
+When you finish a page or a document, run the `humanizer` skill over what you
+wrote. The skill is the file `.claude/skills/humanizer/SKILL.md`, installed
+from the kit's registry; if your tool does not load skills from that folder,
+read the file and follow it. This file is for writing the draft, and the skill
+is a check afterwards: it finds and rewrites marks of machine writing that the
+pairs do not cover, such as stock phrases and a contrast with something nobody
+claimed. Where the text is vague it may add a specific detail, which you keep
+only when a file in this repository backs it. If its rewrite goes against a
+pair here, the pair decides. Leave skill text out of the check, because a
+rewrite there can change what an agent does.
