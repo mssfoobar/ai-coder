@@ -6,9 +6,10 @@ set -eu
 cd "$(dirname "$0")"
 
 # No file over 1 MB: a large file slows every clone, and nobody can review it.
-# Tracked files and new ones git does not ignore.
+# Tracked files and new ones git does not ignore. -z keeps each name as it is
+# (git would quote one with a space, a quote or a non-ASCII letter).
 limit=1048576
-big=$(git ls-files --cached --others --exclude-standard | while IFS= read -r f; do
+big=$(git ls-files -z --cached --others --exclude-standard | tr '\0' '\n' | while IFS= read -r f; do
   if [ -f "$f" ] && [ "$(wc -c < "$f")" -gt "$limit" ]; then printf '%s\n' "$f"; fi
 done)
 if [ -n "$big" ]; then
