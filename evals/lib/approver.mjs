@@ -26,7 +26,7 @@ const DIRS = (process.env.APPROVE_DIRS ?? '').split(':').filter(Boolean).map((d)
 // The programs the run's --allowedTools already allow (claude.mjs), and cd.
 // The programs the run's --allowedTools already allow (claude.mjs), cd, and
 // a few that only read or print.
-const PROGRAMS = ['git', 'node', 'mkdir', 'ls', 'cat', 'head', 'tail', 'wc', 'find', 'printf', 'npm', 'cd', 'grep', 'which', 'pwd', 'echo', 'sort', 'uniq'];
+const PROGRAMS = ['git', 'node', 'mkdir', 'ls', 'cat', 'head', 'tail', 'wc', 'find', 'printf', 'npm', 'cd', 'grep', 'which', 'pwd', 'echo'];
 
 const inside = (path, root) => {
   const rel = relative(root, resolve(path));
@@ -52,9 +52,9 @@ export function withoutHeredocs(command) {
 }
 
 // Shell features that reach past a plain list of commands: substitution,
-// variables and home (`$`, backticks, `~`), escapes, process substitution,
+// variables and home (`$`, backticks, a word that starts with `~`), escapes, process substitution,
 // a command sent to the background (a lone `&`), and find's actions.
-const BEYOND = /[`$~\\]|<\(|>\(|(^|[^&>0-9])&(?![&>])|\s-(exec|execdir|ok|okdir|delete|fprint\w*)\b/;
+const BEYOND = /[`$\\]|(^|[\s=:])~|<\(|>\(|(^|[^&>0-9])&(?![&>])|\s-(exec|execdir|ok|okdir|delete|fprint\w*)\b/;
 const GIT_REFUSED = ['push', 'config', 'daemon', 'filter-branch', 'credential'];
 
 /**
@@ -97,7 +97,9 @@ export function shellAllowed(command, { root = ROOT, dirs = DIRS, cwd = dirs[0] 
     }
     if (program === 'cd') {
       const to = args.filter((a) => !/^(\d*>>?|&>>?)/.test(a));
-      if (to.length !== 1 || !ok(to[0])) return false;
+      // Never into a .claude folder itself: a bare file name there would
+      // name its settings.
+      if (to.length !== 1 || !ok(to[0]) || /\/\.claude$/.test(resolve(here, to[0]))) return false;
       here = resolve(here, to[0]);
     }
   }

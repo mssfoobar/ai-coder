@@ -49,7 +49,7 @@ them. Ask only what the repository does not already show:
 - The repository's GitHub address, if the pack needs one and git shows none.
 
 Say what you found in step 1 first, so the team corrects it rather than
-repeats it, and end the message with the questions.
+repeats it. End the message with the questions, with nothing after them.
 
 ## 3. Write the skill
 
