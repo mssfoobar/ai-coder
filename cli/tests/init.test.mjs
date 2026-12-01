@@ -126,6 +126,16 @@ test('./check is executable, passes on the new repository and fails on a file ov
   const big = run();
   assert.equal(big.status, 1);
   assert.match(big.stdout + big.stderr, /big\.bin/);
+  // A name git would quote (non-ASCII, a quote, a space) is still checked.
+  git(dir, 'rm', '-q', '--cached', '--ignore-unmatch', 'big.bin');
+  writeFileSync(join(dir, 'big.bin'), 'small');
+  for (const name of ['café.bin', 'q"uote.bin', 'big file.bin']) {
+    writeFileSync(join(dir, name), Buffer.alloc(2 * 1024 * 1024));
+    const r = run();
+    assert.equal(r.status, 1, `${name} over 1 MB fails ./check`);
+    assert.ok((r.stdout + r.stderr).includes(name), `names ${name}`);
+    writeFileSync(join(dir, name), 'small');
+  }
   // Ignored files are not the repository's: a large one is fine.
   writeFileSync(join(dir, '.env'), 'x'.repeat(2 * 1024 * 1024));
   git(dir, 'rm', '-q', '--cached', '--ignore-unmatch', 'big.bin');
@@ -158,6 +168,14 @@ test('a scan that fails leaves nothing behind in a folder init made', LIMIT, (t)
   const dir = join(scratch(t, 'parent-'), 'x');
   assert.throws(() => initRepo({ dir, purpose: 'p', packFile: kitPack(t), scanner: FAKE_SCANNER, npx: FAKE_NPX, env: { ...ENV, FAKE_SCANNER_MODE: 'finding' } }));
   assert.equal(existsSync(dir), false);
+});
+
+test('a failure in a folder that was already there keeps the folder and its .git, and nothing else', LIMIT, (t) => {
+  const dir = scratch(t, 'kept-');
+  git(dir, 'init', '-q');
+  assert.throws(() => initRepo({ dir, purpose: 'p', packFile: kitPack(t), scanner: FAKE_SCANNER, env: { ...ENV, FAKE_SCANNER_MODE: 'finding' } }));
+  assert.deepEqual(readdirSync(dir), ['.git']);
+  assert.equal(spawnSync('git', ['rev-parse', '--git-dir'], { cwd: dir, encoding: 'utf8' }).status, 0);
 });
 
 test('a second skills install over the new repository changes nothing', LIMIT, (t) => {
