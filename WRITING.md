@@ -10,6 +10,10 @@ writing is chopped into short statements, the facts survive but the words that
 related them ("because", "so", "but", "unless") are lost, and the reader has to
 work the argument out again.
 
+The examples are about sentences, but the first thing to settle is who is
+reading and what they came to do. Start from that, and from their problem when
+they have one, before you describe what was built.
+
 ## Keep a reason beside what it explains
 
 Before:
@@ -20,11 +24,12 @@ Before:
 
 After:
 
-> Run the migration on a copy of the database first. It locks the orders table
-> and nobody can place an order until it finishes, so you need the copy to show
-> you how long that will be.
+> Run the migration on a copy of the database first. The migration locks the
+> orders table and nobody can place an order until it finishes, so you need the
+> copy to show you how long that will be.
 
-The first version gives four facts and leaves the reader to find the argument.
+The first version states each fact alone and leaves the reader to find the
+argument.
 The second keeps the instruction short, because that thought is short, and puts
 the reason in one sentence.
 
@@ -39,11 +44,11 @@ Before:
 After:
 
 > The importer reads the file once and keeps every row in memory, because
-> reading a large file twice is slow. Give it twice the file's size in memory.
+> reading a large file twice is slow. That takes more memory than the size of
+> the file, so give it twice that.
 
-Joining is not a goal either. The first version runs an explanation and an
-instruction into one chain, and the reader cannot tell where the instruction
-starts. Join two statements only when you know how they relate: a "so" or a
+The first version runs an explanation and an instruction into one chain, and
+the reader cannot tell where the instruction starts. Join two statements only when you know how they relate: a "so" or a
 "but" that you guessed tells the reader something nobody checked.
 
 ## Cut the words that tell the reader nothing
@@ -97,15 +102,17 @@ their sound, when the reader wanted to know what the script does.
 Before:
 
 > There are three things to know about the cache. First, each user has their
-> own. Second, an entry expires after an hour. Third, a deploy clears it.
+> own. Second, an entry expires after an hour. Third, a deploy clears every
+> user's cache.
 
 After:
 
 > Each user has their own cache. An entry lasts an hour, and a deploy clears
-> every user's cache at once.
+> every user's cache.
 
 Numbering helps when the reader must do steps in order or will refer back to
-one of them. Here the count gives the reader nothing to use.
+one of them. Here the count gives the reader nothing to use, and neither does
+"two things go wrong" ahead of a sentence that names both.
 
 ## Say where it stops working
 
@@ -124,5 +131,4 @@ The reader will rely on what you wrote, so tell them how far they can.
 ## Using these
 
 The pairs show a direction and are not a pattern to copy. If you are unsure
-about a passage, read it as the person it is for: someone capable who was not
-here when the work was done.
+about a passage, read it as the person it is for.

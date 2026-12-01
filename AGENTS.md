@@ -47,7 +47,7 @@ framework or platform to use it.
 - Write for a reader who is new to this: plain words, one term for one thing,
   and no more words than the thought needs. Let each sentence be as long as its
   thought: keep a reason beside what it explains, and keep separate thoughts
-  apart. Read `WRITING.md` before you write anything a person will read; it
-  shows this and the other habits to avoid.
+  apart. Before you write prose for this repository or its site, skill text
+  included, read `WRITING.md`, which shows this with examples.
 - Keep each fact in one place. Before adding a rule, look for a mechanism that
   removes the problem.
