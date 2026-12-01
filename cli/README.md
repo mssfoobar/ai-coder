@@ -172,7 +172,10 @@ a later change to the file would pass under the old approval.
 To record or refresh a hash, after reading the file:
 
 - `aikit hash <skill folder> --files` prints every file's hash
-  (`fileHashes`, by path in the skill);
+  (`fileHashes`, by path in the skill). It hashes the folder it is given, so on
+  a checkout of a skill at its repository's root it covers the whole root: each
+  listed file's own hash is right, and the skill's `hash` is not. Take that
+  from `--write-hashes`;
 - `aikit skills reviews --pack <file> [--json]` fetches each skill at its pin
   and lists every entry as `ok`, `changed` or `missing`, with the file's current
   hash. It exits 1 while any entry needs a new review.
