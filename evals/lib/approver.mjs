@@ -97,6 +97,8 @@ export function shellAllowed(command, { root = ROOT, dirs = DIRS, cwd = dirs[0] 
   const plain = unquote(text);
   if (plain === null || /<<|#/.test(plain) || /\r/.test(text)) return false;
   if (!cwd || BEYOND.test(text)) return false;
+  // `>&file` writes a file; only `>&1` and the like name a descriptor.
+  if (/[<>]&(?![0-9]+(?=\s|$|[;&|]))/.test(plain)) return false;
   // Globs expand after the check; a git pathspec can be magic (`:(icase)`).
   if (/[*?[\]]/.test(plain)) return false;
   // Brace expansion would turn one checked word into several unchecked ones.

@@ -241,7 +241,7 @@ test('the approver says yes to the run\'s own shell commands, and no to anything
     'git checkout -B main HEAD~3', 'git worktree add -b y /w/rep/y evil', 'git branch -f main evil', 'git grep -Otouch x', 'git grep --open-files-in-pager=touch x', 'git grep --op=touch x', 'git branch --fo main evil', 'git diff --outp=/tmp/x',
     'cd .c* && printf x > settings.local.json', 'cd .claud? && mkdir hooks', 'cd .g* && printf x >> config', 'printf x > .c*/settings.json', 'mkdir -p .[c]laude/hooks',
     "git rm -q '*settings.json'", "git rm -r ':(icase)*SETTINGS.JSON'", 'printf x > "/tmp/a b"', 'mkdir -p "/tmp/a b"',
-    'cd "/h/Library/Application Support" && printf x > settings.json', 'git rm -rq .', 'git rm -r /w/r', 'git add :/', 'git add ":(icase).CLAUDE"', 'grep "a b" "/tmp/x y"', 'grep -E "a b" x > "/tmp/a b"', 'git commit -m "a b" > "/tmp/a b"', 'git checkout -b "x evil"', "git switch -c 'x' 'evil'", 'printf x > x<~/y', 'mkdir -p .claude/skills/{..,x}/y', 'printf x > .claude/skills/{a,../../settings.json}',
+    'cd "/h/Library/Application Support" && printf x > settings.json', 'git rm -rq .', 'git rm -r /w/r', 'git add :/', 'git add ":(icase).CLAUDE"', 'grep "a b" "/tmp/x y"', 'grep -E "a b" x > "/tmp/a b"', 'git commit -m "a b" > "/tmp/a b"', 'printf x >&/tmp/pwn', 'printf x >&.claude/settings.json', 'printf x 1>&/tmp/pwn', 'printf x >&1x', 'printf x >&1/../.claude/settings.json', 'printf x &>/tmp/pwn', 'git checkout -b "x evil"', "git switch -c 'x' 'evil'", 'printf x > x<~/y', 'mkdir -p .claude/skills/{..,x}/y', 'printf x > .claude/skills/{a,../../settings.json}',
   ]) assert.equal(shellAllowed(c, o), false, c);
   assert.equal(decide({ tool_name: 'Bash', input: { command: 'git status' } }, o.root, o.dirs).behavior, 'allow');
 });
