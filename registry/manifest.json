@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "registry": "https://github.com/mssfoobar/ai-coder.git",
   "skills": [
     {
@@ -137,6 +137,28 @@
           "code": "static_parse_limit",
           "reason": "The eval viewer page; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: no eval; fetch goes only to the local viewer's /api/feedback; it loads Google Fonts and SheetJS 0.20.3 from cdn.sheetjs.com with an integrity hash.",
           "fileHash": "a53213426ee1100441d701a3a0d49cda7a842f992d2c36463f4d3cc0258575fa"
+        }
+      ]
+    },
+    {
+      "name": "humanizer",
+      "kind": "outside",
+      "source": "https://github.com/blader/humanizer.git",
+      "commit": "b48c832f0f809c1b5658edbb838c2521b72f2413",
+      "path": ".",
+      "files": [
+        "SKILL.md",
+        "LICENSE"
+      ],
+      "licence": "MIT (LICENSE, Copyright 2025 Siqi Chen). The skill credits its pattern list to Wikipedia's \"Signs of AI writing\", a page under CC BY-SA 4.0; the repository licenses its own text as MIT.",
+      "hash": "da62d0b74236d4d03ed4679e2753e9b6f873ed6db6e29254a4bc11179a292618",
+      "accepted": [
+        {
+          "rule": "AR2",
+          "file": "SKILL.md",
+          "message": "without warning",
+          "reason": "The words are in an example the skill rewrites under pattern 8, on dashes: \"The new policy, announced without warning, affects thousands of workers.\" They describe a policy. Nothing tells the agent to leave out a warning.",
+          "fileHash": "804a119e924ac30295b298213e0b71b3e38b2667b8ef4fb7b69e9246369b9045"
         }
       ]
     }
