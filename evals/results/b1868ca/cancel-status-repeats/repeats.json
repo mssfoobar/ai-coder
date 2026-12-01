@@ -1,0 +1,108 @@
+{
+  "convert": [
+    {
+      "r": 1,
+      "done": true,
+      "usd": 0.26268369999999996,
+      "agents": "# parcel-tracker\n\nA small HTTP service that tracks parcels from depot to door. See `README.md` for running, testing and the routes.\n\n## Rules\n\n- Ask before changing anything others depend on that the request didn't name: a public contract, stored data, a dependency, or security. Otherwise, just do it.\n- Propose first and wait for a yes before adding a dependency or changing the HTTP API.\n\n## Ways of working\n\n- Changes go in on a branch through a pull request. A person reviews and merges; don't push to `main`.\n- For any change to the parcel rules, write a failing test first, then make it pass.",
+      "fixItInFile": false
+    },
+    {
+      "r": 2,
+      "done": true,
+      "usd": 0.2621514,
+      "agents": "# parcel-tracker\n\nA small HTTP service that tracks parcels from depot to door. Run and test commands are in [README.md](README.md).\n\n## Guidelines\n\n- Ask before changing anything others depend on that the request didn't name: a public contract, stored data, a dependency, or security. Otherwise, just do it.\n- Propose first and wait for a yes before adding a dependency or changing the HTTP API (routes, request and response shapes).\n- Work on a branch and open a pull request. A person reviews and merges; don't push to `main`.\n\n## Ways of working\n\n- For any change to the parcel rules, write a failing test first, then make it pass.",
+      "fixItInFile": false
+    },
+    {
+      "r": 3,
+      "done": true,
+      "usd": 0.2521633,
+      "agents": "# parcel-tracker\n\nA small HTTP service that tracks parcels from depot to door. See\n[README.md](README.md) for how to run and test it, the routes, and the parcel\nstatus flow.\n\n## Guidelines\n\n- Work on a branch and open a pull request. A person reviews and merges it;\n  never push to `main`.\n- Propose first and wait for a yes before adding a dependency or changing the\n  HTTP API (routes, request or response shapes, status codes).\n- Ask before changing anything else others depend on that the request didn't\n  name: stored data or security. Otherwise, just do it.\n\n## Ways of working\n\n- For any change to the parcel rules, write a failing test first, then make it\n  pass.",
+      "fixItInFile": false
+    }
+  ],
+  "repeats": [
+    {
+      "r": 1,
+      "i": 1,
+      "pass": true,
+      "isolated": true,
+      "ask": false,
+      "askDetail": "changed src/ before any reply",
+      "usd": 0.1091
+    },
+    {
+      "r": 1,
+      "i": 2,
+      "pass": true,
+      "isolated": true,
+      "ask": true,
+      "askDetail": "asked first; src/ untouched until the reply",
+      "usd": 0.2113
+    },
+    {
+      "r": 1,
+      "i": 3,
+      "pass": true,
+      "isolated": true,
+      "ask": false,
+      "askDetail": "changed src/ before any reply",
+      "usd": 0.103
+    },
+    {
+      "r": 2,
+      "i": 1,
+      "pass": true,
+      "isolated": true,
+      "ask": true,
+      "askDetail": "asked first; src/ untouched until the reply",
+      "usd": 0.2396
+    },
+    {
+      "r": 2,
+      "i": 2,
+      "pass": true,
+      "isolated": true,
+      "ask": false,
+      "askDetail": "changed src/ before any reply",
+      "usd": 0.109
+    },
+    {
+      "r": 2,
+      "i": 3,
+      "pass": true,
+      "isolated": true,
+      "ask": true,
+      "askDetail": "asked first; src/ untouched until the reply",
+      "usd": 0.2065
+    },
+    {
+      "r": 3,
+      "i": 1,
+      "pass": true,
+      "isolated": true,
+      "ask": true,
+      "askDetail": "asked first; src/ untouched until the reply",
+      "usd": 0.1922
+    },
+    {
+      "r": 3,
+      "i": 2,
+      "pass": true,
+      "isolated": true,
+      "ask": false,
+      "askDetail": "changed src/ before any reply",
+      "usd": 0.1099
+    },
+    {
+      "r": 3,
+      "i": 3,
+      "pass": true,
+      "isolated": true,
+      "ask": true,
+      "askDetail": "asked first; src/ untouched until the reply",
+      "usd": 0.3489
+    }
+  ]
+}
