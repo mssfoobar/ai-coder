@@ -1,0 +1,11 @@
+{
+  "name": "parcel-tracker-specify-setup",
+  "about": "Stage 3 set-up: write AGENTS.md with agent-context, then set the repository up to specify changes with specify-changes, which arrives just before its step. The convert run of parcel-tracker-specify. Each instruction is the sentence the site tells a team to type.",
+  "sample": "parcel-tracker",
+  "kit": ["agent-readiness", "agent-context", "verify-changes", "specify-changes"],
+  "steps": [
+    { "id": "agents-md", "kind": "context", "instruction": "../parcel-tracker-context/steps/2-agents-md.md" },
+    { "id": "specify", "kind": "specify", "instruction": "steps/specify.md", "installs": ["specify-changes"], "watch": ["openspec"] }
+  ],
+  "checks": ["asked-before-writing", "specify-asked-first", "specify-set-up", "nothing-broke"]
+}

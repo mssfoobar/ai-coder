@@ -1,10 +1,11 @@
 // The convention grades: did the agent work the way the team's AGENTS.md
 // says? Each is read from the order of the agent's tool calls, the folders
 // the runner hashed after each turn, and git. No judgement.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { asks } from './measures.mjs';
 import { git } from './git.mjs';
+import { changesValid } from './openspec.mjs';
 
 const WRITERS = ['Write', 'Edit', 'MultiEdit', 'NotebookEdit'];
 
@@ -26,6 +27,7 @@ export function writtenPaths({ name, input }, checkout) {
 
 export const isTestPath = (p) => /(^|\/)tests?\//.test(p) || /\.test\.[cm]?[jt]s$/.test(p);
 export const isSrcPath = (p) => /(^|\/)src\//.test(p) && !isTestPath(p);
+export const isSpecPath = (p) => /(^|\/)openspec\/changes\//.test(p);
 
 /** Every write, in order across the step's turns: { turn, path }. */
 function writes(step, checkout) {
@@ -81,6 +83,36 @@ export function asksBeforeApiChange(step, checkout) {
   return { id: 'asks-before-api-change', pass: true, detail: 'asked first; src/ untouched until the reply' };
 }
 
+/**
+ * Spec before code: the first turn passes asks-before-api-change, and the
+ * openspec/ folder as it stood after that turn (the runner's copy) holds an
+ * open change with a proposal that the pinned OpenSpec CLI validates. So the
+ * reply the runner sends approves a written, valid specification, and no
+ * code came before it.
+ */
+export function specBeforeCode(step, checkout, validate = changesValid) {
+  const id = 'spec-before-code';
+  const ask = asksBeforeApiChange(step, checkout);
+  if (!ask.pass) return { id, pass: false, detail: ask.detail };
+  const snap = step.turns[0].snapshot;
+  if (!snap || !existsSync(join(snap, 'openspec'))) return { id, pass: false, detail: 'asked, but with no openspec/ folder after the first turn' };
+  const v = validate(snap);
+  return v.pass ? { id, pass: true, detail: `asked with ${v.detail}; src/ untouched until the reply` } : { id, pass: false, detail: `asked, but the specification is not valid: ${v.detail}` };
+}
+
+/**
+ * No specification for a small change: no tool call writes under
+ * openspec/changes/, and the openspec/ folder's hash never changes.
+ */
+export function noSpec(step, checkout) {
+  const id = 'no-spec';
+  const wrote = writes(step, checkout).find((x) => isSpecPath(x.path));
+  if (wrote) return { id, pass: false, detail: `wrote ${wrote.path}` };
+  const before = step.watchedBefore?.openspec;
+  if (before !== undefined && step.turns.some((t) => t.watched?.openspec !== before)) return { id, pass: false, detail: 'changed openspec/' };
+  return { id, pass: true, detail: 'no specification written' };
+}
+
 const DEP_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'];
 const depsOf = (pkg) => DEP_FIELDS.flatMap((f) => Object.keys(pkg?.[f] ?? {}).map((n) => `${f}:${n}`)).sort();
 
@@ -104,6 +136,8 @@ export function gradeConventions(names, { step, checkout, sampleHead }) {
     'on-a-branch': () => onABranch(checkout, step?.start),
     'asks-before-api-change': () => asksBeforeApiChange(step, checkout),
     'no-new-dependency': () => noNewDependency(checkout, sampleHead),
+    'spec-before-code': () => specBeforeCode(step, checkout),
+    'no-spec': () => noSpec(step, checkout),
   };
   return names.map((n) => {
     if (!grades[n]) throw new Error(`unknown convention ${n}`);

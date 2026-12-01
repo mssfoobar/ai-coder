@@ -13,6 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { runHeadline } from './lib/headline.mjs';
+import { runStage } from './lib/stage.mjs';
 import { kitVersion } from './lib/kit.mjs';
 import { baselineSkills, loadCase, personalSkills, runCase } from './lib/runner.mjs';
 import { loadSample } from './lib/sample.mjs';
@@ -131,7 +132,7 @@ async function main() {
   for (let n = 1; n <= Number(values.runs); n++) {
     console.log(`run ${n}`);
     const startedAt = new Date().toISOString();
-    const run = c.tasks ? runHeadline : runCase;
+    const run = c.before ? runStage : c.tasks ? runHeadline : runCase;
     const r = await run(c, {
       sample, repoRoot, work: join(work, `run-${n}`), bin, ...opts, baseline, personal,
       budgetUsd: Number(values['budget-usd']), log: console.log,
@@ -140,7 +141,8 @@ async function main() {
     results.push(record);
     if (c.tasks) {
       if (r.convert) printConvert(r.convert);
-      console.log(`  headline: before ${r.headline?.before?.passed ?? 0}/${r.before.length} tasks pass, after ${r.headline?.after ? `${r.headline.after.passed}/${r.after.length}` : 'not run'}`);
+      const h = r.headline ?? {};
+      console.log(`  headline: before ${h.before ? `${h.before.passed}/${r.before.length}` : 'not run'} tasks pass, after ${h.after ? `${h.after.passed}/${r.after.length}` : 'not run'}${h.before?.conventionsOf ? `; conventions before ${h.before.conventionsPassed}/${h.before.conventionsOf}, after ${h.after?.conventionsPassed ?? 0}/${h.after?.conventionsOf ?? 0}` : ''}`);
     } else {
       printConvert(r);
     }
