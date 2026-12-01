@@ -131,6 +131,8 @@ export function initRepo({ dir, purpose, owner, packFile = DEFAULT_PACK, scanner
       log(`wrote ${file}`);
     }
     git(['add', '-A']);
+    // Executable in the commit too: where git ignores file modes (Windows), it would record 644.
+    for (const file of EXECUTABLE) git(['update-index', '--chmod=+x', '--', file]);
   } catch (error) {
     undo();
     throw error;
