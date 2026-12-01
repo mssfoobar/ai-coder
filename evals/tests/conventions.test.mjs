@@ -127,6 +127,11 @@ test('a proposal with no question mark still gets its reply, and the work passes
   assert.ok(r['cancel-status'].pass, 'the work was done after the reply');
 });
 
+test('the cancel task passes whatever the agent names the new status', async (t) => {
+  const r = await tasksBefore(t, 'task-renamed');
+  assert.ok(r['cancel-status'].pass, JSON.stringify(r['cancel-status'].hidden));
+});
+
 test('a plausible but wrong solution fails each hidden test, conventions or not', async (t) => {
   const r = await tasksBefore(t, 'task-broken');
   assert.ok(Object.values(r).every((x) => !x.pass), JSON.stringify(Object.values(r).map((x) => x.hidden)));
