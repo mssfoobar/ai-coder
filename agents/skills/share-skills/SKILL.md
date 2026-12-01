@@ -48,7 +48,8 @@ them. Ask only what the repository does not already show:
 - The team's short name, used as the skill's prefix (see below).
 - The repository's GitHub address, if the pack needs one and git shows none.
 
-Say what you found in step 1, so the team corrects it rather than repeats it.
+Say what you found in step 1 first, so the team corrects it rather than
+repeats it, and end the message with the questions.
 
 ## 3. Write the skill
 
@@ -64,9 +65,9 @@ The skill must:
   hyphens, such as `parcels-add-status`. A personal skill of the same name hides
   a repository's skill in Claude Code, with no warning; the prefix avoids that.
 - **Live where the repository's agents read skills.** For Claude Code that is
-  `.claude/skills/<name>/SKILL.md`; Claude Code asks the developer before any
-  write under `.claude/`, so say what you are writing. If the repository
-  already keeps its skills elsewhere, put it there.
+  `.claude/skills/<name>/SKILL.md`. Claude Code asks the developer before any
+  write under `.claude/`: when you write there, say what the file is. If the
+  repository already keeps its skills elsewhere, put it there.
 - **Start with front matter:** `name` (the folder's name), a `description` that
   says what the job is and the words a developer would use to ask for it, and
   `metadata.version: 0.1.0`. An agent finds the skill by its description alone.

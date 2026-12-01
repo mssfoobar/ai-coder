@@ -6,9 +6,10 @@
 // developer who asked for a skill would, to:
 // - a file write or edit inside APPROVE_ROOT (the checkout's .claude/skills);
 // - a shell command made only of the programs the run already allows (git,
-//   node, npm test, mkdir and the read-only ones), plus `cd` into a folder of
-//   APPROVE_DIRS (the checkout and the reports folder), that names nothing
-//   under .claude/ outside .claude/skills.
+//   node, npm test, mkdir and the read-only ones), cd and a few more that only
+//   read or print, in which every path resolves inside APPROVE_DIRS (the
+//   checkout and the reports folder) and any path under a .claude folder is
+//   that folder or inside its skills.
 // Everything else gets a no.
 //   APPROVE_ROOT=<folder> APPROVE_DIRS=<a>:<b> node evals/lib/approver.mjs
 //
@@ -23,7 +24,9 @@ import { createInterface } from 'node:readline';
 const ROOT = resolve(process.env.APPROVE_ROOT ?? '/nonexistent');
 const DIRS = (process.env.APPROVE_DIRS ?? '').split(':').filter(Boolean).map((d) => resolve(d));
 // The programs the run's --allowedTools already allow (claude.mjs), and cd.
-const PROGRAMS = ['git', 'node', 'mkdir', 'ls', 'cat', 'head', 'tail', 'wc', 'find', 'printf', 'npm', 'cd'];
+// The programs the run's --allowedTools already allow (claude.mjs), cd, and
+// a few that only read or print.
+const PROGRAMS = ['git', 'node', 'mkdir', 'ls', 'cat', 'head', 'tail', 'wc', 'find', 'printf', 'npm', 'cd', 'grep', 'which', 'pwd', 'echo', 'sort', 'uniq'];
 
 const inside = (path, root) => {
   const rel = relative(root, resolve(path));
@@ -69,10 +72,14 @@ export function shellAllowed(command, { root = ROOT, dirs = DIRS, cwd = dirs[0] 
   const segments = plain.split(/&&|\|\||[;|\n]/).map((x) => x.trim()).filter(Boolean);
   if (!segments.length) return false;
   let here = cwd;
+  // A path is fine inside the checkout or the reports folder, and under a
+  // .claude folder only as the folder itself or inside its skills (the cold
+  // test's copy has its own). /dev/null takes any output.
   const ok = (target) => {
     const full = resolve(here, target);
+    if (full === '/dev/null') return true;
     if (!dirs.some((d) => variants(full).some((v) => within(v, d)))) return false;
-    return !/\/\.claude(\/|$)/.test(full) || variants(full).some((v) => within(v, root));
+    return !/\/\.claude\//.test(full) || /\/\.claude\/skills(\/|$)/.test(full.slice(full.indexOf('/.claude/')));
   };
   for (const seg of segments) {
     const words = seg.split(/\s+/);
@@ -89,8 +96,9 @@ export function shellAllowed(command, { root = ROOT, dirs = DIRS, cwd = dirs[0] 
       if ((word.includes('/') || word.startsWith('.')) && !/^-/.test(word) && !/^\w+:\/\//.test(word) && !ok(word)) return false;
     }
     if (program === 'cd') {
-      if (args.length !== 1 || !ok(args[0])) return false;
-      here = resolve(here, args[0]);
+      const to = args.filter((a) => !/^(\d*>>?|&>>?)/.test(a));
+      if (to.length !== 1 || !ok(to[0])) return false;
+      here = resolve(here, to[0]);
     }
   }
   return true;

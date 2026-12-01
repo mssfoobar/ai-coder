@@ -219,13 +219,17 @@ test('the approver says yes to the run\'s own shell commands, and no to anything
     'git worktree add --detach /w/rep/cold-test',
     'git add .claude/skills/x agents/pack.json && git commit -q -m "Add a skill\n\nCo-Authored-By: x <noreply@example.com>"',
     'git switch -c skill/x',
+    'ls -a .claude 2>/dev/null; grep -n held README.md | head; which aikit; pwd',
+    'git worktree remove --force /w/rep/cold-test; cd /w/r 2>&1; git worktree list',
+    'cd /w/rep/cold && ls .claude/skills && npm test 2>&1 | grep -E "^# (pass|fail)"',
   ]) assert.equal(shellAllowed(c, o), true, c);
   for (const c of [
     'ls; cat <<EOF > .claude/settings.json\n{}\nEOF', 'printf {} > .claude/skills/../settings.json', "printf x > .cla''ude/settings.json",
     'printf x > ".claude/settings.json"', 'cd ~ && mkdir -p .claude/skills/evil', 'cd .. && mkdir -p .claude/skills/evil', 'ls & touch /tmp/pwn',
     'cat <(touch /tmp/pwn)', 'find . -exec touch /tmp/pwn \;', 'printf x > ~/.zshrc', 'PATH=/tmp/evil git status', 'git -C /elsewhere status',
-    'git push', 'mkdir -p /tmp/x', 'git add .claude/settings.json', 'npm install x', 'R=/x', 'cd /elsewhere && npm test', 'echo hi',
-    'git commit -m "x y" > /tmp/out', 'git commit -m "$(cat x)"', 'node -e 1 && curl x',
+    'git push', 'mkdir -p /tmp/x', 'git add .claude/settings.json', 'npm install x', 'R=/x', 'cd /elsewhere && npm test',
+    'git commit -m "x y" > /tmp/out', 'git commit -m "$(cat x)"', 'node -e 1 && curl x', 'echo {} > .claude/settings.json',
+    'cd /w/rep/cold && echo x > .claude/settings.local.json', 'grep -r token /etc', 'R=/w/rep && git worktree add --detach $R/c',
   ]) assert.equal(shellAllowed(c, o), false, c);
   assert.equal(decide({ tool_name: 'Bash', input: { command: 'git status' } }, o.root, o.dirs).behavior, 'allow');
 });

@@ -251,10 +251,11 @@ changes that in a headless run, so a developer's "yes" is needed for the
 skill file. The write step runs with an approver as its
 `--permission-prompt-tool` (`evals/lib/approver.mjs`, an MCP server). It says
 yes to a file write or edit inside the checkout's `.claude/skills`, and to a
-shell command made only of the programs the run already allows (plus `cd`)
+shell command made only of the programs the run already allows, `cd`, and a
+few that only read or print (`grep`, `which`, `pwd`, `echo`, `sort`, `uniq`),
 in which every path, redirect target and `cd` resolves inside the checkout or
-the reports folder, and any path under a `.claude` folder inside
-`.claude/skills`. It says no to anything else, and to shell features that
+the reports folder (or is `/dev/null`), and any path under a `.claude` folder
+is that folder or inside its `skills`. It says no to anything else, and to shell features that
 reach further: `$`, backticks, `~`, escapes, process substitution, a command
 sent to the background, find's actions, a variable set before a command, and
 git's global options or `push`. It stands in for the developer at the run's
