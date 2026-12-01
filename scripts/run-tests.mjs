@@ -6,7 +6,7 @@ import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const MINIMUM_PASSING = 755;
+const MINIMUM_PASSING = 756;
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const skills = join(root, 'agents', 'skills');
 const files = readdirSync(skills, { withFileTypes: true })

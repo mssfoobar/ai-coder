@@ -320,3 +320,13 @@ test('a file name the copy cannot write stops the install before any skill is wr
   assert.throws(() => install(fx.appFile, { scope: 'project', dir: project }), /nothing was installed: tools: a file name holds a backslash/);
   assert.equal(existsSync(join(project, '.claude', 'skills')), false);
 });
+
+test('a link where the record\'s part file goes is never followed', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const project = scratch(t, 'project-');
+  mkdirSync(join(project, '.claude'), { recursive: true });
+  const elsewhere = join(scratch(t, 'elsewhere-'), 'target.json');
+  symlinkSync(elsewhere, join(project, '.claude', `${RECORD}.${process.pid}.part`));
+  assert.throws(() => install(fx.appFile, { scope: 'project', dir: project }), /EEXIST/);
+  assert.equal(existsSync(elsewhere), false);
+});

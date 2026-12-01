@@ -190,9 +190,15 @@ export function installPack({ packFile, scope = 'project', dir, home, skills = [
       if (Object.hasOwn(record.skills, name) && JSON.stringify(record.skills[name]) === JSON.stringify(next)) return;
       record.skills[name] = next;
       // A new file, then a rename: a crash never leaves half a record.
+      // `wx`: the part file is always new, never a link or file already there.
       const part = `${recordFile}.${process.pid}.part`;
-      writeFileSync(part, `${JSON.stringify(record, null, 2)}\n`);
-      renameSync(part, recordFile);
+      writeFileSync(part, `${JSON.stringify(record, null, 2)}\n`, { flag: 'wx' });
+      try {
+        renameSync(part, recordFile);
+      } catch (error) {
+        rmSync(part, { force: true });
+        throw error;
+      }
     };
     for (const p of planned) {
       if (p.action !== 'unchanged') {
