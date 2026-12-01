@@ -7,7 +7,7 @@ import { build, read, requireBuild } from './build.mjs';
 
 before(requireBuild);
 
-const text = (html) => html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+const text = (html) => html.replace(/<[^>]*>/g, '').replace(/&#x27;|&#39;/g, "'").replace(/\s+/g, ' ').trim();
 
 function lede() {
   const html = read(join(build, 'index.html'));
@@ -18,8 +18,8 @@ function lede() {
 
 test('the home page opening says to use AI Coder on an existing system and start a new one on AGIL Ops Hub', () => {
   const words = text(lede());
-  assert.match(words, /Use it on a system you already have\./);
-  assert.match(words, /Start a new system on AGIL Ops Hub\./);
+  assert.match(words, /AI Coder is a method and a kit for fixing both on a system you already have\./);
+  assert.match(words, /If you're starting a new system, start it on AGIL Ops Hub instead\./);
 });
 
 test('the opening links "AGIL Ops Hub" to its documentation', () => {

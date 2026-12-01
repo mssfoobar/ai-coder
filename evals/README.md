@@ -242,6 +242,12 @@ The grader runs OpenSpec at the version `specify-changes` pins, through
 settings go to the run's folder (`XDG_CONFIG_HOME`, `XDG_DATA_HOME`), with
 `OPENSPEC_TELEMETRY=0`, and the agent may run `npx`.
 
+Two files from run 1 of the real set (kit `b21aa04`) are kept beside its
+result file, because the site's Specify page quotes them word for word: the
+agent's first reply to `cancel-status` after the set-up
+(`run1-cancel-status-first-reply.md`) and the proposal that turn wrote
+(`run1-cancel-status-proposal.md`).
+
 `spec-before-code` favours the after phase by design: before the stage,
 nothing tells the agent to write a specification. The rate to read is the
 after phase's, and the control's `no-spec`, which fails if the stage adds

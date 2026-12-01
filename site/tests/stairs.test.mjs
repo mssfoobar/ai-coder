@@ -35,7 +35,7 @@ test('the home map names the assessment and the four stages, in order, each with
   const facts = JSON.parse(readFileSync(join(build, '..', 'src/data/kit-facts.json'), 'utf8'));
   const word = (skill) => (facts.skills[skill].status === 'beta' ? 'Ready, in beta' : 'Ready');
   const states = stops.map((s) => /Ready, in beta|Ready|Not built yet/.exec(s)?.[0]);
-  assert.deepEqual(states, [word('agent-readiness'), word('agent-context'), word('verify-changes'), 'Not built yet', 'Not built yet']);
+  assert.deepEqual(states, ['agent-readiness', 'agent-context', 'verify-changes', 'specify-changes', 'share-skills'].map(word));
 });
 
 test('under each one the home map says what you do and what the kit gives, in whole sentences', () => {
@@ -48,16 +48,25 @@ test('under each one the home map says what you do and what the kit gives, in wh
   }
   // The kit's own name for a part is set as code, after words that say what the part is.
   const named = [...map.matchAll(/<p class="step-kit">([\s\S]*?)<\/p>/g)].map((m) => /<code>([^<]*)<\/code>/.exec(m[1])?.[1]);
-  assert.deepEqual(named, ['agent-readiness', 'agent-context', 'verify-changes', undefined, 'aikit']);
+  assert.deepEqual(named, ['agent-readiness', 'agent-context', 'verify-changes', 'specify-changes', 'share-skills']);
 });
 
-test('the assessment is the mark on the ground, a ready stage a solid step and one not built an open step', () => {
+test('the assessment is the mark on the ground and every stage, all four being built, a solid step', () => {
   const map = between(page('index.html'), '<ol class="map"', 'ol');
   const marks = [...map.matchAll(/class="mark (mark--[a-z]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(marks, ['mark--datum', 'mark--solid', 'mark--solid', 'mark--open', 'mark--open']);
+  assert.deepEqual(marks, ['mark--datum', 'mark--solid', 'mark--solid', 'mark--solid', 'mark--solid']);
 });
 
-for (const [file, here] of [['assess.html', 'Assess'], ['set-up.html', 'Set up']]) {
+test('the key under the stairs explains the dashed mark only while a stage carries it', () => {
+  const html = page('index.html');
+  const key = between(html, '<ul class="map-key"', 'ul');
+  const dashedSteps = (between(html, '<ol class="map"', 'ol').match(/mark--open/g) ?? []).length;
+  assert.equal(key.includes('key--open'), dashedSteps > 0);
+  assert.match(key, /key--datum/);
+  assert.match(key, /key--solid/);
+});
+
+for (const [file, here] of [['assess.html', 'Assess'], ['set-up.html', 'Set up'], ['specify.html', 'Specify'], ['share.html', 'Share']]) {
   test(`${file}: the rail and the strip name the assessment and every stage, with "You are here" on ${here}`, () => {
     const html = page(file);
     for (const [open, tag] of [['<nav class="rail"', 'nav'], ['<nav class="strip"', 'nav']]) {
@@ -79,7 +88,7 @@ for (const [file, here] of [['assess.html', 'Assess'], ['set-up.html', 'Set up']
 }
 
 test('the rail and the strip draw the stairs with one dot, on the step the reader is on', () => {
-  for (const [file, here] of [['assess.html', 'stop--assess'], ['set-up.html', 'stop--set-up']]) {
+  for (const [file, here] of [['assess.html', 'stop--assess'], ['set-up.html', 'stop--set-up'], ['specify.html', 'stop--specify'], ['share.html', 'stop--share']]) {
     for (const [open, tag] of [['<nav class="rail"', 'nav'], ['<nav class="strip"', 'nav']]) {
       const stairs = between(between(page(file), open, tag), '<div class="stairs"', 'div');
       const steps = [...stairs.matchAll(/<i class="([^"]*)"/g)].map((m) => m[1]);
@@ -93,6 +102,8 @@ test('a page that is a stop opens with that stop\'s mark, and the home page with
   const marks = (file) => [...page(file).matchAll(/<div class="page-mark"><span class="mark (mark--[a-z]+)"[^>]*>([^<]*)</g)].map((m) => `${m[1]} ${m[2]}`.trim());
   assert.deepEqual(marks('assess.html'), ['mark--datum']);
   assert.deepEqual(marks('set-up.html'), ['mark--solid 1']);
+  assert.deepEqual(marks('specify.html'), ['mark--solid 3']);
+  assert.deepEqual(marks('share.html'), ['mark--solid 4']);
   assert.deepEqual(marks('index.html'), []);
 });
 
@@ -143,7 +154,7 @@ test('the pages in the way on are the sidebar\'s pages, in the same order', asyn
   // the order of its own pages from sidebars.ts. They must agree. (Node 22.18+ strips the types from
   // sidebars.ts on import.)
   const { default: sidebars } = await import(join(build, '..', 'sidebars.ts'));
-  const slugs = { index: '/', assess: '/assess', 'set-up': '/set-up' };
+  const slugs = { index: '/', assess: '/assess', 'set-up': '/set-up', specify: '/specify', share: '/share' };
   const stages = read(join(build, '..', 'src/data/stages.ts'));
   const block = /export const pages = \[([\s\S]*?)\] as const;/.exec(stages)?.[1] ?? '';
   const paths = [...block.matchAll(/path: '([^']+)'/g)].map((m) => m[1]);

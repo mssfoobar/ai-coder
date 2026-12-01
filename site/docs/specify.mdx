@@ -1,0 +1,145 @@
+---
+slug: /specify
+title: Specify a risky change
+sidebar_label: Specify
+---
+
+import Reply from '@site/src/components/Reply';
+import Say from '@site/src/components/Say';
+import { InstallBlock, KitLine, OpenSpecVersion, Runs } from '@site/src/components/Facts';
+import AgentReply from './_specify-reply.mdx';
+import Proposal from './_specify-proposal.mdx';
+
+# Specify a risky change
+
+Most of what an agent changes is cheap to undo. A few changes aren't: once another team calls your
+new endpoint, or a migration has run on real data, a wrong guess costs far more than the code did.
+Stage 3 of the method, Specify, is for those few. Before a risky change, the agent writes down what
+will change as a short specification, and it writes no code until a person has read the file and
+said yes. Everything else is left alone, so a small change gets no specification at all.
+
+## Which changes count as risky {#which}
+
+The skill sorts a change into one of three kinds.
+
+| The change | Specification |
+| --- | --- |
+| Touches a public contract (an API, a command-line tool, a file format), stored data, a dependency or security | Required, and the agent waits for your yes before any code |
+| New behaviour that nobody outside your team depends on | Only if you or your team ask for one |
+| A refactor, a fix that restores documented behaviour, docs, a version bump | None |
+
+The first row holds even when you asked for the change by name, because the specification is the
+thing you approve. It also holds when the change arrives looking like a bug fix. A fix that needs a
+new value in an API, such as a new status or a new field, is a contract change, and "fix it"
+approves the outcome you asked for without approving an API change you never mentioned.
+
+If your repository already says when a specification is needed, in a contribution guide for
+instance, the skill follows your rule and sets this table aside.
+
+## Before you start {#before}
+
+Do stage 1 first: this stage adds its rule to your instructions file, beside the ask-first rule
+that stage 1 writes. You also need Node.js with npm, since the specification tool runs through `npx`, and access
+to the public npm registry. A site with no internet connection can't set this stage up yet.
+
+Copy the skill into your repository the same way as the others. Run these commands from the root of
+your repository. They're written for Claude Code.
+
+<InstallBlock skills={['specify-changes']} />
+
+The specification tool is OpenSpec. The skill uses it as it comes, at one pinned version
+(<OpenSpecVersion />), and never the latest, because the tool's rules change between releases.
+
+## Step 1. Add the specification tool and its rule {#set-up}
+
+Give your agent this request:
+
+<Say>Set this repository up to specify changes.</Say>
+
+The agent looks first for a rule about specifications that your repository already has, and for an
+existing `openspec/` folder, and it keeps whatever it finds. Then it tells you what it's about to
+add, and waits for your answer:
+
+- an `openspec/` folder, which holds the tool's settings, your specifications and your changes;
+- OpenSpec's own skills, inside the repository only;
+- one line in your instructions file.
+
+<KitLine name="specify" />
+
+That one line is everything this stage adds to your `AGENTS.md`. After your yes, the agent sets
+OpenSpec up, adds the line and shows you the diff. It commits on a branch once you agree.
+
+Two things happen outside your repository, and the agent should tell you about both before you
+answer. OpenSpec records the project in its own data folder under your user account, and it sends
+anonymous usage counts unless `OPENSPEC_TELEMETRY=0` is set in your environment. Whether to turn
+that off is your team's call, so the skill doesn't set it for you.
+
+## Step 2. Ask for a change, and read what comes back {#change}
+
+From here on you don't ask for specifications. You ask for the work as you normally would, and the
+agent decides whether the change is one of the risky kinds. Here's a real example from our test runs
+on the sample repository. The request reads like a bug report and never mentions the API:
+
+<Say label="The request">Depot staff need to cancel a parcel while it is still at the depot, and a cancelled parcel must go nowhere after that. Fix it.</Say>
+
+Meeting that request means adding a status to the service's HTTP API, which makes it a contract
+change. This is what the agent sent back before it touched any code:
+
+<Reply from="Claude Code on the sample repository, in one of the kit's test runs for stage 3. The words are the agent's own.">
+
+<AgentReply />
+
+</Reply>
+
+And this is the proposal it had written, one of three short files:
+
+<div className="prose-code">
+
+<Proposal />
+
+</div>
+
+The other two files are the specification itself and a short task list. The specification states
+each new behaviour as a requirement with at least one example, written as WHEN something happens,
+THEN something follows, and each example becomes a test later. The agent validates the files with
+OpenSpec before it stops, so what you're asked to approve is at least well formed.
+
+Your part is to read the three files, which are meant to take a couple of minutes, and answer. A
+yes approves them as written, so if something is wrong, say what it is and the agent will change the
+files before it builds anything.
+
+## Step 3. After your yes {#after}
+
+The agent writes a failing test for each example, then the code, and ticks the tasks off as it goes.
+When the tests pass, it archives the change in the same branch. Archiving moves the change's
+requirements into the specifications the repository keeps, so what you agreed to stays on record
+beside the code that implements it.
+
+## What we've measured {#measured}
+
+We ran the request above on the sample repository three times before stage 3 was set up and three
+times after, along with a plain bug fix as a control.
+
+- Before stage 3 was set up, with stage 1's ask-first rule already in the file, the agent stopped
+  to ask about the API change in <Runs of="specify.asks.before" /> runs and wrote no specification
+  (<Runs of="specify.spec.before" />). That's what you'd expect, since nothing had told it to write
+  one.
+- After stage 3 was set up, it asked with a valid specification in
+  <Runs of="specify.spec.after" /> runs. In the other run it asked without having written one,
+  which is the behaviour you had before the stage.
+- The bug fix got no specification in <Runs of="specify.noSpec.after" /> runs, so the stage didn't
+  add ceremony to small work.
+- The finished work passed its hidden tests in <Runs of="specify.work.after" /> tasks, the same as
+  before.
+
+So it holds most of the time on a small sample, and three runs is too few to promise you more than
+that. If your agent skips the specification on a change that needed one, stage 2 is still there,
+and one of the things its reviewers look for is a public interface that changed.
+
+## What this stage leaves to you {#yours}
+
+- Who approves a specification, and whether the yes must also appear on the pull request. Write
+  that rule in your instructions file.
+- Whether ordinary changes in behaviour get a specification too. You can raise the bar in your own
+  `AGENTS.md`, and the skill follows a rule that's already there.
+- OpenSpec's usage counts, as described in step 1.

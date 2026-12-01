@@ -21,6 +21,24 @@
       "hash": "7e673a07af37bc270f77ff9bc058e7e90be34191dcbf4c5d4bbba6ca36c9c996"
     },
     {
+      "name": "specify-changes",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ai-coder.git",
+      "commit": "4d319b92f95622c4f9f73b2dbe73dc2aaf6ff4e7",
+      "path": "agents/skills/specify-changes",
+      "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
+      "hash": "a420ae3e9552e68d354ff91790798e5ea6000123b540013842feec2c1782b08d"
+    },
+    {
+      "name": "share-skills",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ai-coder.git",
+      "commit": "565ba4cc367d3221568c1b334b8fa2a7a52dc86b",
+      "path": "agents/skills/share-skills",
+      "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
+      "hash": "cdb93f768217cd0d492b22da723420ffed25df31271fd91319c76bf8fb9abbd8"
+    },
+    {
       "name": "grilling",
       "kind": "outside",
       "source": "https://github.com/mattpocock/skills.git",

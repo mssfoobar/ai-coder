@@ -26,13 +26,13 @@ test('the assess page gives the criteria count from the table', () => {
 test('the home page gives the criteria count and the length of the start-here list from the table', () => {
   assert.match(text(home), new RegExp(`against ${table.criteria.length} criteria`));
   // Twice: under the assessment on the stairs, and beside the picture of the report.
-  assert.equal(text(home).split(`up to ${table.startHere.criteria.length} things to do first`).length - 1, 2);
+  assert.equal(text(home).split(`the ${table.startHere.criteria.length} things to do first`).length - 1, 2);
 });
 
 test('the assess page gives the number of categories and the length of the start-here list from the table', () => {
   const categories = new Set(table.criteria.map((c) => c.group)).size;
   assert.match(text(assess), new RegExp(`The ${table.criteria.length} criteria fall into ${categories} categories\\.`));
-  assert.match(text(assess), new RegExp(`Up to ${table.startHere.criteria.length} things to do first`));
+  assert.match(text(assess), new RegExp(`The ${table.startHere.criteria.length} things to do first`));
   assert.match(text(assess), new RegExp(`the same ${table.startHere.criteria.length} items in every report`));
 });
 
@@ -86,6 +86,9 @@ test('the beta note shows on the assess page while the skill says it is in beta,
   const note = /<aside class="note" aria-label="Beta">([\s\S]*?)<\/aside>/.exec(assess)?.[1];
   assert.equal(note !== undefined, beta);
   if (beta) assert.match(text(note), /^Beta The assessment is in beta\. .*Read a report as a first pass\.$/);
+  // The home page says it too, in a sentence that also shows only while the skill is in beta.
+  assert.equal(/It's in beta, and we haven't yet measured/.test(text(home)), beta);
+  assert.match(text(home), /The assessment has limits of its own\. .*Nothing in the kit stops an agent from grading its own work/);
 });
 
 test('the skill\'s own beta note is the one the assess page puts into plain words', () => {
@@ -139,4 +142,100 @@ test('the install block equals the first sh block under "## Install" in the READ
   assert.ok(code, 'no code block on the assess page');
   const shown = decode(code.replace(/<br\s*\/?>/g, '\n').replace(/<\/span><span class="token-line"/g, '</span>\n<span class="token-line"').replace(/<[^>]*>/g, '')).trim();
   assert.equal(shown, block);
+});
+
+// ---------- Stages 3 and 4: what the pages quote from the skills ----------
+
+const specifyPage = read(join(build, 'specify.html'));
+const sharePage = read(join(build, 'share.html'));
+const skillText = (name) => readFileSync(join(repository, 'agents/skills', name, 'SKILL.md'), 'utf8');
+/** A quoted paragraph of a Markdown file as one line. */
+const quoted = (markdown, opening) => {
+  const lines = markdown.split('\n');
+  const start = lines.findIndex((l) => l.replace(/^\s*>\s?/, '').startsWith(opening) && /^\s*>/.test(l));
+  assert.ok(start >= 0, `no quoted line that starts "${opening}"`);
+  const quote = [];
+  for (let i = start; i < lines.length && /^\s*>/.test(lines[i]); i++) quote.push(lines[i].replace(/^\s*>\s?/, ''));
+  return quote.join(' ').replace(/\s+/g, ' ').trim();
+};
+/** Every code block on a page, as the reader copies it. */
+const codeBlocks = (html) =>
+  [...html.matchAll(/<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/g)].map((m) =>
+    decode(m[1].replace(/<br\s*\/?>/g, '\n').replace(/<\/span><span class="token-line"/g, '</span>\n<span class="token-line"').replace(/<[^>]*>/g, '')).trim(),
+  );
+/** The words of a line the kit writes, as a page quotes it. */
+const kitLines = (html) => [...html.matchAll(/<figure class="criterion"><blockquote><p>([\s\S]*?)<\/p><\/blockquote>/g)].map((m) => text(m[1]).replace(/ ([.,])/g, '$1'));
+const plain = (markdown) => markdown.replace(/`/g, '');
+
+test('the set-up page quotes the ask-first sentence as agent-context writes it', () => {
+  const sentence = quoted(skillText('agent-context'), 'Ask before changing anything others depend on');
+  assert.match(sentence, /Otherwise, just do it\.$/);
+  assert.ok(kitLines(setUp).includes(plain(sentence)), `the page quotes: ${kitLines(setUp).join(' | ')}`);
+});
+
+test('the specify page quotes the line specify-changes adds to the instructions file, and its pinned OpenSpec version', () => {
+  const sentence = quoted(skillText('specify-changes'), 'Before changing a public contract');
+  assert.match(sentence, /until a person approves it\.$/);
+  assert.ok(kitLines(specifyPage).includes(plain(sentence)), `the page quotes: ${kitLines(specifyPage).join(' | ')}`);
+  const versions = new Set([...skillText('specify-changes').matchAll(/@fission-ai\/openspec@([\w.]+)/g)].map((m) => m[1]));
+  assert.equal(versions.size, 1, 'the skill names more than one OpenSpec version');
+  assert.match(text(specifyPage), new RegExp(`at one pinned version \\(${[...versions][0].replaceAll('.', '\\.')}\\)`));
+});
+
+test('the specify page\'s table of changes has the skill\'s three kinds', () => {
+  const rows = (markdown) => [...markdown.matchAll(/^\| (?!---|The change)([^|]+)\|/gm)].map((m) => m[1].trim());
+  const skill = rows(skillText('specify-changes'));
+  assert.equal(skill.length, 3);
+  const html = /<table>([\s\S]*?)<\/table>/.exec(specifyPage)?.[1];
+  assert.ok(html, 'no table on the specify page');
+  const shown = [...html.matchAll(/<tr>\s*<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => text(m[1]));
+  assert.equal(shown.length, 3);
+  // Each row keeps the skill's four kinds of risky change, or its words for the other two rows.
+  for (const word of ['public contract', 'stored data', 'dependency', 'security']) assert.ok(shown[0].includes(word), `row 1 lacks "${word}"`);
+  assert.match(skill[0], /public contract, stored data, a dependency or security/);
+  assert.match(shown[1], /New behaviour that nobody outside your team depends on/);
+  assert.match(skill[1], /New behaviour that nobody outside the team depends on/);
+  assert.equal(shown[2], skill[2]);
+});
+
+for (const [file, html, skill] of [['specify.html', specifyPage, 'specify-changes'], ['share.html', sharePage, 'share-skills']]) {
+  test(`${file} gives the README's install commands for ${skill}`, () => {
+    const block = /## Install[\s\S]*?```sh\n([\s\S]*?)```/.exec(readme)[1].trim().split('\n');
+    const expected = block.flatMap((line) => {
+      if (line.startsWith('cp -R ')) return [`cp -R "$kit/agents/skills/${skill}" .claude/skills/`];
+      if (line.startsWith('rm -rf ')) return existsSync(join(repository, 'agents/skills', skill, 'tests')) ? [`rm -rf .claude/skills/${skill}/tests`] : [];
+      return [line];
+    });
+    assert.ok(codeBlocks(html).includes(expected.join('\n')), `no code block on ${file} holds the install commands`);
+  });
+}
+
+test('the share page shows the test case\'s skill whole, and the pass-on entry and command as share-skills gives them', () => {
+  const blocks = codeBlocks(sharePage);
+  const example = readFileSync(join(repository, 'evals/cases/parcel-tracker-share-write/solution/parcels-add-status/SKILL.md'), 'utf8').trim();
+  assert.ok(blocks.includes(example), 'the example skill differs from the test case\'s file');
+  const skill = skillText('share-skills');
+  const fenced = (language) => [...skill.matchAll(new RegExp('^```' + language + '\\n([\\s\\S]*?)^```', 'gm'))].map((m) => m[1].trim());
+  const uses = fenced('json').find((b) => b.startsWith('"uses"'));
+  const install = fenced('sh').find((b) => b.includes('skills install'));
+  assert.ok(uses && install, 'share-skills no longer gives a "uses" entry and an install command');
+  assert.ok(blocks.includes(uses), 'the "uses" entry differs from the skill\'s');
+  assert.ok(blocks.includes(install), 'the install command differs from the skill\'s');
+});
+
+test('the registry lists the stage 3 and stage 4 skills, each pinned to a commit of this repository', () => {
+  const registry = JSON.parse(readFileSync(join(repository, 'registry/manifest.json'), 'utf8'));
+  for (const name of ['specify-changes', 'share-skills']) {
+    const entry = registry.skills.find((s) => s.name === name);
+    assert.ok(entry, `${name} is not in registry/manifest.json`);
+    assert.equal(entry.kind, 'own');
+    assert.equal(entry.path, `agents/skills/${name}`);
+    assert.match(entry.commit, /^[0-9a-f]{40}$/);
+    assert.match(entry.hash, /^[0-9a-f]{64}$/);
+  }
+  // The share page says the registry pins the skill-creator commit that was reviewed and scanned.
+  const creator = registry.skills.find((s) => s.name === 'skill-creator');
+  assert.equal(creator?.kind, 'outside');
+  assert.match(creator.source, /github\.com\/anthropics\/skills/);
+  assert.ok(creator.accepted.length > 0 && creator.partial.length > 0);
 });

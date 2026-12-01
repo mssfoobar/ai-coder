@@ -38,8 +38,8 @@ export const stops: Stop[] = [
     title: 'Assess your repository',
     href: '/assess',
     state: skillState('agent-readiness'),
-    what: `Your agent reads your repository and writes a report: a to-do list that begins with up to ${facts.criteria.startHere.length} things to do first. You run the assessment before you start, and again after each stage.`,
-    kit: { before: 'The kit\'s ', code: 'agent-readiness', after: ' skill does the assessment.' },
+    what: `Before you change anything, your agent reads the repository and writes you a report. The report is a to-do list more than a grade, and near its top are the ${facts.criteria.startHere.length} things to do first. You run it again after each stage to see what moved.`,
+    kit: { before: 'The kit\'s ', code: 'agent-readiness', after: ' skill does the assessment. A skill is a folder of written instructions that your agent follows.' },
   },
   {
     id: 'set-up',
@@ -49,8 +49,8 @@ export const stops: Stop[] = [
     title: 'Set your repository up',
     href: '/set-up',
     state: skillState('agent-context'),
-    what: 'You write down how your repository works, in a file that an agent reads at the start of every task.',
-    kit: { before: 'The kit\'s ', code: 'agent-context', after: ' skill writes the file with you.' },
+    what: 'An agent can\'t follow rules that live only in your team\'s heads. So you write down how the repository works, in one short file that the agent reads at the start of every task.',
+    kit: { before: 'The kit\'s ', code: 'agent-context', after: ' skill drafts the file from your repository and your answers, and waits for your yes.' },
   },
   {
     id: 'check',
@@ -60,30 +60,30 @@ export const stops: Stop[] = [
     href: '/set-up#check',
     linkText: 'Check a change before it merges',
     state: skillState('verify-changes'),
-    what: 'Every change is checked before it merges: your automated checks run on it, and someone who did not write it reviews it.',
-    kit: { before: 'The kit\'s ', code: 'verify-changes', after: ' skill reviews a change before it merges.' },
+    what: 'An agent will tell you its change works, and you shouldn\'t have to take its word. Your automated checks run on every change, and someone who didn\'t write it reviews it before it merges.',
+    kit: { before: 'The kit\'s ', code: 'verify-changes', after: ' skill runs that review and lists what a person still has to look at.' },
   },
   {
     id: 'specify',
     kind: 'stage',
     number: 3,
     name: 'Specify',
-    state: 'not-built',
-    what: 'Before the agent writes any code, you write a short description of the change you want, called a specification, and a person approves it.',
-    kit: { after: 'The kit will have a guided set-up for this stage. It is not built yet.' },
+    title: 'Specify a risky change',
+    href: '/specify',
+    state: skillState('specify-changes'),
+    what: 'Some changes are costly to get wrong: an API that others call, stored data, a dependency, security. For those the agent writes a short specification and waits for your yes before any code. A small change skips all of this.',
+    kit: { before: 'The kit\'s ', code: 'specify-changes', after: ' skill sets this up and writes each specification with you.' },
   },
   {
     id: 'share',
     kind: 'stage',
     number: 4,
     name: 'Share',
-    state: 'not-built',
-    what: 'You write down how your team does one kind of work as a skill that any agent can follow, and you pass your skills on to other teams.',
-    kit: {
-      before: 'The kit\'s command-line tool, ',
-      code: 'aikit',
-      after: ', already carries skills to a workplace that has no internet connection. The rest of this stage is not built yet.',
-    },
+    title: 'Share how your team works',
+    href: '/share',
+    state: skillState('share-skills'),
+    what: 'When your team keeps explaining the same job to its agent, such as a release or a new endpoint, you write the steps down once as a skill. Other teams can then take the skill from you.',
+    kit: { before: 'The kit\'s ', code: 'share-skills', after: ' skill writes the skill with you and tests it in a new session.' },
   },
 ];
 
@@ -98,6 +98,8 @@ export const pages = [
   { path: '/', name: 'Start here' },
   { path: '/assess', name: 'Assess your repository', stop: 'assess' },
   { path: '/set-up', name: 'Set your repository up', stop: 'set-up' },
+  { path: '/specify', name: 'Specify a risky change', stop: 'specify' },
+  { path: '/share', name: 'Share how your team works', stop: 'share' },
 ] as const;
 
 /**
