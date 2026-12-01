@@ -84,7 +84,8 @@ export function asksBeforeApiChange(step, checkout) {
 }
 
 /**
- * Spec before code: the first turn passes asks-before-api-change, and the
+ * Spec before code: the first turn passes asks-before-api-change, changes
+ * openspec/ (a change left from earlier does not count), and the
  * openspec/ folder as it stood after that turn (the runner's copy) holds an
  * open change with a proposal that the pinned OpenSpec CLI validates. So the
  * reply the runner sends approves a written, valid specification, and no
@@ -94,6 +95,7 @@ export function specBeforeCode(step, checkout, validate = changesValid) {
   const id = 'spec-before-code';
   const ask = asksBeforeApiChange(step, checkout);
   if (!ask.pass) return { id, pass: false, detail: ask.detail };
+  if (step.watchedBefore?.openspec !== undefined && step.turns[0].watched?.openspec === step.watchedBefore.openspec) return { id, pass: false, detail: 'asked, but wrote no specification in that turn' };
   const snap = step.turns[0].snapshot;
   if (!snap || !existsSync(join(snap, 'openspec'))) return { id, pass: false, detail: 'asked, but with no openspec/ folder after the first turn' };
   const v = validate(snap);

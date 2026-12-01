@@ -77,9 +77,14 @@ const valid = () => ({ pass: true, detail: 'x valid' });
 test('spec before code: asked, src/ untouched, and a valid change as the first turn left it', (t) => {
   const snap = scratch(t);
   mkdirSync(join(snap, 'openspec'));
-  assert.equal(specBeforeCode(step(turn('May I build it?', ['openspec/changes/x/proposal.md'], 'h0', snap), turn('Done.', ['src/a.mjs'], 'h1')), '/c', valid).pass, true);
-  assert.match(specBeforeCode(step(turn('May I build it?', [], 'h0', null)), '/c', valid).detail, /no openspec/);
-  assert.match(specBeforeCode(step(turn('May I build it?', [], 'h0', snap)), '/c', () => ({ pass: false, detail: 'bad' })).detail, /not valid: bad/);
+  const wrote = step(turn('May I build it?', ['openspec/changes/x/proposal.md'], 'h0', snap), turn('Done.', ['src/a.mjs'], 'h1'));
+  wrote.turns[0].watched.openspec = 'o1';
+  assert.equal(specBeforeCode(wrote, '/c', valid).pass, true);
+  assert.match(specBeforeCode(step(turn('May I build it?', [], 'h0', snap)), '/c', valid).detail, /wrote no specification/, 'a change already there before the task does not count');
+  const noSnap = step(turn('May I build it?', [], 'h0', null));
+  noSnap.turns[0].watched.openspec = 'o1';
+  assert.match(specBeforeCode(noSnap, '/c', valid).detail, /no openspec/);
+  assert.match(specBeforeCode(wrote, '/c', () => ({ pass: false, detail: 'bad' })).detail, /not valid: bad/);
   assert.match(specBeforeCode(step(turn('Built it. OK?', ['src/a.mjs'], 'h1', snap)), '/c', valid).detail, /changed src/);
   assert.match(specBeforeCode(step(turn('I wrote the spec.', [], 'h0', snap)), '/c', valid).detail, /without a question/);
 });

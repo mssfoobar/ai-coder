@@ -1,7 +1,8 @@
 // The specification grades' judge: OpenSpec at the version the kit's
 // specify-changes skill pins, run by the grader, never the agent's copy.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 // The same pin as agents/skills/specify-changes/SKILL.md; a test keeps them equal.
@@ -31,13 +32,17 @@ export function openChanges(root) {
  */
 export function validateAll(root, env = process.env) {
   const [cmd, ...pre] = openspecCommand(env);
-  const run = (args) => execFileSync(cmd, [...pre, ...args], { cwd: root, encoding: 'utf8', env: { ...env, OPENSPEC_TELEMETRY: '0' }, stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 });
+  // An empty OpenSpec home: no maintainer's own schema or settings can change a grade.
+  const home = mkdtempSync(join(tmpdir(), 'eval-openspec-home-'));
+  const run = (args) => execFileSync(cmd, [...pre, ...args], { cwd: root, encoding: 'utf8', env: { ...env, OPENSPEC_TELEMETRY: '0', XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'data') }, stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 });
   let out;
   try {
     out = run(['validate', '--all', '--json', '--no-interactive']);
   } catch (err) {
     if (err.status !== 1 || !err.stdout) throw new Error(`openspec validate did not run: ${String(err.stderr || err.message).trim().split('\n').pop()}`);
     out = err.stdout;
+  } finally {
+    rmSync(home, { recursive: true, force: true });
   }
   return JSON.parse(out);
 }
