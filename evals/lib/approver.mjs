@@ -45,7 +45,34 @@ const BEYOND = /[`$\\]|(^|[^A-Za-z0-9])~|<\(|>\(|(^|[^&>0-9])&(?![&>])|\s-(exec|
 // Git, only for what writing a skill needs: reading, staging, committing, a
 // new branch and a scratch worktree. Nothing that writes the working tree
 // from other refs or patches (apply, merge, reset, restore, stash and so on).
-const GIT_ALLOWED = ['status', 'log', 'show', 'diff', 'add', 'commit', 'branch', 'switch', 'checkout', 'worktree', 'rev-parse', 'ls-files', 'ls-tree', 'grep', 'rm', 'mv'];
+const GIT_ALLOWED = ['status', 'log', 'show', 'diff', 'add', 'commit', 'branch', 'switch', 'checkout', 'worktree', 'rev-parse', 'ls-files', 'ls-tree', 'rm', 'mv'];
+// Git takes any unambiguous prefix of a long option, so long options are
+// allowed by name, never refused by spelling.
+const GIT_LONG = ['--detach', '--force', '--stat', '--oneline', '--short', '--name-only', '--name-status', '--show-current', '--porcelain', '--cached', '--staged', '--quiet', '--list', '--all', '--abbrev-ref', '--decorate', '--graph', '--no-color', '--'];
+const GIT_LONG_VALUE = ['--format', '--pretty', '--max-count', '--author', '--message'];
+
+/**
+ * The command as the checks read it: a quoted text holding a space or a
+ * newline (a commit message) becomes the one word TEXT; other quotes are
+ * taken out, so `.cla''ude` reads as `.claude`. Null when a quote never
+ * closes.
+ */
+export function unquote(text) {
+  let out = '';
+  for (let i = 0; i < text.length; i++) {
+    const q = text[i];
+    if (q !== "'" && q !== '"') {
+      out += q;
+      continue;
+    }
+    const end = text.indexOf(q, i + 1);
+    if (end === -1) return null;
+    const inner = text.slice(i + 1, end);
+    out += /\s/.test(inner) ? 'TEXT' : inner;
+    i = end;
+  }
+  return out;
+}
 
 /**
  * A shell command a developer who asked for a skill would allow (see the
@@ -54,20 +81,22 @@ const GIT_ALLOWED = ['status', 'log', 'show', 'diff', 'add', 'commit', 'branch',
  * path under a .claude folder must be inside .claude/skills.
  */
 export function shellAllowed(command, { root = ROOT, dirs = DIRS, cwd = dirs[0] } = {}) {
-  // One line, no heredoc, no comment, balanced quotes: anything harder to
-  // read is refused rather than guessed at. Files are written with the Write
-  // tool, which the approver judges by its path.
+  // No heredoc, no comment, quotes that close: anything harder to read is
+  // refused rather than guessed at. Files are written with the Write tool,
+  // which the approver judges by its path.
   const text = String(command);
-  if (/[\n\r]|<</.test(text) || (text.match(/'/g) ?? []).length % 2 || (text.match(/"/g) ?? []).length % 2) return false;
-  if (text.replace(/'[^']*'|"[^"]*"/g, '').includes('#')) return false;
+  const plain = unquote(text);
+  if (plain === null || /<<|#/.test(plain) || /\r/.test(text)) return false;
   if (!cwd || BEYOND.test(text)) return false;
-  // A quoted text with spaces in it (a commit message) is one plain word.
-  // Other quotes only group: taking them out stops `.cla''ude` hiding a path.
-  const plain = text.replace(/"[^"]*\s[^"]*"|'[^']*\s[^']*'/g, 'TEXT').replace(/['"]/g, '');
-  const segments = plain.split(/&&|\|\||[;|\n]/).map((x) => x.trim()).filter(Boolean);
-  if (!segments.length) return false;
+  // Globs expand after the check; a git pathspec can be magic (`:(icase)`).
+  if (/[*?[\]]/.test(plain)) return false;
   // Brace expansion would turn one checked word into several unchecked ones.
   if (/\{[^}]*(,|\.\.)[^}]*\}/.test(plain)) return false;
+  // A newline outside quotes separates commands, as `;` does.
+  const segments = plain.split(/&&|\|\||[;|\n]/).map((x) => x.trim()).filter(Boolean);
+  if (!segments.length) return false;
+  // Quotes could hide what a branch command's words are: none there.
+  if (/['"]/.test(text) && segments.some((s) => /^git\s+(checkout|switch|worktree|branch)\b/.test(s))) return false;
   let here = cwd;
   // A path is fine inside the checkout or the reports folder, never inside a
   // .git folder, and under a .claude folder only inside its skills (the cold
@@ -93,6 +122,7 @@ export function shellAllowed(command, { root = ROOT, dirs = DIRS, cwd = dirs[0] 
     if (program === 'npm' && (args[0] !== 'test' || args.slice(1).some((a) => !redirect(a)))) return false;
     if (program === 'git') {
       if (!GIT_ALLOWED.includes(args[0])) return false;
+      if (args.some((a) => a.startsWith('--') && !GIT_LONG.includes(a) && !GIT_LONG_VALUE.includes(a.split('=')[0]))) return false;
       // A new branch at HEAD only: `git switch -c <name>` or `git checkout -b <name>`
       // (with -q). A start point, -B/-C or `-- <path>` writes from other git data.
       if (['switch', 'checkout'].includes(args[0])) {
@@ -100,8 +130,6 @@ export function shellAllowed(command, { root = ROOT, dirs = DIRS, cwd = dirs[0] 
         if (rest.length !== 2 || !['-b', '-c'].includes(rest[0]) || rest[1].startsWith('-')) return false;
       }
       if (args[0] === 'branch' && args.some((a) => /^-[a-zA-Z]*[fMCD]|^--(force|move|copy|delete)/.test(a))) return false;
-      // git grep can open a pager program of its choice.
-      if (args[0] === 'grep' && args.some((a) => /^-O|^--open-files-in-pager/.test(a))) return false;
       // A new worktree is detached at HEAD: no branch, no start point.
       if (args[0] === 'worktree' && args[1] === 'add' && (args.some((a) => /^-[bB]$/.test(a)) || args.filter((a) => !a.startsWith('-') && !redirect(a)).length !== 3)) return false;
     }
@@ -140,7 +168,7 @@ export function decide({ tool_name: tool, input = {} }, root = ROOT, dirs = DIRS
     || (tool === 'Bash' && shellAllowed(input.command ?? '', { root, dirs }));
   return yes
     ? { behavior: 'allow', updatedInput: input }
-    : { behavior: 'deny', message: `The developer says no: they allow file writes inside ${root}, and shell commands of the run's own tools that touch nothing else under .claude.` };
+    : { behavior: 'deny', message: `The developer says no to this one. They allow the Write and Edit tools inside ${root}, and simple shell commands (git, node, npm test, mkdir, ls, cat and the like) with no heredoc, glob or variable. Write files with the Write tool, and run git one command at a time.` };
 }
 
 const send = (msg) => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...msg })}\n`);

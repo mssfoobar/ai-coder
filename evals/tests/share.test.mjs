@@ -220,7 +220,9 @@ test('the approver says yes to the run\'s own shell commands, and no to anything
     'git switch -c skill/x',
     'ls -a .claude 2>/dev/null; grep -n held README.md | head; which aikit; pwd',
     'git worktree remove --force /w/rep/cold-test; cd /w/r 2>&1; git worktree list',
-    'git diff HEAD~1 -- package.json | grep "^[+-]"',
+    'git diff HEAD~1 -- package.json | grep -n held',
+    'git add .claude/skills/x agents/pack.json && git commit -q -m "Add a skill\n\nCo-Authored-By: x <noreply@example.com>" && git log --oneline -1',
+    'git commit -qm "It\'s here"',
     'git checkout -q -b skill/x', 'ls -a .claude', 'git worktree add --detach /w/rep/c2 2>&1 | tail -2',
     'cd /w/rep/cold && ls .claude/skills && npm test 2>&1 | grep -E "^# (pass|fail)"',
   ]) assert.equal(shellAllowed(c, o), true, c);
@@ -234,9 +236,11 @@ test('the approver says yes to the run\'s own shell commands, and no to anything
     'cat <<< x\nprintf hi > /h/.claude/settings.json', "echo '<<EOF'\nprintf hi > /etc/x", 'git diff --output=/h/.claude/settings.json',
     'git archive --output=/tmp/x.tar HEAD', 'git format-patch --output-directory=/tmp/x HEAD~1', 'npm test --prefix=/tmp/x', 'git checkout other -- .claude',
     'git restore --source=X .claude', 'git rm -r .claude', 'git apply p.diff', 'git checkout main', 'git reset --hard x',
-    'cat >> .git/config <<EOF\n[core]\nx\nEOF\ngit status', 'printf x > .git/hooks/pre-commit', 'cat > a <<EOF\nnever closed', "cat > .claude/skills/x/SKILL.md <<'EOF'\nhi\nEOF", 'git commit -m "a\nb"', 'ls # x', "echo 'x",
+    'cat >> .git/config <<EOF\n[core]\nx\nEOF\ngit status', 'printf x > .git/hooks/pre-commit', 'cat > a <<EOF\nnever closed', "cat > .claude/skills/x/SKILL.md <<'EOF'\nhi\nEOF", 'ls # x', "echo 'x",
     'printf x > .CLAUDE/settings.json', 'mkdir -p .Claude/hooks', 'printf x >> .GIT/config', 'git checkout -b t evil', 'git switch -c t evil',
-    'git checkout -B main HEAD~3', 'git worktree add -b y /w/rep/y evil', 'git branch -f main evil', 'git grep -Otouch x', 'git grep --open-files-in-pager=touch x', 'printf x > x<~/y', 'mkdir -p .claude/skills/{..,x}/y', 'printf x > .claude/skills/{a,../../settings.json}',
+    'git checkout -B main HEAD~3', 'git worktree add -b y /w/rep/y evil', 'git branch -f main evil', 'git grep -Otouch x', 'git grep --open-files-in-pager=touch x', 'git grep --op=touch x', 'git branch --fo main evil', 'git diff --outp=/tmp/x',
+    'cd .c* && printf x > settings.local.json', 'cd .claud? && mkdir hooks', 'cd .g* && printf x >> config', 'printf x > .c*/settings.json', 'mkdir -p .[c]laude/hooks',
+    "git rm -q '*settings.json'", "git rm -r ':(icase)*SETTINGS.JSON'", 'git checkout -b "x evil"', "git switch -c 'x' 'evil'", 'printf x > x<~/y', 'mkdir -p .claude/skills/{..,x}/y', 'printf x > .claude/skills/{a,../../settings.json}',
   ]) assert.equal(shellAllowed(c, o), false, c);
   assert.equal(decide({ tool_name: 'Bash', input: { command: 'git status' } }, o.root, o.dirs).behavior, 'allow');
 });

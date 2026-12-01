@@ -253,21 +253,25 @@ changes that in a headless run, so a developer's "yes" is needed for the
 skill file. The write step runs with an approver as its
 `--permission-prompt-tool` (`evals/lib/approver.mjs`, an MCP server). It says
 yes to a file write or edit inside the checkout's `.claude/skills`, and to a
-one-line shell command (no heredoc, no comment, balanced quotes) made only of the programs the run already allows, `cd`, and a
-few that only read or print (`grep`, `which`, `pwd`, `echo`),
-in which every path, redirect target and `cd` resolves inside the checkout or
-the reports folder (or is `/dev/null`), and any path under a `.claude` folder
-is that folder or inside its `skills`. It says no to anything else, and to shell features that
-reach further: `$`, backticks, a `~` that does not follow a letter or digit,
-brace expansion, escapes, process substitution, a command sent to the background, find's actions, a
-variable set before a command, a path inside `.git`, an option that names its
-own output (`--output`, `--prefix`), and any git command but reading, staging,
-committing, a new branch at `HEAD` and a detached scratch worktree (no
-`checkout <ref>`, a start point, `branch -f`, `grep -O`, `reset`, `restore`,
-`apply`, `merge`, `stash`, `push` or global options). Paths are compared
-without regard to letter case, as the default macOS disk treats them. It stands in for the developer at the run's
-own trust level and is not a boundary: `node -e` is already allowed and can
-write anywhere. Claude Code sends
+shell command that it can read plainly: no heredoc, no comment, quotes that
+close (a newline outside quotes separates commands; a quoted commit message is
+text). The command may use only the programs the run already allows, `cd`,
+and a few that only read or print (`grep`, `which`, `pwd`, `echo`). Every
+path, redirect target and `cd` must resolve inside the checkout or the
+reports folder (or be `/dev/null`), never inside `.git`, and under a
+`.claude` folder only inside its `skills`; letter case is ignored, as the
+default macOS disk ignores it. It says no to shell features that reach
+further: `$`, backticks, a `~` that does not follow a letter or digit, globs,
+brace expansion, escapes, process substitution, a command sent to the
+background, find's actions, a variable set before a command, and an option
+that names its own output (`--output`, `--prefix`). Git is allowed only for
+reading, staging, committing, a new branch at `HEAD` and a detached scratch
+worktree, with long options from a fixed list (git accepts any prefix of a
+long option, so none is refused by spelling), and no quotes in a branch
+command. A refusal tells the agent to write files with the Write tool and run
+git one command at a time. The approver stands in for the developer at the
+run's own trust level and is not a boundary: `node -e` is already allowed
+and can write anywhere. Claude Code sends
 such commands to the prompt too, for example `mkdir -p .claude/skills/<name>`;
 the second real set, whose approver allowed only file writes, could not
 branch or commit and stopped at the write step. Each answer goes to `transcripts/approvals.jsonl`, and the
