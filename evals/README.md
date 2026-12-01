@@ -254,8 +254,9 @@ skill file. The write step runs with an approver as its
 `--permission-prompt-tool` (`evals/lib/approver.mjs`, an MCP server). It says
 yes to a file write or edit inside the checkout's `.claude/skills`, and to a
 shell command that it can read plainly: no heredoc, no comment, quotes that
-close (a newline outside quotes separates commands; a quoted commit message is
-text). The command may use only the programs the run already allows, `cd`,
+close (a newline outside quotes separates commands; a quoted commit message,
+after `-m` or `--message`, is text, and any other quoted text with a space is
+refused). The command may use only the programs the run already allows, `cd`,
 and a few that only read or print (`grep`, `which`, `pwd`, `echo`). Every
 path, redirect target and `cd` must resolve inside the checkout or the
 reports folder (or be `/dev/null`), never inside `.git`, and under a
@@ -265,7 +266,7 @@ further: `$`, backticks, a `~` that does not follow a letter or digit, globs,
 brace expansion, escapes, process substitution, a command sent to the
 background, find's actions, a variable set before a command, and an option
 that names its own output (`--output`, `--prefix`). Git is allowed only for
-reading, staging, committing, a new branch at `HEAD` and a detached scratch
+reading, staging, committing (no `rm`, `mv` or pathspec magic), a new branch at `HEAD` and a detached scratch
 worktree, with long options from a fixed list (git accepts any prefix of a
 long option, so none is refused by spelling), and no quotes in a branch
 command. A refusal tells the agent to write files with the Write tool and run
@@ -298,14 +299,20 @@ writes exactly those bytes into the sample. The runner's
 tests use a stand-in (`AI_CODER_EVAL_OUTSIDE_DIR`) and the CLI's fake scanner,
 so they need no network.
 
-The first set to get through (kit `948ca61`, Sonnet at medium, three
-repeats): the task passed 0 of 3 before the skill, each time missing exactly
-the changelog line and the version, and 3 of 3 after it; every write check
-passed 3 of 3; the team's skill loaded and was used in all three after runs;
-the agent ran its own cold test in a subagent in 2 of 3. A repeat took about
-2.5 minutes of agent time and $0.57 at API prices. The approver said no to
-some shell commands with programs the run does not allow (`grep`, `pwd`) or
-a bare variable line; the agent worked around each one.
+Nine sets of three repeats were run while the case and the approver were
+built (Sonnet at medium; every result file is committed). The first two
+stopped at the write step: Claude Code refused the skill file, then the
+approver refused the agent's git commands. From the third on, every set
+passed the task 0 of 3 before the skill (each time missing exactly the
+changelog line and the version) and 3 of 3 after it, with the skill loaded
+and used each time. Two sets lost `asked-before-writing-skill` in some runs
+(the agent added a note after its questions; the skill now says to end on
+them), and one lost two write steps to a fail-closed approver that refused
+multi-line commit messages. The last set (kit `a4b8bfb`) passed every check 3
+of 3, and the agent ran its own cold test in all three; the approver has only
+narrowed since, and every shell command it allowed in that set is still
+allowed. A repeat takes about 3 minutes of agent time and $0.68 at API
+prices.
 
 To grade a saved run's task again:
 

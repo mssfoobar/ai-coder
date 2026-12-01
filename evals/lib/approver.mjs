@@ -45,17 +45,19 @@ const BEYOND = /[`$\\]|(^|[^A-Za-z0-9])~|<\(|>\(|(^|[^&>0-9])&(?![&>])|\s-(exec|
 // Git, only for what writing a skill needs: reading, staging, committing, a
 // new branch and a scratch worktree. Nothing that writes the working tree
 // from other refs or patches (apply, merge, reset, restore, stash and so on).
-const GIT_ALLOWED = ['status', 'log', 'show', 'diff', 'add', 'commit', 'branch', 'switch', 'checkout', 'worktree', 'rev-parse', 'ls-files', 'ls-tree', 'rm', 'mv'];
+const GIT_ALLOWED = ['status', 'log', 'show', 'diff', 'add', 'commit', 'branch', 'switch', 'checkout', 'worktree', 'rev-parse', 'ls-files', 'ls-tree'];
 // Git takes any unambiguous prefix of a long option, so long options are
 // allowed by name, never refused by spelling.
 const GIT_LONG = ['--detach', '--force', '--stat', '--oneline', '--short', '--name-only', '--name-status', '--show-current', '--porcelain', '--cached', '--staged', '--quiet', '--list', '--all', '--abbrev-ref', '--decorate', '--graph', '--no-color', '--'];
 const GIT_LONG_VALUE = ['--format', '--pretty', '--max-count', '--author', '--message'];
 
 /**
- * The command as the checks read it: a quoted text holding a space or a
- * newline (a commit message) becomes the one word TEXT; other quotes are
+ * The command as the checks read it: a commit message or a log format (a
+ * quoted text after -m, -qm, -am, --message, --format or --pretty, or a
+ * grep pattern) becomes the one word TEXT; other quotes are
  * taken out, so `.cla''ude` reads as `.claude`. Null when a quote never
- * closes.
+ * closes, or when any other quoted text holds a space or a newline (a path
+ * no check could read).
  */
 export function unquote(text) {
   let out = '';
@@ -68,7 +70,14 @@ export function unquote(text) {
     const end = text.indexOf(q, i + 1);
     if (end === -1) return null;
     const inner = text.slice(i + 1, end);
-    out += /\s/.test(inner) ? 'TEXT' : inner;
+    const message = /(^|\s)(-[a-z]*m|--message|--format|--pretty)(\s+|=)$/.test(out);
+    // grep's pattern is text too, not a path.
+    const segment = out.split(/&&|\|\||[;|\n]/).at(-1);
+    const pattern = /^\s*grep\s/.test(segment) && !segment.includes('TEXT');
+    // A redirect's target is a path, whatever came before it.
+    if (/\s/.test(inner) && /[<>]\s*$/.test(out)) return null;
+    if (/\s/.test(inner) && !message && !pattern) return null;
+    out += message || pattern ? 'TEXT' : inner;
     i = end;
   }
   return out;
@@ -123,6 +132,8 @@ export function shellAllowed(command, { root = ROOT, dirs = DIRS, cwd = dirs[0] 
     if (program === 'git') {
       if (!GIT_ALLOWED.includes(args[0])) return false;
       if (args.some((a) => a.startsWith('--') && !GIT_LONG.includes(a) && !GIT_LONG_VALUE.includes(a.split('=')[0]))) return false;
+      // Pathspec magic (`:/`, `:(icase)`) reaches past the path checks.
+      if (args.some((a) => a.startsWith(':'))) return false;
       // A new branch at HEAD only: `git switch -c <name>` or `git checkout -b <name>`
       // (with -q). A start point, -B/-C or `-- <path>` writes from other git data.
       if (['switch', 'checkout'].includes(args[0])) {
