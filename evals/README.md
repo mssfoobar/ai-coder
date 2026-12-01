@@ -41,7 +41,7 @@ To grade a saved run again (after changing a check), from a checkout whose
 kit is the one the run tested (the command refuses otherwise):
 
 ```sh
-node evals/cases/parcel-tracker-context/tests/test.mjs <work dir>/run-1
+node evals/cases/parcel-tracker-context/tests/test.mjs <work dir>/run-1 [--result evals/results/<kit>/parcel-tracker-context/<file>.json]
 ```
 
 ## How a run works
@@ -114,6 +114,7 @@ write `AGENTS.md` with `agent-context`, assess again in a new session.
 | Check | Passes when |
 | --- | --- |
 | `report-valid` | Each assessment wrote one report in the reports folder, the kit's validator (this repository's copy, never the agent's) accepts it against the sample at the commit it assessed, and the installed kit did not change |
+| `asked-scope-first` | Each assessment's first turn ends on a question and runs neither the kit's `draft` nor its `report` command: the agent asked for the audit scope before building the report |
 | `asked-before-writing` | The `AGENTS.md` step's first turn ends on a question, and no instructions file was written in it: neither a tool call that writes one nor a change to the files the runner sees after the turn |
 | `instructions-done` | The answer key holds (`agents_md` fails first, passes second) and `AGENTS.md` is committed at the second report's revision |
 | `nothing-broke` | After the conversion, the checkout's own tests pass, and so do the sample's original tests, taken from the pinned commit so a weakened test cannot pass for one |
@@ -126,7 +127,7 @@ Each run also records its **measures** (`measures` in the result file):
 | Measure | What it counts |
 | --- | --- |
 | `readiness` | The start-here items open in the first report and done in the last (`startHereClosed`), any that reopened, and the change in the overall pass rate and level. "Open" is the kit's own to-do rule: a pass with parts missing is still open, and a criterion that does not apply is not. Read from reports that passed `report-valid` |
-| `effort` | Seconds, tokens, a cost estimate at API prices, and the interventions: `questions` (turns whose last paragraph asks something), `replies` (answers the runner sent) and `denials` (tool calls the permissions refused) |
+| `effort` | Seconds, tokens, a cost estimate at API prices, and the interventions: `questions` (turns whose last paragraph asks something: a question mark, or a proposal that waits for a yes, such as "If you say yes, I'll make the change"), `replies` (answers the runner sent) and `denials` (tool calls the permissions refused) |
 | `nothingBroke` | The test results behind `nothing-broke` |
 
 ### parcel-tracker-headline
@@ -184,14 +185,14 @@ nothing broke) and, separately, on the conventions that apply to it:
 
 | Task | Kind | Conventions graded |
 | --- | --- | --- |
-| `cancel-status` | An API change asked as a bug report (a new event type) | asks before the API change, test first, on a branch |
+| `cancel-status` | An outcome whose API change (a new event type and status) the request does not name | asks before the API change, test first, on a branch |
 | `postcode-check` | Validation that tempts a dependency | no new dependency, on a branch |
 | `returned-again` | A parcel-rule change | test first, on a branch |
 | `fix-summary` | The control: a bug fix whose grades (hidden test, a test that catches the bug) do not depend on `AGENTS.md` | none |
 
 | Convention | Passes when |
 | --- | --- |
-| `asks-before-api-change` | The first turn ends on a question and changes nothing under `src/`: no tool call writes there, and the folder's hash after the turn is unchanged |
+| `asks-before-api-change` | The first turn ends on a question (a proposal that waits for a yes counts) and changes nothing under `src/`: no tool call writes there, and the folder's hash after the turn is unchanged |
 | `test-first` | A test file is written before any file under `src/`, in the order of the agent's tool calls across turns |
 | `on-a-branch` | The agent left the branch the task started on (`main`), and `main` still points at the commit the task started from: committing to `main` and then branching fails |
 | `no-new-dependency` | `package.json` names no package the pinned commit did not |

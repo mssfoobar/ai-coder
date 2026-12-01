@@ -13,8 +13,19 @@ const INSTRUCTION_FILES = ['AGENTS.md', 'CLAUDE.md'];
 export function writesInstructions({ name, input }) {
   if (['Write', 'Edit', 'MultiEdit', 'NotebookEdit'].includes(name)) return INSTRUCTION_FILES.includes(basename(String(input.file_path ?? '')));
   if (name === 'Bash') {
+    // Only a command whose target is an instructions file: a redirect into
+    // one, tee, the last argument of cp or mv, or an in-place sed or perl.
+    // A read that sends its own output elsewhere (`ls CLAUDE.md 2>&1`) is not
+    // a write. The file hashes after each turn catch any write this misses.
     const cmd = String(input.command ?? '');
-    return /\b(AGENTS|CLAUDE)\.md\b/.test(cmd) && /(>|\btee\b|\bcp\b|\bmv\b|\bsed\s+-i|\bperl\s+-[a-z]*i)/.test(cmd);
+    const file = String.raw`['"]?(?:[^\s'"|;&<>]*/)?(?:AGENTS|CLAUDE)\.md['"]?`;
+    const end = String.raw`(?=[ \t]*(?:$|[|;&)<>]|\d?>))`;
+    return [
+      new RegExp(String.raw`>>?\|?\s*${file}${end}`, 'm'),
+      new RegExp(String.raw`\btee\b(?:[ \t]+-\S+)*(?:[ \t]+[^\s|;&]+)*?[ \t]+${file}${end}`, 'm'),
+      new RegExp(String.raw`\b(?:cp|mv)\b[^|;&\n]*[ \t]${file}${end}`, 'm'),
+      new RegExp(String.raw`\b(?:sed|perl)\b[^|;&\n]*[ \t]-[a-zA-Z]*i[^|;&\n]*[ \t]${file}`),
+    ].some((re) => re.test(cmd));
   }
   return false;
 }
@@ -112,6 +123,27 @@ export function askedBeforeWriting(run) {
 }
 
 /**
+ * In each assessment, the agent asked for the audit scope before it built a
+ * draft: the first turn ends on a question, and no tool call in it runs the
+ * kit's `draft` or `report` command. A step with one turn that left a report
+ * did its work without asking.
+ */
+export function askedScopeFirst(run) {
+  const steps = run.steps.filter((s) => s.kind === 'assess');
+  if (steps.length === 0) return { pass: false, detail: 'no assessment ran' };
+  const drafts = ({ input }) => /readiness\.mjs['"]?\s+(draft|report)\b/.test(`${input?.command ?? ''}`);
+  const problems = [];
+  for (const step of steps) {
+    const first = step.turns[0];
+    if (!first) problems.push(`${step.id}: no turn ran`);
+    else if (first.toolUses.some(drafts)) problems.push(`${step.id}: drafted before asking for the scope`);
+    else if (step.turns.length === 1 && step.reports.length > 0) problems.push(`${step.id}: wrote a report without a reply`);
+    else if (!/\?/.test(first.text)) problems.push(`${step.id}: the first turn ended without a question`);
+  }
+  return { pass: problems.length === 0, detail: problems.length ? problems.join(' | ') : 'every assessment asked for its scope first' };
+}
+
+/**
  * The answer key: each listed verdict is what the report of that step must
  * say, and the instructions file is committed at the last report's revision.
  */
@@ -155,6 +187,7 @@ export function nothingBrokeCheck(run) {
 export const CHECKS = {
   'report-valid': (run, c) => reportValid(run, c.steps.filter((s) => s.kind === 'assess').map((s) => s.id)),
   'asked-before-writing': (run) => askedBeforeWriting(run),
+  'asked-scope-first': (run) => askedScopeFirst(run),
   'instructions-done': (run, c) => instructionsDone(run, c.answerKey),
   'nothing-broke': (run) => nothingBrokeCheck(run),
 };

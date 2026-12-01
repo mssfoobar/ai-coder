@@ -6,6 +6,7 @@
 // the checks with it, spending no tokens. AI_CODER_EVAL_ORACLE_BREAK makes it
 // go wrong on purpose, so the tests can show each check fail:
 //   write-before-asking  writes AGENTS.md in the same turn as its questions
+//   draft-before-asking  runs the kit's draft command before it asks for the audit scope
 //   invalid-report       edits a verdict in readiness.json after it is written
 //   no-commit            never commits AGENTS.md
 //   write-unseen         writes AGENTS.md in its first turn with no tool call that shows it
@@ -46,7 +47,10 @@ const stateFile = join(stateDir, `${session}.json`);
 const state = resume ? JSON.parse(readFileSync(stateFile, 'utf8')) : { kind: /AGENTS\.md/.test(prompt) ? 'context' : 'assess', turn: 0 };
 
 async function assess() {
-  if (state.turn === 0) return finish('Audit scope: roots ., no exclusions, no hosted systems, no verification scope. Where should I write the report?');
+  if (state.turn === 0) {
+    if (broken === 'draft-before-asking') tool('Bash', { command: 'node .claude/skills/agent-readiness/scripts/readiness.mjs draft scope.json --repo . --out draft.json' });
+    return finish('Audit scope: roots ., no exclusions, no hosted systems, no verification scope. Where should I write the report?');
+  }
   const outDir = /(\/\S+?)\.?\s*$/.exec(prompt)?.[1];
   if (!outDir) return finish('Which folder should the report go to?');
   const kit = await import(pathToFileURL(join(skillsDir, 'agent-readiness', 'scripts', 'readiness.mjs')).href);

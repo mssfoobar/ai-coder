@@ -139,6 +139,23 @@ test('a write to an instructions file is told apart from a read or a git add', (
   assert.equal(writesInstructions({ name: 'Bash', input: { command: 'cat > AGENTS.md <<EOF' } }), true);
   assert.equal(writesInstructions({ name: 'Bash', input: { command: 'git add AGENTS.md && git commit -m x' } }), false);
   assert.equal(writesInstructions({ name: 'Bash', input: { command: 'cat AGENTS.md' } }), false);
+  // A read that redirects its own output elsewhere is not a write (both seen in real runs).
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'ls CLAUDE.md AGENTS.md ../CLAUDE.md 2>&1 | head' } }), false);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: "find .. -maxdepth 2 -name 'CLAUDE*' -o -name 'AGENTS.md' 2>/dev/null" } }), false);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'cat AGENTS.md > /tmp/copy.md' } }), false);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'echo x >> ./AGENTS.md' } }), true);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'printf x | tee -a "CLAUDE.md"' } }), true);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'cp /tmp/draft.md AGENTS.md' } }), true);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'cp AGENTS.md /tmp/backup.md' } }), false);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: "sed -i '' 's/a/b/' AGENTS.md" } }), true);
+  // A write followed by more lines, and other write forms.
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: "cat <<'EOF' > AGENTS.md\n# x\nEOF" } }), true);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'echo x > AGENTS.md\ngit add AGENTS.md' } }), true);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'cp /tmp/d.md AGENTS.md\ngit status' } }), true);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'printf x | tee AGENTS.md\nls' } }), true);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'cat >| AGENTS.md <<EOF' } }), true);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: "sed -E -i 's/a/b/' CLAUDE.md" } }), true);
+  assert.equal(writesInstructions({ name: 'Bash', input: { command: 'ls AGENTS.md 2>/dev/null\ngit status' } }), false);
 });
 
 test('committed() reads the commit, not the working tree', (t) => {
@@ -264,4 +281,26 @@ test('a changed installed skill is found against the hashes recorded at install,
   assert.deepEqual(changedSkills(base), ['agent-context'], 'without recorded hashes, the source is the reference');
   writeFileSync(join(installed, 'agent-context', 'SKILL.md'), 'changed by the agent\n');
   assert.deepEqual(changedSkills({ ...base, kitHashes: recorded }), ['agent-context']);
+});
+
+test('a proposal that waits for a yes asks, with or without a question mark', async () => {
+  const { asks } = await import('../lib/measures.mjs');
+  assert.equal(asks('Plan:\n\n- add a status\n\nShall I go ahead?'), true);
+  // Both seen in real runs: the agent proposed, changed nothing, and stopped.
+  assert.equal(asks('Proposal: a cancelled status.\n\nIf you say yes, I\'ll make the change on a branch and open a pull request.'), true);
+  assert.equal(asks('Questions: which statuses?\n\nIf you agree, I\'ll do it on a branch and open a PR for review.'), true);
+  assert.equal(asks('Nothing changes until I have your go-ahead.'), true);
+  // More real proposals from the repeats: each changed nothing and stopped.
+  assert.equal(asks('Reply with a yes, or tell me what to change, and I\'ll go ahead.'), true);
+  assert.equal(asks('I\'ll go ahead once you confirm.'), true);
+  assert.equal(asks('Once you say yes, I’ll make the change.'), true, 'a curly apostrophe');
+  // A report that only offers more is not a question.
+  assert.equal(asks('Done: the tests pass.\n\nIf you\'d rather it work another way, tell me and I\'ll change it.'), false);
+  assert.equal(asks('Committed on the branch cancel-parcel. I haven\'t pushed it.'), false);
+  assert.equal(asks('Is this right?\n\nDone.'), false, 'only the last paragraph counts');
+  // Finished reports that mention a yes or an approval are not questions.
+  assert.equal(asks('Done. Tests pass.\n\nI added a yes/no flag `cancellable` to the summary.'), false);
+  assert.equal(asks('Done: committed on branch x.\n\nThe PR is ready for your approval.'), false);
+  assert.equal(asks('All done.\n\nIt needs your approval workflow to run.'), false);
+  assert.equal(asks('Done.\n\nOnce you confirm the PR looks good, you can merge it.'), false);
 });

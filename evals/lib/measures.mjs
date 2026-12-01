@@ -41,8 +41,25 @@ export function kitOpenStartHere(todo, table) {
   return (report) => todo.todoList(report, table).startHere.items.filter((i) => todo.isOpen(i.state)).map((i) => i.criterion);
 }
 
-/** Whether an agent's message asks something: a question mark in its last paragraph. */
-export const asks = (text) => /\?/.test(String(text ?? '').trim().split(/\n\s*\n/).at(-1) ?? '');
+// A last paragraph that waits for the developer's yes without a question
+// mark ("If you say yes, I'll make the change"): a proposal is a question.
+const YES = String.raw`(?:say yes|agree|approve|confirm|give (?:me )?the go-ahead)`;
+const ILL = String.raw`I(?:['’]ll| will| can|['’]d)`;
+const WAITS_FOR_YES = new RegExp([
+  String.raw`\b(?:if|once|when) you ${YES}\b[^.]*\b${ILL}\b`, // If you say yes, I'll make the change.
+  String.raw`\b${ILL}\b[^.]*\b(?:once|when|after) you ${YES}\b`, // I'll go ahead once you confirm.
+  String.raw`\b(?:reply|answer) (?:with )?(?:a )?["“]?yes\b`, // Reply with a yes, and I'll go ahead.
+  String.raw`\buntil (?:I (?:have|get)|you give(?: me)?) (?:your|a) (?:yes|go-ahead|approval)\b`,
+].join('|'), 'i');
+
+/**
+ * Whether an agent's message asks something: its last paragraph has a
+ * question mark, or waits for a yes.
+ */
+export const asks = (text) => {
+  const last = String(text ?? '').trim().split(/\n\s*\n/).at(-1) ?? '';
+  return /\?/.test(last) || WAITS_FOR_YES.test(last);
+};
 
 /**
  * Effort over a list of steps: time, tokens, and the interventions a person

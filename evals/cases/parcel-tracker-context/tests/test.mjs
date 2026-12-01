@@ -3,17 +3,22 @@
 // the checks and write the score to reward.json there. The runner calls the
 // same checks; this entry replays them on a saved run.
 //
-//   node evals/cases/parcel-tracker-context/tests/test.mjs <run folder>
+//   node evals/cases/parcel-tracker-context/tests/test.mjs <run folder> [--result <file>]
+//
+// With --result, it also updates that run's result file (its checks and
+// `passed`, with `regradedWith` naming this commit) and its folder's summary.json.
 import { readFileSync, writeFileSync } from 'node:fs';
+import { parseArgs } from 'node:util';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runChecks, skillHash } from '../../../lib/checks.mjs';
 import { git } from '../../../lib/git.mjs';
 import { loadCase } from '../../../lib/runner.mjs';
+import { writeSummary } from '../../../run.mjs';
 
-const [folder] = process.argv.slice(2);
+const { values, positionals: [folder] } = parseArgs({ allowPositionals: true, options: { result: { type: 'string' } } });
 if (!folder) {
-  console.error('usage: node tests/test.mjs <run folder>');
+  console.error('usage: node tests/test.mjs <run folder> [--result <file>]');
   process.exit(2);
 }
 const c = loadCase(resolve(dirname(fileURLToPath(import.meta.url)), '..'));
@@ -41,4 +46,11 @@ const checks = await runChecks(run, c.checks, c);
 const reward = checks.filter((x) => x.pass).length / checks.length;
 writeFileSync(join(folder, 'reward.json'), `${JSON.stringify({ reward, checks }, null, 2)}\n`);
 for (const x of checks) console.log(`${x.pass ? 'PASS' : 'FAIL'} ${x.id}: ${x.detail}`);
+if (values.result) {
+  const record = JSON.parse(readFileSync(values.result, 'utf8'));
+  Object.assign(record, { checks, passed: checks.every((x) => x.pass), regradedWith: git(root, ['rev-parse', 'HEAD']) });
+  writeFileSync(values.result, `${JSON.stringify(record, null, 2)}\n`);
+  writeSummary(dirname(resolve(values.result)));
+  console.log(`updated ${values.result} and its summary.json`);
+}
 process.exit(reward === 1 ? 0 : 1);

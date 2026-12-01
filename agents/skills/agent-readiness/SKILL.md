@@ -3,7 +3,7 @@ name: agent-readiness
 description: Assess how ready a repository is for work with AI coding agents, and give the team a to-do list. Checks 43 criteria with binary, evidence-backed verdicts and writes an offline report that gives a level from the overall pass rate, then the "start here" items, then everything else that is open. Use when a developer asks to assess repository readiness, agent readiness or AI readiness, asks where to start with AI coding agents, wants the best improvements for agents, or wants a readiness report.
 license: Proprietary
 metadata:
-  version: 0.3.0
+  version: 0.3.1
   owner: AI Coder maintainers
   status: beta
 ---
@@ -41,6 +41,12 @@ same thing in the way your harness allows.
    add as applications; and, only for a focused run, the applications to
    assess. By default every application with code is assessed; a named subset
    is not comparable over time with full runs. Do not change these mid-run.
+   Ask, then stop: propose the scope in one short message (the defaults are
+   roots `.`, no exclusions, no hosted systems and no verification scope) with
+   the folder the report will go to, end it on the question, and run nothing
+   until the developer confirms or changes it. A request to assess is not that
+   confirmation. Skip the question only when the request already states the
+   scope.
    Write roots, exclusions and added directories as repository-relative paths
    (`.`, `svc`, `./web/`), never as absolute or `~` paths or with `..`: the
    draft command refuses those. In the scope file, a key you leave out takes its

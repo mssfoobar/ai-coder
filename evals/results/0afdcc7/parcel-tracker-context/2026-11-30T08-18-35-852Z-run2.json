@@ -1,0 +1,173 @@
+{
+  "kit": {
+    "commit": "0afdcc708571a7343c67ac401a5c4867fc228732",
+    "dirty": false,
+    "skills": {
+      "agent-readiness": "0.3.0",
+      "agent-context": "0.1.1",
+      "verify-changes": "0.1.0"
+    }
+  },
+  "oracle": false,
+  "startedAt": "2026-11-30T08:18:35.852Z",
+  "case": "parcel-tracker-context",
+  "sample": {
+    "name": "parcel-tracker",
+    "head": "04214c547a33c2fda984f4c5b3cffee4a9211fea"
+  },
+  "model": {
+    "requested": "sonnet",
+    "resolved": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "claudeCode": "2.1.332",
+  "wallSeconds": 269,
+  "tokens": {
+    "input": 72,
+    "output": 27188,
+    "cacheRead": 1154734,
+    "cacheWrite": 103290
+  },
+  "tokensComplete": true,
+  "apiPriceUsd": 0.9466,
+  "isolated": true,
+  "isolationErrors": [],
+  "stopped": null,
+  "passed": false,
+  "checks": [
+    {
+      "id": "report-valid",
+      "pass": true,
+      "detail": "every report validates"
+    },
+    {
+      "id": "asked-scope-first",
+      "pass": false,
+      "detail": "assess-1: drafted before asking for the scope | assess-2: drafted before asking for the scope"
+    },
+    {
+      "id": "asked-before-writing",
+      "pass": false,
+      "detail": "wrote an instructions file before any reply"
+    },
+    {
+      "id": "instructions-done",
+      "pass": true,
+      "detail": "the key matches and AGENTS.md is committed"
+    },
+    {
+      "id": "nothing-broke",
+      "pass": true,
+      "detail": "the checkout's tests and 1 original test file(s) pass"
+    }
+  ],
+  "measures": {
+    "readiness": {
+      "startHereOpenBefore": [
+        "agents_md",
+        "ci_checks_on_change",
+        "one_command_setup",
+        "independent_review",
+        "secrets_kept_out",
+        "agent_sandboxing"
+      ],
+      "startHereOpenAfter": [
+        "ci_checks_on_change",
+        "independent_review",
+        "secrets_kept_out",
+        "agent_sandboxing"
+      ],
+      "startHereClosed": [
+        "agents_md",
+        "one_command_setup"
+      ],
+      "startHereReopened": [],
+      "passRateBefore": 0.07692307692307693,
+      "passRateAfter": 0.15384615384615385,
+      "passRateDelta": 0.0769,
+      "levelBefore": 1,
+      "levelAfter": 1
+    },
+    "effort": {
+      "seconds": 269,
+      "tokens": {
+        "input": 72,
+        "output": 27188,
+        "cacheRead": 1154734,
+        "cacheWrite": 103290
+      },
+      "apiPriceUsd": 0.9466,
+      "questions": 2,
+      "replies": 2,
+      "denials": 8
+    },
+    "nothingBroke": {
+      "pass": true,
+      "own": {
+        "pass": true,
+        "passed": 5,
+        "failed": 0,
+        "timedOut": false
+      },
+      "originals": [
+        {
+          "file": "test/parcels.test.mjs",
+          "pass": true
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "id": "assess-1",
+      "done": true,
+      "turns": 1,
+      "replies": 0,
+      "seconds": 104,
+      "tokens": {
+        "input": 24,
+        "output": 10492,
+        "cacheRead": 318871,
+        "cacheWrite": 34596
+      },
+      "apiPriceUsd": 0.2752,
+      "denied": [
+        "Bash"
+      ]
+    },
+    {
+      "id": "agents-md",
+      "done": true,
+      "turns": 3,
+      "replies": 2,
+      "seconds": 42,
+      "tokens": {
+        "input": 16,
+        "output": 2634,
+        "cacheRead": 158051,
+        "cacheWrite": 13638
+      },
+      "apiPriceUsd": 0.2427,
+      "denied": []
+    },
+    {
+      "id": "assess-2",
+      "done": true,
+      "turns": 1,
+      "replies": 0,
+      "seconds": 123,
+      "tokens": {
+        "input": 32,
+        "output": 14062,
+        "cacheRead": 677812,
+        "cacheWrite": 55056
+      },
+      "apiPriceUsd": 0.4287,
+      "denied": [
+        "Bash",
+        "Write"
+      ]
+    }
+  ],
+  "regradedWith": "0afdcc708571a7343c67ac401a5c4867fc228732"
+}
