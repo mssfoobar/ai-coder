@@ -57,12 +57,14 @@ export default function Climb() {
           The assessment
         </li>
         <li>
-          <span className="key key--solid" aria-hidden="true" />A stage the kit covers today
+          <span className="key key--solid" aria-hidden="true" />One of the four stages
         </li>
-        <li>
-          <span className="key key--open" aria-hidden="true" />A stage that is not built yet
-        </li>
-        <li>You can stop after any stage, and what you have set up by then keeps working.</li>
+        {/* The dashed mark is explained only while a stage carries it. */}
+        {stops.some((stop) => stop.state === 'not-built') && (
+          <li>
+            <span className="key key--open" aria-hidden="true" />A stage that is not built yet
+          </li>
+        )}
       </ul>
     </>
   );

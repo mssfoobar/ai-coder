@@ -1,4 +1,4 @@
-// The three pages exist at their routes, each with one h1 and its own title.
+// The five pages exist at their routes, each with one h1 and its own title.
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,6 +9,8 @@ const pages = [
   { file: 'index.html', heading: 'Start here' },
   { file: 'assess.html', heading: 'Assess your repository' },
   { file: 'set-up.html', heading: 'Set your repository up' },
+  { file: 'specify.html', heading: 'Specify a risky change' },
+  { file: 'share.html', heading: 'Share how your team works' },
 ];
 
 before(requireBuild);
@@ -30,18 +32,18 @@ for (const page of pages) {
 
 test('each page names its own address on the live host as its canonical link', () => {
   // The host is https://aicoder.agilopshub.com (D451). A search engine or a shared link reads this address.
-  for (const [file, path] of [['index.html', '/'], ['assess.html', '/assess'], ['set-up.html', '/set-up']]) {
+  for (const [file, path] of [['index.html', '/'], ['assess.html', '/assess'], ['set-up.html', '/set-up'], ['specify.html', '/specify'], ['share.html', '/share']]) {
     const links = [...read(join(build, file)).matchAll(/<link\b[^>]*rel="canonical"[^>]*>/g)].map((m) => /href="([^"]*)"/.exec(m[0])?.[1]);
     assert.deepEqual(links, [`https://aicoder.agilopshub.com${path}`], file);
   }
 });
 
-test('the page for an address the site does not have keeps the look and links to the three pages', () => {
+test('the page for an address the site does not have keeps the look and links to every page', () => {
   const html = read(join(build, '404.html'));
   const main = /<main\b[^>]*class="[^"]*\blost\b[^"]*"[^>]*>([\s\S]*?)<\/main>/.exec(html)?.[1];
   assert.ok(main, '404.html does not use the site\'s own "lost" page');
   assert.deepEqual([...main.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => text(m[1])), ['There is no page here']);
-  assert.deepEqual([...main.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map((m) => m[1]), ['/', '/assess', '/set-up']);
+  assert.deepEqual([...main.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map((m) => m[1]), ['/', '/assess', '/set-up', '/specify', '/share']);
   assert.match(main, /<div class="stairs"/);
 });
 

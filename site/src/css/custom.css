@@ -166,7 +166,9 @@ code { font-family: var(--code); background: var(--panel); border: 0; padding: 0
 }
 .navbar__inner { max-width: var(--frame-width); margin: 0 auto; padding: 0 var(--gutter); }
 .navbar__inner, .navbar__items { height: 100%; }
-.navbar__brand { color: var(--ink); gap: 0.65rem; margin-right: 2.25rem; height: auto; text-decoration: none; }
+.navbar__brand { color: var(--ink); gap: 0.65rem; margin-right: 2.25rem; height: auto; text-decoration: none; flex: none; }
+/* A link in the header never breaks over two lines */
+.navbar__items > .navbar__link, .navbar__item.head-kit { white-space: nowrap; }
 .navbar__brand:hover { color: var(--ink); }
 .navbar__logo { height: 1.375rem; width: 1.375rem; margin: 0; }
 .navbar__logo img { display: block; }
@@ -300,6 +302,25 @@ html[data-theme='dark'] .key.key--open { border-color: var(--red-ink); }
 .markdown .seen-words h3 { margin: 0; font-size: 1.375rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; }
 .markdown .seen-row .shot { grid-column: 3 / 6; margin: 0; }
 
+/* What we have measured: the words beside a table, on the same five columns. The table's rows are
+   grouped by stage; a group's heading is a row of its own. */
+.seen-table { grid-column: 3 / 6; }
+.markdown .seen-table table { margin-top: 0; }
+.markdown .seen > h2 + .seen-row { margin-top: 2rem; }
+.markdown .seen-words > p:first-child { margin-top: 0; }
+.markdown .eval-table th[scope='row'] { font: 400 1rem/1.45 var(--read); color: var(--ink); padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid var(--rule); }
+.markdown .eval-table tr.group th { font: 700 0.9375rem/1.3 var(--frame); color: var(--ink); padding: 1.5rem 0 0.5rem; border-bottom: 1px solid var(--rule); }
+.markdown .eval-table tbody:first-of-type tr.group th { padding-top: 0.9rem; }
+.markdown .eval-table td.n { padding-left: 1.25rem; vertical-align: bottom; }
+
+/* What to expect: a question in the first two columns and its answer in the other three, at the
+   reading measure. A hairline parts one question from the next. */
+.expect-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 2.5rem; padding-top: 2.5rem; border-top: 1px solid var(--rule); }
+.markdown .expect > h2 + .expect-row { margin-top: 2rem; padding-top: 0; border-top: 0; }
+.markdown .expect-row h3 { grid-column: 1 / 3; margin: 0; padding-right: 2.5rem; font-size: 1.375rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; }
+.expect-words { grid-column: 3 / 6; max-width: var(--measure); }
+.markdown .expect-words > p:first-child { margin-top: 0; }
+
 .lower { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.5rem; margin-top: 1.5rem; }
 .markdown .lower h2 { font-size: 1.375rem; margin-top: 3.5rem; }
 .markdown .lower ul { margin: 0.9rem 0 0; padding: 0; list-style: none; }
@@ -382,6 +403,12 @@ html[data-theme='dark'] .note.note--not-built { border-color: var(--red-ink); }
 /* In dark the panel is close to the page, so a lighter hairline marks it off */
 html[data-theme='dark'] .theme-code-block { border-color: var(--code-edge); }
 .theme-code-block pre { border-radius: 0; font: 400 0.9rem/1.6 var(--code); }
+/* A file shown whole as an example (a skill, a proposal, a pack entry) wraps its long lines, so
+   that nothing is cut off */
+.prose-code pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* A wrapped line hangs four characters in, deeper than the file's own indents, so that it cannot be
+   taken for a line of the file */
+.prose-code .token-line { display: block; padding-left: 4ch; text-indent: -4ch; }
 .theme-code-block [class*='codeBlockTitle'] { background: var(--code-bg); color: var(--code-2); border-bottom: 1px solid var(--code-edge);
   font: 700 0.8125rem var(--frame); }
 .theme-code-block button { border-radius: 0; border: 1px solid var(--code-edge); color: var(--on-code); background: var(--code-bg); opacity: 1; }
@@ -396,9 +423,19 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--code-edge); }
 
 /* What a reader says to their agent */
 .say { margin: 1.25rem 0 0; padding: 1rem 1.25rem 1.1rem; background: var(--panel); }
-.say figcaption { font: 700 0.8125rem var(--frame); color: var(--ink-2); margin-bottom: 0.3rem; }
+/* ".markdown" so that the label outranks the rule for a figure's caption, which is larger */
+.markdown .say figcaption { font: 700 0.8125rem var(--frame); color: var(--ink-2); margin: 0 0 0.3rem; }
 .say blockquote { margin: 0; padding: 0; border: 0; font-size: 1.1875rem; line-height: 1.45; color: var(--ink); }
 .say blockquote > p { margin: 0; }
+
+/* What an agent answered in a real run: the same quiet panel as a request, at reading size. Its
+   inline code sits on paper, because the panel is already the tone inline code uses. */
+.reply-words { padding: 1rem 1.25rem 1.1rem; background: var(--panel); }
+.markdown .reply-words > .reply-label { font: 700 0.8125rem var(--frame); color: var(--ink-2); margin: 0 0 0.3rem; }
+.markdown .reply-words > p { margin: 0.8rem 0 0; }
+.markdown .reply-words > .reply-label + p { margin-top: 0; }
+.markdown .reply-words ul { margin: 0.35rem 0 0; }
+.markdown .reply-words code { background: var(--paper); }
 
 /* Tables */
 .markdown table { display: table; border-collapse: collapse; width: 100%; margin-top: 1.25rem; font-size: 1rem; }
@@ -493,6 +530,10 @@ html[data-theme='dark'] .shot-frame.only-light { display: none; }
 /* ---------- Narrower screens ---------- */
 @media (max-width: 1180px) {
   :root { --doc-sidebar-width: 15rem; }
+  /* The header's five page links, the kit link and the tag share a narrower row: they close up */
+  .navbar__brand { margin-right: 1.1rem; }
+  .navbar__items:not(.navbar__items--right) > .navbar__link { padding: 0 0.55rem; }
+  .navbar__items--right { gap: 0.75rem; }
   /* Docusaurus still renders the desktop list up to 997px: hide it and its column */
   /* On a doc page the only col--3 is the contents column; no :has(), which older browsers drop */
   .theme-doc-toc-desktop, .row > .col--3 { display: none; }
@@ -518,6 +559,9 @@ html[data-theme='dark'] .shot-frame.only-light { display: none; }
   .seen-row { display: block; margin-top: 2.75rem; }
   .seen-words { position: static; padding: 0; max-width: var(--measure); }
   .markdown .seen-row .shot { margin-top: 1.25rem; max-width: var(--measure); }
+  .seen-table { margin-top: 1.5rem; max-width: var(--measure); }
+  .expect-row { display: block; margin-top: 2.25rem; padding-top: 2.25rem; }
+  .markdown .expect-row h3 { padding: 0; margin-bottom: 0.8rem; max-width: var(--measure); }
 }
 
 /* The stairs with every name under its step: the strip on a content page, the small drawing on the

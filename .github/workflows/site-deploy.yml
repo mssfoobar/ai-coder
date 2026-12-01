@@ -29,6 +29,9 @@ on:
       - 'README.md'
       - 'agents/skills/*/SKILL.md'
       - 'agents/skills/agent-readiness/references/criteria.json'
+      # The eval results the pages cite, and the example skill of the Share page.
+      - 'evals/results/**'
+      - 'evals/cases/parcel-tracker-share-write/solution/parcels-add-status/SKILL.md'
       - '.github/workflows/site-deploy.yml'
 
 concurrency:

@@ -1,0 +1,150 @@
+---
+slug: /share
+title: Share how your team works
+sidebar_label: Share
+---
+
+import Say from '@site/src/components/Say';
+import { ExampleSkill, InstallBlock, PassOn, Runs } from '@site/src/components/Facts';
+
+# Share how your team works
+
+Some jobs your team does over and over, such as cutting a release or adding an endpoint. Each has
+steps that are obvious to you and that an agent has no way to see, so either you explain them again
+every time, or you forget to and the agent leaves a couple out. Stage 4 of the method, Share, has
+you write one of those jobs down as a skill, so that you explain it once. The agent then checks that
+a new session with no other help can follow the skill, and lists it where other teams can take it.
+
+## What a skill is, and what belongs in one {#what}
+
+A skill is a folder with a file named `SKILL.md` that tells an agent how your team does one kind of
+work. The agent finds it by its description and loads it when that job comes up, so the steps aren't
+in its way the rest of the time. That's the difference from `AGENTS.md`. A rule that holds for every
+task belongs in `AGENTS.md`, and the steps of one kind of job belong in a skill. This stage adds
+nothing to your `AGENTS.md`.
+
+Here's a whole skill, from the kit's own test case. The team in that case adds parcel statuses, and
+agents kept leaving out its last two steps:
+
+<ExampleSkill />
+
+It's short because it only holds what an agent wouldn't work out by reading the code.
+
+## Before you start {#before}
+
+Copy the skill into your repository the same way as the others. Run these commands from the root of
+your repository. They're written for Claude Code.
+
+<InstallBlock skills={['share-skills']} />
+
+`share-skills` writes your skill with Anthropic's `skill-creator` skill if you have that installed,
+and by hand if you don't. `skill-creator` comes from Anthropic's public `skills` repository on
+GitHub, and the kit's registry, `registry/manifest.json`, pins the commit that we reviewed and
+scanned.
+
+To pass a skill on to another team you'll also use the kit's command-line tool, `aikit`, which
+step 4 describes.
+
+## Step 1. Pick one job, and let the agent ask {#ask}
+
+Pick a job that your team repeats and that agents get wrong. The second half matters, because a
+skill for a job that agents already do well earns you nothing. Then name the job in a request like
+this one:
+
+<Say>Write a skill for how we do this job: adding a new parcel status.</Say>
+
+Before it asks you anything, the agent looks for what you've already written about the job: commands
+under `.claude/commands/`, rules for other tools, scripts, a wiki page or checklist you paste in,
+and the last few commits that did the job. It tells you what it found, so you correct it instead of dictating
+from nothing. Then it asks, in one message, only for what the repository doesn't show:
+
+- the steps in order, and the files each one touches;
+- the rules an agent gets wrong or forgets, which are the reason the skill exists;
+- how to tell that the job was done right;
+- your team's short name.
+
+It writes no file before you answer.
+
+The short name becomes a prefix, as in `parcels-add-status`, and it's there for a practical reason.
+In Claude Code a personal skill hides a repository's skill of the same name, with no warning, and
+the prefix keeps the two apart.
+
+## Step 2. The agent writes the skill {#write}
+
+The skill goes where your repository's agents read skills, which for Claude Code is
+`.claude/skills/<name>/SKILL.md`. Claude Code asks you before any write under `.claude/`, so expect
+a permission prompt at this point. The skill lists the steps in order with each rule beside the step
+it governs, names the files, and ends with how to check that the job was done right. It leaves out
+secrets, paths on your own machine and facts that keep changing.
+
+## Step 3. The agent tests the skill in a new session {#cold}
+
+The agent that wrote the skill has your whole conversation behind it, so it can't tell whether the
+skill is enough on its own. It tests the skill in a new session that knows nothing but the
+repository and the skill. It commits the skill on a new branch, never on your main branch, and makes
+a scratch copy of the repository. There it gives the new session a realistic request that names the
+job and none of its rules, and checks the result against every rule you gave. Where the new session
+missed a rule, the skill is unclear, so the agent fixes the wording and tests again.
+
+Afterwards it removes the scratch copy and tells you what it asked, what the session did and what it
+changed.
+
+## Step 4. The agent lists the skill in your pack {#pack}
+
+A pack is a file, `agents/pack.json`, that lists the skills your team offers to others. The agent
+creates it if you don't have one and adds an entry for the new skill.
+
+If you have `aikit` installed, the agent then checks the skill the way another team will receive it.
+It bundles the skill, which runs a security scanner over it, and confirms that nothing in the pack
+needs reviewing again. If the scanner finds something, the agent fixes the skill. It never accepts a
+finding to make the check pass, because only a person may do that, with a reason, in the pack.
+
+`aikit` has no installer yet. You run it from a copy of the kit, and it needs its scanner installed.
+The kit's [`cli/README.md`](https://github.com/mssfoobar/ai-coder/blob/main/cli/README.md) has the
+details.
+
+The agent commits the pack entry on the skill's branch. Pushing and opening a pull request wait for
+your yes.
+
+## Step 5. Another team takes the skill {#take}
+
+Once your change has merged, another team takes the skill by adding an entry to its own pack, pinned
+to your merge commit:
+
+<PassOn part="uses" />
+
+Then it installs from the root of its repository:
+
+<PassOn part="install" />
+
+The skill lands in that team's `.claude/skills`, checked against the pin and scanned on the way in.
+Because the entry names a commit, the other team gets exactly the files at that commit, and it gets
+your later changes only when it chooses to move the pin.
+
+## What we've measured {#measured}
+
+In the kit's test case the team has four rules for adding a parcel status: a test first, the README,
+a changelog line and a new minor version. We gave the job to an agent in a new session with no
+skill, then had `share-skills` write the team's skill from the team's answers, then gave the same job
+to another new session. We did that three times.
+
+- Without the skill, the job met the team's rules in <Runs of="share.task.before" /> runs. The
+  agent wrote the code, a test and the README each time, and left out the changelog line and the
+  version.
+- With the skill, it met them in <Runs of="share.task.after" />, and the agent loaded and used the
+  skill in <Runs of="share.used" />.
+- In <Runs of="share.passesOn" /> runs a second, scratch repository installed the skill from the
+  first team's pack and got the same files.
+
+It took us a few attempts to get there, and one of them is worth knowing about. The first time we
+ran this with nobody at the keyboard, every run stopped at step 2, because Claude Code refuses a
+write under `.claude/` until someone approves it. With you present, that's a few permission prompts
+to answer.
+
+As with the other stages, this is one sample repository, one model and three runs.
+
+## What this stage leaves to you {#yours}
+
+- Which jobs are worth a skill. The agent writes one job at a time, and you choose the job.
+- Accepting a scanner finding. Only a person may, with a reason.
+- When to push the branch and open the pull request.

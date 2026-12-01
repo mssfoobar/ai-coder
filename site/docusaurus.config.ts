@@ -16,7 +16,7 @@ const codePanel: PrismTheme = {
 
 const config: Config = {
   title: 'AI Coder',
-  tagline: 'A method and a kit for teams that are starting to build software with AI coding agents.',
+  tagline: 'A method and a kit for bringing AI coding agents into a system your team already has.',
 
   // The host (D451).
   url: 'https://aicoder.agilopshub.com',
@@ -43,7 +43,7 @@ const config: Config = {
     [
       'classic',
       {
-        // Docs-only: the three pages are docs served from the site's root.
+        // Docs-only: the five pages are docs served from the site's root.
         docs: {
           routeBasePath: '/',
           sidebarPath: './sidebars.ts',
@@ -65,7 +65,7 @@ const config: Config = {
       theme: codePanel,
       darkTheme: codePanel,
     },
-    // The header: the site name, the three pages, then the kit, a "Staff only" tag and the theme switch.
+    // The header: the site name, the five pages, then the kit, a "Staff only" tag and the theme switch.
     navbar: {
       title: 'AI Coder',
       logo: { alt: '', src: 'img/stairs.svg', width: 22, height: 22 },
@@ -73,6 +73,8 @@ const config: Config = {
         { to: '/', label: 'Start here', position: 'left', activeBaseRegex: '^/$' },
         { to: '/assess', label: 'Assess', position: 'left' },
         { to: '/set-up', label: 'Set up', position: 'left' },
+        { to: '/specify', label: 'Specify', position: 'left' },
+        { to: '/share', label: 'Share', position: 'left' },
         { href: 'https://github.com/mssfoobar/ai-coder', label: 'The kit on GitHub', position: 'right', className: 'head-kit' },
         { type: 'html', position: 'right', value: '<span class="tag">Staff only</span>', className: 'head-tag' },
       ],

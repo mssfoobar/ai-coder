@@ -9,7 +9,7 @@ hide_table_of_contents: true
 import Button from '@site/src/components/Button';
 import Climb from '@site/src/components/Climb';
 import Shot from '@site/src/components/Shot';
-import { CriteriaCount, StartHereCount } from '@site/src/components/Facts';
+import { AsksBySet, CriteriaCount, EvalTable, LoopCost, LoopMinutes, More, Runs, StartHereCount, WhileBeta } from '@site/src/components/Facts';
 
 <div className="climb">
 <div className="opening">
@@ -18,16 +18,18 @@ import { CriteriaCount, StartHereCount } from '@site/src/components/Facts';
 
 <div className="lede">
 
-AI Coder is a method and a kit for teams that are starting to build software with AI coding agents,
-such as Claude Code. Use it on a system you already have. Start a new system on
-[AGIL Ops Hub](https://docs.agilopshub.com/). The method is an assessment of your repository, then
-the four stages drawn below. Most of the kit is skills: written instructions for your agent.
+If you've tried a coding agent on a codebase you care about, you've probably watched it rewrite
+something it should have left alone, or ignore how your team works and then tell you it all went
+fine. Much of that happens because nothing in the repository tells the agent your rules, and nothing
+checks its work before it reaches you. AI Coder is a method and a kit for fixing both on a system
+you already have. If you're starting a new system, start it on
+[AGIL Ops Hub](https://docs.agilopshub.com/) instead.
 
 </div>
 
 <div className="actions">
   <Button to="/assess">Assess your repository</Button>
-  <a href="#first">See what a first assessment looks like</a>
+  <a href="#measured">See what we've measured</a>
 </div>
 
 </div>
@@ -38,23 +40,157 @@ the four stages drawn below. Most of the kit is skills: written instructions for
 
 <div className="seen">
 
+## What we've measured so far {#measured}
+
+<section className="seen-row">
+<div className="seen-words">
+
+We test the kit the way you'd use it. A real agent gets ordinary requests on a small sample
+repository, such as a bug fix or a new parcel status, first before a stage is set up and then again
+after. Each task is graded by tests the agent never sees.
+
+The plain result is that the kit didn't make the agent write better code. On tasks this small the
+agent finished the work without the kit (<Runs of="conventions.work.before" /> tasks), and with the
+kit it finished <Runs of="conventions.work.after" />. In each task it didn't finish, it had stopped
+to ask a question that our test runner never answered. What changed is how it worked: once the
+team's rules were written down it mostly followed them, and until then it had no way of knowing
+them.
+
+Stopping to ask before an API change that nobody mentioned is the habit that holds least well. The
+table's row for it adds up four sets that we ran while we were still changing the rule and the
+request, and set by set the agent asked in <AsksBySet /> runs. With `AGENTS.md` as the kit writes it
+today, the agent stopped to ask in <Runs of="askRepeats" /> further runs of the same task, and went
+ahead without asking in the rest.
+
+Read all of this as a first measurement. It's one small Node.js service, one model and a few dozen
+runs, and no team's real repository is in these numbers yet.
+
+</div>
+<div className="seen-table">
+<EvalTable />
+</div>
+</section>
+
+</div>
+
+<div className="expect">
+
+## What to expect {#expect}
+
+<section className="expect-row">
+
+### What it costs you
+
+<div className="expect-words">
+
+Mostly your attention at the start. The skills stop and ask you things: what the agent may read, how
+a change gets reviewed in your team, whether the file it proposes is right. Those answers are the
+part the repository can't supply, so plan to be at the keyboard for the first run of each stage. For
+scale, the agent's own share of the first loop on our sample (assess, write `AGENTS.md`, assess
+again) came to <LoopMinutes /> and about <LoopCost /> at API prices. Your repository is bigger than
+our sample, so expect more than that. We don't have a figure from a real one yet.
+
+After that, the cost is an agent that works more slowly. In our runs the same tasks took about
+<More of="conventions.seconds" /> longer and used about <More of="conventions.tokens" /> more tokens
+once the rules were in place, which is roughly what you'd expect from an agent that now writes a
+test first, works on a branch and sometimes waits for an answer. Stage 3 adds a deliberate pause on
+top: for a risky change, you read a short file and say yes before any code exists. Tasks in those
+runs used about <More of="specify.tokens" /> more tokens than the same tasks before the stage was
+set up.
+
+</div>
+</section>
+
+<section className="expect-row">
+
+### What still goes wrong
+
+<div className="expect-words">
+
+The agent doesn't follow a written rule every time. You can see it in the table: with the rules in
+place it wrote the test first on <Runs of="conventions.testFirst.after" /> tasks and worked on a
+branch for <Runs of="conventions.onBranch.after" />, which leaves a few where it didn't. The
+weakest habit is the one you'd most want: the agent stopped to ask before an unannounced API change
+in <Runs of="conventions.asks.after" /> runs in the table, and in only <Runs of="askRepeats" /> with
+`AGENTS.md` as the kit writes it today. With stage 3 set up, it wrote the specification and waited in <Runs of="specify.spec.after" /> runs. In
+the other run it asked without having written one. Written rules shift the odds
+a long way, but they don't turn an agent into something you can leave unattended, and that's the
+reason stage 2 puts a second reader on every change. That second reader is also the part we can't
+give you a number for. None of our test runs grades `verify-changes` yet, which is why the table has
+no rows for stage 2.
+
+The assessment has limits of its own. <WhileBeta>It's in beta, and we haven't yet measured how consistently two runs judge the same repository, so treat a surprising verdict as a prompt to look for yourself.</WhileBeta> Nothing
+in the kit stops an agent from grading its own work: we ask you to run the second assessment in a
+new session, and that's a habit you keep, because no tool enforces it.
+
+</div>
+</section>
+
+<section className="expect-row">
+
+### How you stay in control
+
+<div className="expect-words">
+
+The assessment, and the skills that write your instructions, your specifications and your team's
+skills, all ask before they act, and we test that each of the four does. The assessment proposes
+what it will read and waits for you. It changes nothing in your repository, and it writes its report
+to a folder outside it. The skill that writes `AGENTS.md` asks its questions first and then shows
+you the file as a proposal, or as a diff if you already have one, and it commits nothing until you
+say yes. That wasn't always true. In an earlier version it asked before writing in
+<Runs of="askedFirst.earlier.writing" /> runs: each time, the file was written before you could
+answer. We reworded the skills, and it has asked before writing in
+<Runs of="askedFirst.writing" /> runs since.
+
+Two skills commit as they work, without asking. `verify-changes` commits the change and each round
+of its fixes, because its reviewers read commits. `share-skills` commits a new skill and its pack
+entry on a new branch, so that it can test the skill.
+
+The kit also stays out of decisions that are yours. It doesn't decide who may merge or what your
+security rules are, and it doesn't insist on `AGENTS.md`: if your instructions live in a
+`CLAUDE.md`, it works with that. Each skill is a folder of plain files in your repository, so you
+can read every instruction your agent is following, change it, or delete it.
+
+</div>
+</section>
+
+<section className="expect-row">
+
+### How to start small
+
+<div className="expect-words">
+
+The smallest useful thing to do today is to run the assessment. It only reads, so if you decide the
+kit isn't for you, the only thing to undo in your repository is one copied folder. You don't have to
+climb all four stages either: you can stop after any of them, and what you've set up by then keeps
+working.
+
+</div>
+</section>
+
+</div>
+
+<div className="seen">
+
 ## What your first assessment looks like {#first}
 
 <div className="seen-intro">
 
-These pictures are from a real run of the kit on a small sample repository named parcel-tracker.
-Your repository will get its own report, and the steps will be the same.
+These pictures are from a real run on a small sample repository named parcel-tracker. Your
+repository will get its own report, and the steps will be the same.
 
 </div>
 
 <section className="seen-row">
 <div className="seen-words">
 
-### You ask your agent to assess the repository
+### First the agent asks what it may read
 
 You start your coding agent in your repository and ask it, in plain words, to assess the
-repository's readiness for AI coding agents. Before it starts the assessment, the agent tells you
-what it plans to read and asks you to agree.
+repository's readiness for AI coding agents. It doesn't start straight away. It proposes a scope,
+which is the folders it will read and whether it may also look at your pull requests or your issue
+tracker, and then it waits for you to agree. The default is the least it can do: read the files git
+tracks, run nothing and contact nothing.
 
 </div>
 <Shot name="terminal-scope" />
@@ -63,13 +199,14 @@ what it plans to read and asks you to agree.
 <section className="seen-row">
 <div className="seen-words">
 
-### The agent writes a report
+### Then it writes you a report
 
 The agent checks your repository against <CriteriaCount /> criteria and writes a report named
-`readiness.html` to a folder outside the repository. You open the report in your browser.
+`readiness.html` to a folder outside the repository, which you open in your browser.
 
-Near the top is a list with the heading "Start here". It holds up to <StartHereCount /> things to do
-first, in order. Each one says what the agent found and what to do about it.
+Near the top is a list headed "Start here". It holds the <StartHereCount /> things to do first, in
+order, each marked done or to do, and each one says what the agent found and what to do about it. That list is the part to act
+on. The report gives a score as well, and it's best read as a summary of the list.
 
 </div>
 <Shot name="report-start-here" />
@@ -78,13 +215,14 @@ first, in order. Each one says what the agent found and what to do about it.
 <section className="seen-row">
 <div className="seen-words">
 
-### You fix the first items and assess again
+### You fix a few things and run it again
 
-When you have fixed a few items, you ask for the assessment again. The new report marks what is
-now done, so you can see what your work changed.
+When you've fixed the first items, you ask for the assessment again in a new session. The new report
+marks what's now done and lists what changed since the last one, so you can see whether your work
+moved anything.
 
-For this sample we used the kit to write the instructions file from stage 1, set the tests to run
-automatically on every change, and then assessed the repository a second time.
+For this sample we used the kit to write the `AGENTS.md` from stage 1, set the tests to run on every
+change, and then assessed the repository a second time.
 
 </div>
 <Shot name="report-second" />
@@ -97,21 +235,24 @@ automatically on every change, and then assessed the repository a second time.
 
 ## What you need
 
-- A coding agent that can read skills. The kit is written for Claude Code first, and it works with
-  other agents that can read files and run commands.
+- A coding agent that can load skills. The kit is written for Claude Code first. Another agent
+  should work if it can read files and run commands, though every test run so far has used Claude
+  Code.
 - Node.js version 22 or later.
-- Access to the kit's private repository on GitHub, and the GitHub command-line tool (`gh`) signed in.
+- Access to the kit's private repository on GitHub, and the GitHub command-line tool (`gh`) signed
+  in.
 
 </section>
 <section>
 
 ## If you manage a team
 
-- Ask the team for its to-do list before the work starts and again after it. Comparing the two
-  shows you what the team fixed.
-- The report also gives a score. Read it as a short summary of the to-do list, and do not set it as
-  a target.
-- Let the team finish one stage before it starts the next.
+- Ask the team for its to-do list before the work starts and again after it. The difference between
+  the two is the clearest record of what the team fixed.
+- The report gives a score, and it's tempting to set it as a target. Read it as a summary of the
+  to-do list, because the list is what tells the team what to do next.
+- Let the team finish one stage before it starts the next. The later stages lean on the earlier
+  ones: stage 3's rule, for instance, sits beside the ask-first rule that stage 1 writes.
 
 </section>
 <section>
@@ -120,9 +261,8 @@ automatically on every change, and then assessed the repository a second time.
 
 - Installing the kit with one command. For now you copy a folder for each skill into your
   repository.
-- The guided set-up for stage 3, Specify.
-- Pages on this site for stages 3 and 4. They will be written once the first team to try the kit
-  has shown what teams need.
+- Setting stage 3 up at a site with no internet. It needs `npx` and the public npm registry.
+- Numbers from a real team's repository. Everything measured so far comes from our sample.
 
 </section>
 </div>
