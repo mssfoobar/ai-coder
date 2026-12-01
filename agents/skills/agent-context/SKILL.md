@@ -11,7 +11,7 @@ description: >
   up our AGENTS.md", "our CLAUDE.md is too long", "the agent keeps ignoring our
   instructions", "make this work in Claude Code and Codex".
 metadata:
-  version: 0.2.1
+  version: 0.2.2
 ---
 
 # Agent context
@@ -81,10 +81,19 @@ nothing more. Only when it has none, write this sentence:
 > a public contract, stored data, a dependency, or security. Otherwise, just
 > do it.
 
-The team's answer to "which actions must an agent propose first" is folded
-into this sentence, in the team's words where they are more exact ("a public
-contract, such as the HTTP API"). The file keeps this one line and no second
-list.
+**Merge the team's answer into this one sentence, and write nothing else
+about asking.** When the team says which actions an agent must propose first,
+name them inside the sentence's own list, and add no second line, bullet,
+list or section about proposing, asking or waiting for a yes. For example,
+the team answers "an agent proposes adding a dependency, and changing the
+HTTP API, and waits for a yes". The whole of what the file says about asking
+is then:
+
+> Ask before changing anything others depend on that the request didn't name:
+> a public contract (such as the HTTP API), stored data, a dependency, or
+> security. Otherwise, just do it.
+
+Before you show the draft, check it: one line about asking, and no other.
 
 For you, not for the file: "fix it" approves the outcome it asked for, never
 a contract change it didn't name. Do not write this into the instructions.
@@ -145,7 +154,8 @@ fresh one. It is also the job to call when setting a repository up for agents.
    - What is this project for, and where is it heading?
    - How does a change get in: branches, pull requests, who or what reviews?
    - Which actions must an agent propose first, and wait for a yes? (The
-     answer goes into the ask-first rule's one sentence.)
+     answer is merged into the ask-first rule's one sentence; it never
+     becomes a line of its own.)
    - Which ways of working has the team agreed (specification first, test first,
      how work is tracked)?
    - Which agent tools does the team use, and does anyone keep a `CLAUDE.md`
@@ -159,7 +169,9 @@ fresh one. It is also the job to call when setting a repository up for agents.
    often 30 to 60 lines, and shorter when the repository supports less. Do not
    fill sections for the sake of having them.
    A line is supported when a document in the repository states it (the README,
-   a contribution guide, a pull request template), or the team said it. A rule
+   a contribution guide, a pull request template), or the team said it. What
+   the team said about proposing first goes into the ask-first sentence, not
+   into a line of its own (see "The ask-first rule"). A rule
    you worked out from the shape of the code is a guess: leave it out of the
    file and ask it as a question. A short true file is better than a full one
    that is partly invented.
