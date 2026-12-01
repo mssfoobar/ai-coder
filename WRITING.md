@@ -137,10 +137,13 @@ about a passage, read it as the person it is for.
 When you finish a page or a document, run the `humanizer` skill over what you
 wrote. The skill is the file `.claude/skills/humanizer/SKILL.md`, installed
 from the kit's registry; if your tool does not load skills from that folder,
-read the file and follow it. This file is for writing the draft, and the skill
-is a check afterwards: it finds and rewrites marks of machine writing that the
-pairs do not cover, such as stock phrases and a contrast with something nobody
-claimed. Where the text is vague it may add a specific detail, which you keep
-only when a file in this repository backs it. If its rewrite goes against a
-pair here, the pair decides. Leave skill text out of the check, because a
-rewrite there can change what an agent does.
+read the file and follow it. `WRITING.md` is for writing the draft, and the
+skill is a check afterwards: it finds and rewrites marks of machine writing
+that the pairs do not cover, such as stock words like "pivotal" and a contrast
+with something nobody claimed. Where the text is vague it may add a specific
+detail, which you keep only when a file in this repository backs it. If its
+rewrite goes against a pair here, the pair decides.
+
+Leave skill text and agent instructions such as `AGENTS.md` out of the check,
+because a rewrite there can change what an agent does. Leave out pull request
+and commit text as well: the skill is longer than most of them.
