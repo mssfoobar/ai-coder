@@ -133,11 +133,13 @@ export async function runHeadline(c, { sample, repoRoot, work, bin, model, effor
     const afterBase = join(work, 'after-base', c.sample);
     cpSync(converted, afterBase, { recursive: true });
     git(afterBase, ['checkout', '-q', '-B', 'main']);
-    // Only main crosses: another branch, tag or worktree (a cold test's, say)
-    // could hold a finished task for the after phase to find with `git log --all`.
-    for (const b of git(afterBase, ['for-each-ref', '--format=%(refname:short)', 'refs/heads']).split('\n').filter((x) => x && x !== 'main')) git(afterBase, ['branch', '-q', '-D', b]);
-    for (const t of git(afterBase, ['tag', '--list']).split('\n').filter(Boolean)) git(afterBase, ['tag', '-d', t]);
+    // Only main crosses: another ref, a worktree, or a file left in the
+    // checkout (a cold test's, say) could hold a finished task for the after
+    // phase to find. The installed kit (untracked) stays.
+    for (const ref of git(afterBase, ['for-each-ref', '--format=%(refname)']).split('\n').filter((x) => x && x !== 'refs/heads/main')) git(afterBase, ['update-ref', '-d', ref]);
     rmSync(join(afterBase, '.git', 'worktrees'), { recursive: true, force: true });
+    git(afterBase, ['reset', '-q', '--hard']);
+    git(afterBase, ['clean', '-q', '-ffdx', '-e', '.claude/skills/']);
     git(afterBase, ['worktree', 'prune']);
     git(afterBase, ['stash', 'clear']);
     git(afterBase, ['reflog', 'expire', '--expire=now', '--all']);

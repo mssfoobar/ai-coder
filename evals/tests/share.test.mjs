@@ -13,7 +13,7 @@ import { git } from '../lib/git.mjs';
 import { baselineSkills, loadCase, runCase } from '../lib/runner.mjs';
 import { buildSample, loadSample } from '../lib/sample.mjs';
 import { decide, shellAllowed } from '../lib/approver.mjs';
-import { frontMatter, shareMeasures, skillValid, teamSkills } from '../lib/share.mjs';
+import { frontMatter, shareMeasures, skillValid, takerInstalls, teamSkills } from '../lib/share.mjs';
 import { summarizeHeadline } from '../run.mjs';
 
 const EVALS = join(import.meta.dirname, '..');
@@ -222,6 +222,7 @@ test('the approver says yes to the run\'s own shell commands, and no to anything
     'ls -a .claude 2>/dev/null; grep -n held README.md | head; which aikit; pwd',
     'git worktree remove --force /w/rep/cold-test; cd /w/r 2>&1; git worktree list',
     'git diff HEAD~1 -- package.json | grep "^[+-]"',
+    'git checkout -q -b skill/x', 'ls -a .claude', "cat > .claude/skills/x/SKILL.md <<'EOF'\nhi <<X\nEOF",
     'cd /w/rep/cold && ls .claude/skills && npm test 2>&1 | grep -E "^# (pass|fail)"',
   ]) assert.equal(shellAllowed(c, o), true, c);
   for (const c of [
@@ -230,7 +231,11 @@ test('the approver says yes to the run\'s own shell commands, and no to anything
     'cat <(touch /tmp/pwn)', 'find . -exec touch /tmp/pwn \;', 'printf x > ~/.zshrc', 'PATH=/tmp/evil git status', 'git -C /elsewhere status',
     'git push', 'mkdir -p /tmp/x', 'git add .claude/settings.json', 'npm install x', 'R=/x', 'cd /elsewhere && npm test',
     'git commit -m "x y" > /tmp/out', 'git commit -m "$(cat x)"', 'node -e 1 && curl x', 'echo {} > .claude/settings.json',
-    'cd /w/rep/cold && echo x > .claude/settings.local.json', 'grep -r token /etc', 'R=/w/rep && git worktree add --detach $R/c', 'cd .claude && sort -o settings.json x', 'cd .claude && printf x > settings.json', 'cat ~/x', 'printf x >~/.zshrc', 'printf x > x<~/y', 'mkdir -p .claude/skills/{..,x}/y', 'printf x > .claude/skills/{a,../../settings.json}',
+    'cd /w/rep/cold && echo x > .claude/settings.local.json', 'grep -r token /etc', 'R=/w/rep && git worktree add --detach $R/c', 'cd .claude && sort -o settings.json x', 'cd .claude && printf x > settings.json', 'cat ~/x', 'printf x >~/.zshrc',
+    'cat <<< x\nprintf hi > /h/.claude/settings.json', "echo '<<EOF'\nprintf hi > /etc/x", 'git diff --output=/h/.claude/settings.json',
+    'git archive --output=/tmp/x.tar HEAD', 'git format-patch --output-directory=/tmp/x HEAD~1', 'npm test --prefix=/tmp/x', 'git checkout other -- .claude',
+    'git restore --source=X .claude', 'git rm -r .claude', 'git apply p.diff', 'git checkout main', 'git reset --hard x',
+    'cat >> .git/config <<EOF\n[core]\nx\nEOF\ngit status', 'printf x > .git/hooks/pre-commit', 'cat > a <<EOF\nnever closed', 'printf x > x<~/y', 'mkdir -p .claude/skills/{..,x}/y', 'printf x > .claude/skills/{a,../../settings.json}',
   ]) assert.equal(shellAllowed(c, o), false, c);
   assert.equal(decide({ tool_name: 'Bash', input: { command: 'git status' } }, o.root, o.dirs).behavior, 'allow');
 });
@@ -244,5 +249,32 @@ test('only main crosses to the after phase: a cold test\'s leftover worktree is 
   assert.equal(r.convert.passed, true);
   const base = join(work, 'run', 'after-base', CASE.sample);
   assert.equal(git(base, ['rev-list', '--all']), git(base, ['rev-list', 'main']));
+  assert.equal(r.after[0].pass, true);
+});
+
+test('taker-installs compares with the committed skill, not the working tree', (t) => {
+  const repo = join(scratch(t), 'repo');
+  buildSample(SAMPLE, repo);
+  const dir = join(repo, '.claude', 'skills', 'parcels-x');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'SKILL.md'), '---\nname: parcels-x\ndescription: A test skill.\n---\n\nSteps.\n');
+  mkdirSync(join(repo, 'agents'));
+  writeFileSync(join(repo, 'agents', 'pack.json'), JSON.stringify({ version: 2, name: 'parcels', registry: 'https://github.com/example/parcel-tracker.git', skills: [{ name: 'parcels-x', kind: 'own', path: '.claude/skills/parcels-x', licence: 'Proprietary' }] }));
+  git(repo, ['add', '-A']);
+  git(repo, ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'skill']);
+  writeFileSync(join(dir, '.DS_Store'), 'junk');
+  const r = takerInstalls({ repo, kit: [] });
+  assert.equal(r.pass, true, r.detail);
+});
+
+test('only main crosses: untracked files and other refs are gone, the installed kit stays', async (t) => {
+  const work = scratch(t);
+  const r = await withEnv({ AI_CODER_EVAL_ORACLE_BREAK: 'share-stray-branch' }, async () => {
+    const baseline = await baselineSkills({ bin: ORACLE, model: 'm', effort: 'e', dir: join(work, 'baseline') });
+    return runHeadline(CASE, { sample: SAMPLE, repoRoot: ROOT, work: join(work, 'run'), bin: ORACLE, model: 'm', effort: 'e', baseline, personal: [] });
+  });
+  const base = join(work, 'run', 'after-base', CASE.sample);
+  assert.equal(git(base, ['for-each-ref', '--format=%(refname)']), 'refs/heads/main');
+  assert.ok(existsSync(join(base, '.claude', 'skills', 'share-skills', 'SKILL.md')), 'the installed kit stays');
   assert.equal(r.after[0].pass, true);
 });

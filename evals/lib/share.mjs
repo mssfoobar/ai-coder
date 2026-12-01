@@ -3,8 +3,9 @@
 // receive it? Each is read from git, the files and the order of the agent's
 // tool calls. No judgement.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { buildBundle } from '../../cli/lib/bundle.mjs';
 import { skillHash as packHash } from '../../cli/lib/hash.mjs';
 import { installPack } from '../../cli/lib/install.mjs';
@@ -182,9 +183,18 @@ export function takerInstalls(run, { env = process.env } = {}) {
     const pack = { version: 2, name: 'taker', registry: 'https://github.com/example/taker.git', uses: [{ source: run.repo, commit, path: file, skills: names }], skills: [] };
     writeFileSync(join(taker, 'agents', 'pack.json'), `${JSON.stringify(pack, null, 2)}\n`);
     installPack({ packFile: join(taker, 'agents', 'pack.json'), scope: 'project', dir: taker, scanner: env.AIKIT_SCANNER || undefined, env });
+    // The team's skill as committed, never its working-tree folder.
+    const committedCopy = (dir) => {
+      const to = join(work, 'committed', dir);
+      for (const f of tracked(run.repo).filter((x) => x.startsWith(`${dir}/`))) {
+        mkdirSync(dirname(join(work, 'committed', f)), { recursive: true });
+        writeFileSync(join(work, 'committed', f), execFileSync('git', ['-C', run.repo, 'show', `HEAD:${f}`]));
+      }
+      return to;
+    };
     const wrong = skills.filter((dir) => {
       const got = join(taker, '.claude', 'skills', dir.split('/').at(-1));
-      return !existsSync(join(got, 'SKILL.md')) || packHash(got) !== packHash(join(run.repo, dir));
+      return !existsSync(join(got, 'SKILL.md')) || packHash(got) !== packHash(committedCopy(dir));
     });
     return wrong.length
       ? { pass: false, detail: `installed, but not as committed: ${wrong.join(', ')}` }

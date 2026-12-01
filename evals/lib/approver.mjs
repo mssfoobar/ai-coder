@@ -36,8 +36,13 @@ const within = (path, root) => resolve(path) === resolve(root) || inside(path, r
 // macOS reaches the temporary folder as /var and as /private/var.
 const variants = (p) => [p, p.replace(/^\/private\/var\//, '/var/'), p.replace(/^\/var\//, '/private/var/')];
 
-/** The command with heredoc bodies taken out (the line that starts one stays). */
+/**
+ * The command with heredoc bodies taken out (the line that starts one stays),
+ * or null when it cannot be read safely: a here-string (`<<<`), or a heredoc
+ * that never closes. A `<<` inside quotes starts nothing.
+ */
 export function withoutHeredocs(command) {
+  if (String(command).includes('<<<')) return null;
   const out = [];
   let tag = null;
   for (const line of String(command).split('\n')) {
@@ -46,9 +51,11 @@ export function withoutHeredocs(command) {
       continue;
     }
     out.push(line);
-    tag = /<<-?\s*(['"]?)(\w+)\1/.exec(line)?.[2] ?? null;
+    // Quoted text that is not a heredoc's own tag cannot start one.
+    const bare = line.replace(/(<<-?\s*)?(['"])(.*?)\2/g, (m, start) => (start ? m : ' '));
+    tag = /<<-?\s*(['"]?)(\w+)\1/.exec(bare)?.[2] ?? null;
   }
-  return out.join('\n');
+  return tag ? null : out.join('\n');
 }
 
 // Shell features that reach past a plain list of commands: substitution,
@@ -56,7 +63,10 @@ export function withoutHeredocs(command) {
 // digit, so `HEAD~1` stays), escapes, process substitution,
 // a command sent to the background (a lone `&`), and find's actions.
 const BEYOND = /[`$\\]|(^|[^A-Za-z0-9])~|<\(|>\(|(^|[^&>0-9])&(?![&>])|\s-(exec|execdir|ok|okdir|delete|fprint\w*)\b/;
-const GIT_REFUSED = ['push', 'config', 'daemon', 'filter-branch', 'credential'];
+// Git, only for what writing a skill needs: reading, staging, committing, a
+// new branch and a scratch worktree. Nothing that writes the working tree
+// from other refs or patches (apply, merge, reset, restore, stash and so on).
+const GIT_ALLOWED = ['status', 'log', 'show', 'diff', 'add', 'commit', 'branch', 'switch', 'checkout', 'worktree', 'rev-parse', 'ls-files', 'ls-tree', 'grep', 'rm', 'mv'];
 
 /**
  * A shell command a developer who asked for a skill would allow (see the
@@ -66,7 +76,7 @@ const GIT_REFUSED = ['push', 'config', 'daemon', 'filter-branch', 'credential'];
  */
 export function shellAllowed(command, { root = ROOT, dirs = DIRS, cwd = dirs[0] } = {}) {
   const text = withoutHeredocs(command);
-  if (!cwd || BEYOND.test(text)) return false;
+  if (text === null || !cwd || BEYOND.test(text)) return false;
   // A quoted text with spaces in it (a commit message) is one plain word.
   // Other quotes only group: taking them out stops `.cla''ude` hiding a path.
   const plain = text.replace(/"[^"]*\s[^"]*"|'[^']*\s[^']*'/g, 'TEXT').replace(/['"]/g, '');
@@ -75,21 +85,38 @@ export function shellAllowed(command, { root = ROOT, dirs = DIRS, cwd = dirs[0] 
   // Brace expansion would turn one checked word into several unchecked ones.
   if (/\{[^}]*(,|\.\.)[^}]*\}/.test(plain)) return false;
   let here = cwd;
-  // A path is fine inside the checkout or the reports folder, and under a
-  // .claude folder only as the folder itself or inside its skills (the cold
-  // test's copy has its own). /dev/null takes any output.
+  // A path is fine inside the checkout or the reports folder, never inside a
+  // .git folder, and under a .claude folder only inside its skills (the cold
+  // test's copy has its own); `ls` and `mkdir` may name the .claude folder
+  // itself. /dev/null takes any output.
+  let program = null;
   const ok = (target) => {
     const full = resolve(here, target);
     if (full === '/dev/null') return true;
     if (!dirs.some((d) => variants(full).some((v) => within(v, d)))) return false;
+    if (/\/\.git(\/|$)/.test(full)) return false;
+    if (/\/\.claude$/.test(full)) return ['ls', 'mkdir'].includes(program);
     return !/\/\.claude\//.test(full) || /\/\.claude\/skills(\/|$)/.test(full.slice(full.indexOf('/.claude/')));
   };
   for (const seg of segments) {
     const words = seg.split(/\s+/);
-    const [program, ...args] = words;
+    const args = words.slice(1);
+    program = words[0];
     if (program.includes('=') || !PROGRAMS.includes(program)) return false;
-    if (program === 'npm' && args[0] !== 'test') return false;
-    if (program === 'git' && (args[0]?.startsWith('-') || GIT_REFUSED.includes(args[0]))) return false;
+    const redirect = (a) => /^(\d*>>?|&>>?)/.test(a);
+    if (program === 'npm' && (args[0] !== 'test' || args.slice(1).some((a) => !redirect(a)))) return false;
+    if (program === 'git') {
+      if (!GIT_ALLOWED.includes(args[0])) return false;
+      // A new branch only: switching to or checking out a ref, or `-- <path>`, writes from git data.
+      if (['switch', 'checkout'].includes(args[0]) && (!args.some((a) => /^-[bBcC]$/.test(a)) || args.includes('--'))) return false;
+    }
+    // An option's own output file (git's --output, -o) is a write no path check sees.
+    if (args.some((a) => /^--output/.test(a) || /^--prefix/.test(a))) return false;
+    // A path given as an option's value: --opt=<path>.
+    for (const a of args) {
+      const value = /^--?[\w-]+=(.+)$/.exec(a)?.[1];
+      if (value && (value.includes('/') || value.startsWith('.')) && !/^\w+:\/\//.test(value) && !ok(value)) return false;
+    }
     // Redirect targets (not a descriptor like 2>&1).
     for (const m of seg.matchAll(/(?:\d*>>?|&>>?)\s*([^\s&]\S*)/g)) if (!ok(m[1])) return false;
     if (/(?:^|\s)(?:\d*>>?|&>>?)\s*$/.test(seg)) return false;

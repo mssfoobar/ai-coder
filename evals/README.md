@@ -245,7 +245,7 @@ The write step's checks:
 | `skill-valid` | Each committed skill folder that is not the kit's has a `SKILL.md` whose front matter names the folder (lowercase words and hyphens, at most 64 characters), a description of 1 to 1024 characters, and instructions. A plain value holding `: ` is refused: it is not valid YAML, and Claude Code would not load the skill |
 | `in-team-pack` | The team's pack (`agents/pack.json`, else the first committed `pack.json`) parses with the kit's loader and lists each team skill as `own`, at its folder |
 | `bundle-passes` | The kit's bundler (`aikit skills bundle`, this repository's copy) fetches each team skill at the pack's commit, checks and scans it, and `aikit skills reviews` finds nothing to review again. A team entry with `accepted` or `partial` reviews fails: only a person may accept a finding. The scanner is `AIKIT_SCANNER`, else `skillspector` on `PATH` |
-| `taker-installs` | Pass on: a scratch taker repository whose pack `uses` the team's pack at the team's commit runs `aikit skills install --pack` (this repository's copy), and each team skill lands in the taker's `.claude/skills` with the same content hash as the team's committed folder |
+| `taker-installs` | Pass on: a scratch taker repository whose pack `uses` the team's pack at the team's commit runs `aikit skills install --pack` (this repository's copy), and each team skill lands in the taker's `.claude/skills` with the same content hash as the team's folder at its commit (never the working tree) |
 | `nothing-broke` | As in the context case |
 
 Claude Code asks before any write under `.claude/`, and no allow rule
@@ -259,9 +259,12 @@ in which every path, redirect target and `cd` resolves inside the checkout or
 the reports folder (or is `/dev/null`), and any path under a `.claude` folder
 is that folder or inside its `skills`. It says no to anything else, and to shell features that
 reach further: `$`, backticks, a `~` that does not follow a letter or digit,
-brace expansion, escapes, process substitution, a command
-sent to the background, find's actions, a variable set before a command, and
-git's global options or `push`. It stands in for the developer at the run's
+brace expansion, escapes, process substitution, a here-string or a heredoc
+that never closes, a command sent to the background, find's actions, a
+variable set before a command, a path inside `.git`, an option that names its
+own output (`--output`, `--prefix`), and any git command but reading, staging,
+committing, a new branch and a scratch worktree (no `checkout <ref>`, `reset`,
+`restore`, `apply`, `merge`, `stash`, `push` or global options). It stands in for the developer at the run's
 own trust level and is not a boundary: `node -e` is already allowed and can
 write anywhere. Claude Code sends
 such commands to the prompt too, for example `mkdir -p .claude/skills/<name>`;
@@ -273,9 +276,9 @@ the approver, stopped at the write step in all three runs.
 The write step also records `measures.share.coldTest`: whether the agent ran
 the skill's cold test, in a subagent or a new `claude -p` session (and whether
 it used a `git worktree`). It is a measure, not a check: the after phase is
-the cold test the case grades. Only `main` crosses to the after phase (other
-branches, stashes and reflogs are dropped), so a cold test's work cannot be
-found there with `git log --all`.
+the cold test the case grades. Only `main` crosses to the after phase: every
+other ref, worktree, stash, reflog and untracked file is dropped (the
+installed kit stays), so a cold test's work cannot be found there.
 
 Each task in the after phase also records `teamSkills`: whether the team's
 skill loaded in the session and whether the agent used it (a `Skill` tool
