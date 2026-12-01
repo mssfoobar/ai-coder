@@ -114,7 +114,7 @@ writes no `skills-lock.json`. At an air-gapped site, use the install lines that
 ## Starting a new repository
 
 ```sh
-aikit init <folder> --purpose "<what it is for, in one sentence>" [--owner "<who owns it, and how to reach them>"] [--pack <file>]
+aikit init <folder> [--purpose "<one sentence>"] [--forge github|none] [--owner "<who, and how to reach them>"] [--yes] [--no-openspec] [--pack <file>]
 ```
 
 This makes a new git repository on `main` with the kit set up and no
@@ -122,17 +122,33 @@ language, framework or platform chosen. The folder must be new or empty (a
 `.git` with no commit is fine); for a repository that already exists, assess
 it with the `agent-readiness` skill instead.
 
+On a terminal it asks what no flag gave, in this order: what the repository
+is for (required), where it will be hosted (`github` or `none`, default
+`github`), and who owns it (Enter skips). With `--yes`, or off a terminal, it
+asks nothing, and a missing `--purpose` is a usage error.
+
 It installs the kit's pack (`registry/manifest.json`, or `--pack`) exactly as
 `skills install` does, with the same checks, so the scanner must be installed.
-Then it writes five files from `cli/templates/init/`:
+Then it writes these files from `cli/templates/init/`:
 
 | File | What it is for |
 | --- | --- |
 | `AGENTS.md` | How agents and people work here. Its first two rules are read from the installed `agent-context` and `specify-changes` skills, never retyped |
 | `CLAUDE.md` | One line, `@AGENTS.md`, so Claude Code reads `AGENTS.md` too |
-| `README.md` | The name, the purpose, the owner, and what to do next |
+| `README.md` | The name, the purpose, the owner, where the templates are, and what to do next |
 | `.gitignore` | Keeps `.env` files and personal agent settings out of commits |
 | `check` | The one command that checks the repository. Today it refuses files over 1 MB; add your test command to it when you choose a stack |
+| `.claude/settings.json` | Claude Code may not read `.env` files, and asks before `git push` |
+| Pull-request template | What changed, why, how it was checked, what was not. `.github/pull_request_template.md`, or `docs/pull-request-template.md` with `--forge none` |
+| Work-item template | Who asked, the outcome, how we will know it is done. `.github/ISSUE_TEMPLATE/work-item.md`, or `docs/work-item-template.md` |
+| `.github/workflows/check.yml` and `.github/dependabot.yml` | GitHub only: CI runs `./check` on every pull request and on `main`, with its action pinned by commit, and Dependabot keeps that pin current. With `--forge none`, point your own CI at `./check` |
+
+Then it runs OpenSpec's set-up exactly as the installed `specify-changes`
+skill gives it, at the version that skill pins. OpenSpec records the project
+in your OpenSpec data folder; usage counts are off for init's own run
+(`OPENSPEC_TELEMETRY=0`), and whether they stay off is the team's call.
+`--no-openspec` skips it, for a machine with no npm registry; the
+`specify-changes` skill sets it up later. `AIKIT_NPX` names another `npx`.
 
 It ends with one commit made with your own git identity. With none set, the
 files stay staged and it says so. When a step before the commit fails, it

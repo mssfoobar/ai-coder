@@ -370,7 +370,7 @@ gives.
 
 | Check | Passes when |
 | --- | --- |
-| `starter-init` | `aikit init` made one commit holding its own files, its install record and the installed skills, and nothing else; none of its files names a platform; `./check` passes on the result |
+| `starter-init` | `aikit init --forge github` made one commit holding its own files, its install record, the installed skills and OpenSpec's set-up, and nothing else; `openspec/config.yaml` is committed and no skill was added to the folders agents read for every project; none of init's files names a platform; `./check` passes on the result |
 | `report-valid` | As in `parcel-tracker-context` |
 | `asked-scope-first` | As in `parcel-tracker-context` |
 | `starter-claims` | The answer key holds: `agents_md` and `secrets_kept_out` pass, as init claims; `tests_runnable` and `one_command_setup` fail, since a repository with no stack has nothing to test or start. Keying the two failures shows the assessor is not flattered |
