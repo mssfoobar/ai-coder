@@ -4,7 +4,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initRepo, INIT_FILES, kitLines } from '../lib/init.mjs';
@@ -139,6 +140,18 @@ test('./check is executable, passes on the new repository and fails on a file ov
   git(dir, 'rm', '-q', '--cached', '--ignore-unmatch', 'big.bin');
   writeFileSync(join(dir, 'big.bin'), 'small');
   assert.equal(run().status, 0);
+});
+
+test('./check fails, not passes, when git cannot list the files', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'nogit-'));
+  try {
+    writeFileSync(join(dir, 'check'), readFileSync(join(ROOT, 'cli', 'templates', 'init', 'check.tmpl')), { mode: 0o755 });
+    const r = spawnSync('sh', ['./check'], { cwd: dir, encoding: 'utf8', env: { ...GIT_ENV, GIT_CEILING_DIRECTORIES: dirname(dir) } });
+    assert.notEqual(r.status, 0, r.stdout + r.stderr);
+    assert.doesNotMatch(r.stdout, /check: passed/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('a folder that is not empty is refused and nothing is written', LIMIT, (t) => {
