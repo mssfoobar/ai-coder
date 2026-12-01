@@ -9,6 +9,7 @@ import { checkPack, todoList } from '../lib/check.mjs';
 import { fileHashes, hashFiles, skillFiles } from '../lib/hash.mjs';
 import { describe, listReviews } from '../lib/reviews.mjs';
 import { importBundle } from '../lib/import.mjs';
+import { installPack } from '../lib/install.mjs';
 import { NAME, VERSION, envName, EXTENSION_PREFIX } from '../lib/name.mjs';
 import { COMMAND_NAME, findExtension, listExtensions, runExtension } from '../lib/plug.mjs';
 import { importTool, packTool } from '../lib/tool.mjs';
@@ -63,6 +64,26 @@ const BUILT_INS = {
         });
         console.log(`wrote ${r.file} (${r.size} bytes)`);
         for (const e of r.entries) console.log(`  ${e.name}  ${e.size}`);
+      },
+    },
+    // Check each skill as a bundle does, then copy it into Claude Code's skills
+    // folder. Nothing is written unless every skill passes; a second run changes nothing.
+    install: {
+      usage: 'skills install --pack <file> [--scope project|user] [--dir <project folder>] [--skill <name>]... [--replace]',
+      options: { pack: { type: 'string' }, scope: { type: 'string' }, dir: { type: 'string' }, skill: { type: 'string', multiple: true }, replace: { type: 'boolean' } },
+      required: ['pack'],
+      usageCheck: (o) => {
+        if (o.scope !== undefined && o.scope !== 'project' && o.scope !== 'user') return '--scope is project or user';
+        if (o.scope === 'user' && o.dir !== undefined) return '--dir is for project scope only';
+        return null;
+      },
+      run: (o) => {
+        const r = installPack({
+          packFile: resolve(o.pack), scope: o.scope ?? 'project', dir: o.dir ?? process.cwd(), skills: o.skill ?? [], replace: o.replace === true,
+          scanner: process.env[envName('SCANNER')] || undefined, log: (line) => console.log(line),
+        });
+        for (const x of r.results) console.log(`${x.action.padEnd(9)} ${x.name} (${x.pack})  ${x.hash.slice(0, 12)}`);
+        console.log(`${r.results.length} skills into ${r.target}; record: ${r.record}`);
       },
     },
     // Each reviewed accepted hit and partial file, and whether its file still
@@ -154,6 +175,8 @@ function runCommand(sub, rest) {
   }
   const missing = sub.required.filter((k) => parsed.values[k] === undefined);
   if (missing.length || parsed.positionals.length !== (sub.positionals ?? 0)) fail(`Usage: ${NAME} ${sub.usage}`, 2);
+  const wrong = sub.usageCheck?.(parsed.values);
+  if (wrong) fail(`${wrong}\nUsage: ${NAME} ${sub.usage}`, 2);
   try {
     sub.run(parsed.values, parsed.positionals);
   } catch (error) {

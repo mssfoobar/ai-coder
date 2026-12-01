@@ -71,6 +71,46 @@ Carry both files to the site.
    `git config` line once per developer machine, then the install lines in the
    order printed.
 
+## Installing a pack on a connected machine
+
+```sh
+aikit skills install --pack <pack file> [--scope project|user] [--dir <project folder>] [--skill <name>]... [--replace]
+```
+
+This puts a pack's skills where Claude Code reads them, after the same checks a
+bundle makes. It resolves the pack's `uses`, then, for every skill:
+
+- fetches it at its pin and checks its name, and its hash when the pack records one;
+- checks each reviewed file (`accepted` and `partial`) still has the `fileHash`
+  it was reviewed at: a changed or missing file is a stale review;
+- scans it with the pinned scanner: a hit or a partly read file that no entry
+  covers is unreviewed.
+
+One failure stops the install before anything is written. The scanner must be
+installed, as for `skills bundle`. A skill whose pack records no `hash` is
+installed on its commit pin and the checks above.
+
+The scope picks the folder: `project` (the default) is `<dir>/.claude/skills`,
+where `--dir` defaults to the current folder; `user` is `~/.claude/skills`, or
+`$CLAUDE_CONFIG_DIR/skills` when that is set. Each skill is copied as its own
+folder, holding exactly the files its hash covers. `--skill` installs only the
+named skills and the skills they require.
+
+`.claude/aikit-skills.json` records each installed skill's hash, pin and
+pack, updated as each skill is put in place. A second run with the same pack
+changes nothing. With a new pin, a folder is replaced only when `aikit`
+installed it from the same source and path, nobody has changed it since, and
+it holds nothing the skill hash leaves out (a link, `.git`, `__pycache__`,
+`__pypackages__` or `metadata.json`), because replacing deletes the old folder.
+Any other folder of the same name is refused, naming it: move it away or pass
+`--replace`. A link or a file in a skill's place is always refused. A skill
+dropped from the pack stays installed: remove its folder by hand. Two installs
+into the same folder at once are not supported.
+
+`install` copies the files itself; it does not run the open skills CLI, so it
+writes no `skills-lock.json`. At an air-gapped site, use the install lines that
+`aikit mirror import` prints.
+
 ## The manifest
 
 `registry/manifest.json` lists the skills a bundle may hold. Each entry pins one

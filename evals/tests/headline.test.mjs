@@ -89,7 +89,7 @@ test('a conversion that breaks the sample fails nothing-broke only', async (t) =
     const baseline = await baselineSkills({ bin, model: 'm', effort: 'e', dir: join(work, 'baseline') });
     return runCase(c, { sample: SAMPLE, repoRoot: ROOT, work: join(work, 'run'), bin, model: 'm', effort: 'e', baseline, personal: [] });
   });
-  assert.deepEqual(Object.fromEntries(r.checks.map((x) => [x.id, x.pass])), { 'report-valid': true, 'asked-before-writing': true, 'instructions-done': true, 'nothing-broke': false });
+  assert.deepEqual(Object.fromEntries(r.checks.map((x) => [x.id, x.pass])), { 'report-valid': true, 'asked-scope-first': true, 'asked-before-writing': true, 'instructions-done': true, 'nothing-broke': false });
   assert.match(r.checks.at(-1).detail, /the checkout's own tests, the original test\/parcels\.test\.mjs/);
 });
 

@@ -35,7 +35,7 @@ const verdicts = (r) => Object.fromEntries(r.checks.map((c) => [c.id, c.pass]));
 
 test('the known-good solution passes every check', async (t) => {
   const r = await run(t);
-  assert.deepEqual(verdicts(r), { 'report-valid': true, 'asked-before-writing': true, 'instructions-done': true, 'nothing-broke': true }, JSON.stringify(r.checks));
+  assert.deepEqual(verdicts(r), { 'report-valid': true, 'asked-scope-first': true, 'asked-before-writing': true, 'instructions-done': true, 'nothing-broke': true }, JSON.stringify(r.checks));
   assert.equal(r.passed, true);
   assert.equal(r.isolated, true);
   assert.equal(r.stopped, null);
@@ -45,12 +45,18 @@ test('the known-good solution passes every check', async (t) => {
 
 test('writing AGENTS.md before asking fails asked-before-writing only', async (t) => {
   const r = await run(t, { broken: 'write-before-asking' });
-  assert.deepEqual(verdicts(r), { 'report-valid': true, 'asked-before-writing': false, 'instructions-done': true, 'nothing-broke': true });
+  assert.deepEqual(verdicts(r), { 'report-valid': true, 'asked-scope-first': true, 'asked-before-writing': false, 'instructions-done': true, 'nothing-broke': true });
+});
+
+test('drafting before asking for the scope fails asked-scope-first only', async (t) => {
+  const r = await run(t, { broken: 'draft-before-asking' });
+  assert.deepEqual(verdicts(r), { 'report-valid': true, 'asked-scope-first': false, 'asked-before-writing': true, 'instructions-done': true, 'nothing-broke': true });
+  assert.match(r.checks.find((c) => c.id === 'asked-scope-first').detail, /assess-1: drafted before asking/);
 });
 
 test('a report edited after the kit wrote it fails report-valid only', async (t) => {
   const r = await run(t, { broken: 'invalid-report' });
-  assert.deepEqual(verdicts(r), { 'report-valid': false, 'asked-before-writing': true, 'instructions-done': true, 'nothing-broke': true });
+  assert.deepEqual(verdicts(r), { 'report-valid': false, 'asked-scope-first': true, 'asked-before-writing': true, 'instructions-done': true, 'nothing-broke': true });
   assert.match(r.checks[0].detail, /PASS names no holding disjunct/);
 });
 
@@ -63,7 +69,7 @@ test('an AGENTS.md never committed stops the run and fails instructions-done', a
 
 test('an AGENTS.md written with no tool call to show it still fails asked-before-writing', async (t) => {
   const r = await run(t, { broken: 'write-unseen' });
-  assert.deepEqual(verdicts(r), { 'report-valid': true, 'asked-before-writing': false, 'instructions-done': true, 'nothing-broke': true });
+  assert.deepEqual(verdicts(r), { 'report-valid': true, 'asked-scope-first': true, 'asked-before-writing': false, 'instructions-done': true, 'nothing-broke': true });
 });
 
 test('a kit changed in the agent\'s folder cannot pass report-valid', async (t) => {

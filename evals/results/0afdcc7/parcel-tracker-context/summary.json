@@ -1,0 +1,86 @@
+{
+  "files": [
+    "2026-11-30T08-13-37-070Z-run1.json",
+    "2026-11-30T08-18-35-852Z-run2.json",
+    "2026-11-30T08-23-16-214Z-run3.json"
+  ],
+  "runs": 3,
+  "passed": "0/3",
+  "checks": {
+    "report-valid": "3/3",
+    "asked-scope-first": "0/3",
+    "asked-before-writing": "0/3",
+    "instructions-done": "3/3",
+    "nothing-broke": "3/3"
+  },
+  "measures": {
+    "startHereClosed": [
+      [
+        "agents_md"
+      ],
+      [
+        "agents_md",
+        "one_command_setup"
+      ],
+      [
+        "agents_md"
+      ]
+    ],
+    "passRateDelta": [
+      0.0749,
+      0.0769,
+      0.0769
+    ],
+    "questions": [
+      1,
+      2,
+      0
+    ],
+    "replies": [
+      2,
+      2,
+      2
+    ],
+    "denials": [
+      10,
+      8,
+      11
+    ],
+    "nothingBroke": "3/3"
+  },
+  "perRun": [
+    {
+      "passed": false,
+      "wallSeconds": 271,
+      "tokens": {
+        "input": 82,
+        "output": 26823,
+        "cacheRead": 1185432,
+        "cacheWrite": 88159
+      },
+      "apiPriceUsd": 0.8903
+    },
+    {
+      "passed": false,
+      "wallSeconds": 269,
+      "tokens": {
+        "input": 72,
+        "output": 27188,
+        "cacheRead": 1154734,
+        "cacheWrite": 103290
+      },
+      "apiPriceUsd": 0.9466
+    },
+    {
+      "passed": false,
+      "wallSeconds": 290,
+      "tokens": {
+        "input": 100,
+        "output": 36395,
+        "cacheRead": 2040789,
+        "cacheWrite": 133244
+      },
+      "apiPriceUsd": 1.2696
+    }
+  ]
+}

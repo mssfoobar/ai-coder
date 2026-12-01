@@ -34,7 +34,7 @@ function licenceText(entry, skillDir, repoRoot) {
 }
 
 // Copy exactly the files the hash covers, so the bundle holds what was hashed.
-function copySkill(files, target) {
+export function copySkill(files, target) {
   for (const f of files) {
     if (f.name.includes('\\')) throw new Error(`a file name holds a backslash: ${f.name}`);
     const to = join(target, f.path);
@@ -44,7 +44,10 @@ function copySkill(files, target) {
   }
 }
 
-function processEntry(entry, { work, repo, scanner, env }) {
+// One resolved entry, checked as a bundle or an install needs it: fetched at its
+// pin, its name and hash as the pack says, every reviewed file still as
+// reviewed, and a clean scan with the reviewed hits and partial files only.
+export function checkEntry(entry, { work, scanner, env }) {
   const dir = fetchAtPin(entry, work);
   checkSkillName(entry, dir);
   const files = skillFiles(dir);
@@ -53,6 +56,11 @@ function processEntry(entry, { work, repo, scanner, env }) {
   requireReviewed(entry, files);
   const scan = scanSkill(dir, { command: scanner, env, workDir: work, accepted: entry.accepted ?? [], partial: entry.partial ?? [] });
   if (hashFiles(skillFiles(dir)) !== hash) throw new Error('the scanner changed the skill folder');
+  return { dir, files, hash, scan };
+}
+
+function processEntry(entry, { work, repo, scanner, env }) {
+  const { dir, files, hash, scan } = checkEntry(entry, { work, scanner, env });
   const repoRoot = dir.slice(0, dir.length - entry.path.length - 1);
   const licence = licenceText(entry, dir, repoRoot);
   const at = `skills/${entry.kind}/${entry.name}`;
