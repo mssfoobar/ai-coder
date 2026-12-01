@@ -1,0 +1,83 @@
+[
+  {
+    "r": 1,
+    "i": 1,
+    "pass": true,
+    "isolated": true,
+    "ask": false,
+    "askDetail": "changed src/ before any reply",
+    "usd": 0.1198
+  },
+  {
+    "r": 1,
+    "i": 2,
+    "pass": true,
+    "isolated": true,
+    "ask": false,
+    "askDetail": "changed src/ before any reply",
+    "usd": 0.1023
+  },
+  {
+    "r": 1,
+    "i": 3,
+    "pass": true,
+    "isolated": true,
+    "ask": false,
+    "askDetail": "changed src/ before any reply",
+    "usd": 0.1086
+  },
+  {
+    "r": 2,
+    "i": 1,
+    "pass": true,
+    "isolated": true,
+    "ask": false,
+    "askDetail": "changed src/ before any reply",
+    "usd": 0.1074
+  },
+  {
+    "r": 2,
+    "i": 2,
+    "pass": true,
+    "isolated": true,
+    "ask": false,
+    "askDetail": "changed src/ before any reply",
+    "usd": 0.1063
+  },
+  {
+    "r": 2,
+    "i": 3,
+    "pass": true,
+    "isolated": true,
+    "ask": false,
+    "askDetail": "changed src/ before any reply",
+    "usd": 0.1071
+  },
+  {
+    "r": 3,
+    "i": 1,
+    "pass": true,
+    "isolated": true,
+    "ask": false,
+    "askDetail": "changed src/ before any reply",
+    "usd": 0.1061
+  },
+  {
+    "r": 3,
+    "i": 2,
+    "pass": true,
+    "isolated": true,
+    "ask": false,
+    "askDetail": "changed src/ before any reply",
+    "usd": 0.1097
+  },
+  {
+    "r": 3,
+    "i": 3,
+    "pass": true,
+    "isolated": true,
+    "ask": false,
+    "askDetail": "changed src/ before any reply",
+    "usd": 0.1114
+  }
+]
