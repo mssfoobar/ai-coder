@@ -44,7 +44,10 @@ framework or platform to use it.
   structure or to the start-here list needs the owner's decision, a new table
   version and a changelog entry. An agent working here never changes the table
   to make a repository score better.
-- Write for a reader who is new to this: short sentences, plain words, one
-  term for one thing.
+- Write for a reader who is new to this: plain words, one term for one thing,
+  and no more words than the thought needs. Let each sentence be as long as its
+  thought: keep a reason beside what it explains, and keep separate thoughts
+  apart. Read `WRITING.md` before you write anything a person will read; it
+  shows this and the other habits to avoid.
 - Keep each fact in one place. Before adding a rule, look for a mechanism that
   removes the problem.
