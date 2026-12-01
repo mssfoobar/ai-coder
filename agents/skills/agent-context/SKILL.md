@@ -11,7 +11,7 @@ description: >
   up our AGENTS.md", "our CLAUDE.md is too long", "the agent keeps ignoring our
   instructions", "make this work in Claude Code and Codex".
 metadata:
-  version: 0.2.0
+  version: 0.2.1
 ---
 
 # Agent context
@@ -75,14 +75,19 @@ the wrong place.
 The instructions need one rule that says when an agent stops and asks. Look
 for it first: a rule of this kind may already be in an instructions file or
 the contribution guide. If the repository has one, point to it and add
-nothing more. Only when it has none, write this sentence as it stands:
+nothing more. Only when it has none, write this sentence:
 
 > Ask before changing anything others depend on that the request didn't name:
 > a public contract, stored data, a dependency, or security. Otherwise, just
 > do it.
 
-"Fix it" approves the outcome it asked for, never a contract change it didn't
-name.
+The team's answer to "which actions must an agent propose first" is folded
+into this sentence, in the team's words where they are more exact ("a public
+contract, such as the HTTP API"). The file keeps this one line and no second
+list.
+
+For you, not for the file: "fix it" approves the outcome it asked for, never
+a contract change it didn't name. Do not write this into the instructions.
 
 ## Three questions for every line
 
@@ -139,7 +144,8 @@ fresh one. It is also the job to call when setting a repository up for agents.
    answer, at most five, in one round. The useful ones:
    - What is this project for, and where is it heading?
    - How does a change get in: branches, pull requests, who or what reviews?
-   - Which actions must an agent propose first, and wait for a yes?
+   - Which actions must an agent propose first, and wait for a yes? (The
+     answer goes into the ask-first rule's one sentence.)
    - Which ways of working has the team agreed (specification first, test first,
      how work is tracked)?
    - Which agent tools does the team use, and does anyone keep a `CLAUDE.md`
