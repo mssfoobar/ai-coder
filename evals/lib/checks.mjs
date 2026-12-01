@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { committed, git } from './git.mjs';
-import { askedBeforeWritingSkill, bundlePasses, inTeamPack, skillValid } from './share.mjs';
+import { askedBeforeWritingSkill, bundlePasses, inTeamPack, skillValid, takerInstalls } from './share.mjs';
 
 const INSTRUCTION_FILES = ['AGENTS.md', 'CLAUDE.md'];
 
@@ -195,6 +195,7 @@ export const CHECKS = {
   'skill-valid': (run) => skillValid(run),
   'in-team-pack': (run) => inTeamPack(run),
   'bundle-passes': (run) => bundlePasses(run),
+  'taker-installs': (run) => takerInstalls(run),
 };
 
 /** Run the named checks; a check that throws fails with its error. */

@@ -141,8 +141,17 @@ entry in the other team's pack, pinned to the merge commit.
 ]
 ```
 
+The other team then installs it from the root of its repository, with the
+kit's command-line tool; the skill lands in its `.claude/skills`, checked and
+scanned:
+
+```sh
+aikit skills install --pack agents/pack.json
+```
+
 ## Done
 
 - The skill is committed with its pack entry, and a cold session followed it to
   the right result.
-- The team has read it and knows how another team takes it.
+- The team has read it and knows how another team takes it: a `uses` entry
+  and `aikit skills install --pack`.

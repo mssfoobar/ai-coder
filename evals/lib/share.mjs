@@ -2,10 +2,12 @@
 // valid, listed in the team's pack, and bundles as another team would
 // receive it? Each is read from git, the files and the order of the agent's
 // tool calls. No judgement.
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildBundle } from '../../cli/lib/bundle.mjs';
+import { skillHash as packHash } from '../../cli/lib/hash.mjs';
+import { installPack } from '../../cli/lib/install.mjs';
 import { parseManifest } from '../../cli/lib/manifest.mjs';
 import { listReviews } from '../../cli/lib/reviews.mjs';
 import { writtenPaths } from './conventions.mjs';
@@ -152,6 +154,41 @@ export async function bundlePasses(run, { env = process.env } = {}) {
     if (stale.length) return { pass: false, detail: `${stale.length} review(s) in the pack need redoing` };
     const scans = out.snapshot.skills.filter((s) => names.includes(s.name)).map((s) => `${s.name} score ${s.scan.score}`);
     return { pass: true, detail: `bundled and scanned: ${scans.join(', ')}` };
+  } catch (err) {
+    return { pass: false, detail: String(err.message).split('\n')[0] };
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Pass on: another team takes the skills. A taker repository whose pack
+ * `uses` the team's pack at the team's commit runs `aikit skills install
+ * --pack` (this repository's copy); each skill lands in the taker's
+ * .claude/skills with the same content hash as the team's committed folder.
+ * The scanner is AIKIT_SCANNER, else skillspector on PATH.
+ */
+export function takerInstalls(run, { env = process.env } = {}) {
+  const skills = teamSkills(run.repo, run.kit);
+  const file = packPath(run.repo);
+  if (!file || !skills.length) return { pass: false, detail: 'no team skill or pack is committed' };
+  const work = mkdtempSync(join(tmpdir(), 'eval-taker-'));
+  try {
+    const taker = join(work, 'taker');
+    mkdirSync(join(taker, 'agents'), { recursive: true });
+    git(taker, ['init', '-q', '-b', 'main']);
+    const names = skills.map((d) => d.split('/').at(-1));
+    const commit = git(run.repo, ['rev-parse', 'HEAD']);
+    const pack = { version: 2, name: 'taker', registry: 'https://github.com/example/taker.git', uses: [{ source: run.repo, commit, path: file, skills: names }], skills: [] };
+    writeFileSync(join(taker, 'agents', 'pack.json'), `${JSON.stringify(pack, null, 2)}\n`);
+    installPack({ packFile: join(taker, 'agents', 'pack.json'), scope: 'project', dir: taker, scanner: env.AIKIT_SCANNER || undefined, env });
+    const wrong = skills.filter((dir) => {
+      const got = join(taker, '.claude', 'skills', dir.split('/').at(-1));
+      return !existsSync(join(got, 'SKILL.md')) || packHash(got) !== packHash(join(run.repo, dir));
+    });
+    return wrong.length
+      ? { pass: false, detail: `installed, but not as committed: ${wrong.join(', ')}` }
+      : { pass: true, detail: `a taker's pack installed ${names.join(', ')} at ${commit.slice(0, 7)}` };
   } catch (err) {
     return { pass: false, detail: String(err.message).split('\n')[0] };
   } finally {

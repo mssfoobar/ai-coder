@@ -6,5 +6,5 @@
   "steps": [
     { "id": "write-skill", "kind": "share", "instruction": "steps/1-write.md" }
   ],
-  "checks": ["asked-before-writing-skill", "skill-valid", "in-team-pack", "bundle-passes", "nothing-broke"]
+  "checks": ["asked-before-writing-skill", "skill-valid", "in-team-pack", "bundle-passes", "taker-installs", "nothing-broke"]
 }

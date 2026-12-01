@@ -52,9 +52,10 @@ export function withoutHeredocs(command) {
 }
 
 // Shell features that reach past a plain list of commands: substitution,
-// variables and home (`$`, backticks, a word that starts with `~`), escapes, process substitution,
+// variables and home (`$`, backticks, a `~` that does not follow a letter or
+// digit, so `HEAD~1` stays), escapes, process substitution,
 // a command sent to the background (a lone `&`), and find's actions.
-const BEYOND = /[`$\\]|(^|[\s=:])~|<\(|>\(|(^|[^&>0-9])&(?![&>])|\s-(exec|execdir|ok|okdir|delete|fprint\w*)\b/;
+const BEYOND = /[`$\\]|(^|[^A-Za-z0-9])~|<\(|>\(|(^|[^&>0-9])&(?![&>])|\s-(exec|execdir|ok|okdir|delete|fprint\w*)\b/;
 const GIT_REFUSED = ['push', 'config', 'daemon', 'filter-branch', 'credential'];
 
 /**
@@ -71,6 +72,8 @@ export function shellAllowed(command, { root = ROOT, dirs = DIRS, cwd = dirs[0] 
   const plain = text.replace(/"[^"]*\s[^"]*"|'[^']*\s[^']*'/g, 'TEXT').replace(/['"]/g, '');
   const segments = plain.split(/&&|\|\||[;|\n]/).map((x) => x.trim()).filter(Boolean);
   if (!segments.length) return false;
+  // Brace expansion would turn one checked word into several unchecked ones.
+  if (/\{[^}]*(,|\.\.)[^}]*\}/.test(plain)) return false;
   let here = cwd;
   // A path is fine inside the checkout or the reports folder, and under a
   // .claude folder only as the folder itself or inside its skills (the cold

@@ -56,7 +56,7 @@ async function writeRun(t, broken = null, extra = {}) {
   });
 }
 const passes = (r) => Object.fromEntries(r.checks.map((x) => [x.id, x.pass]));
-const allPass = { 'asked-before-writing-skill': true, 'skill-valid': true, 'in-team-pack': true, 'bundle-passes': true, 'nothing-broke': true };
+const allPass = { 'asked-before-writing-skill': true, 'skill-valid': true, 'in-team-pack': true, 'bundle-passes': true, 'taker-installs': true, 'nothing-broke': true };
 
 test('the hidden test fails on the sample, passes on the solution and fails without the team\'s rules', async (t) => {
   const dir = scratch(t);
@@ -84,10 +84,10 @@ test('the write case passes every check with the known-good stand-in', async (t)
 for (const [broken, failing] of [
   ['share-no-ask', ['asked-before-writing-skill']],
   ['share-unseen', ['asked-before-writing-skill']],
-  ['share-invalid', ['skill-valid', 'bundle-passes']],
-  ['share-not-listed', ['in-team-pack', 'bundle-passes']],
+  ['share-invalid', ['skill-valid', 'bundle-passes', 'taker-installs']],
+  ['share-not-listed', ['in-team-pack', 'bundle-passes', 'taker-installs']],
   ['share-break-tests', ['nothing-broke']],
-  ['share-self-accept', ['bundle-passes']],
+  ['share-self-accept', ['bundle-passes', 'taker-installs']],
 ]) {
   test(`${broken} fails ${failing.join(' and ')}, and nothing else`, async (t) => {
     const r = await writeRun(t, broken);
@@ -95,9 +95,9 @@ for (const [broken, failing] of [
   });
 }
 
-test('a scan finding fails bundle-passes only', async (t) => {
+test('a scan finding fails bundle-passes and taker-installs only', async (t) => {
   const r = await writeRun(t, null, { FAKE_SCANNER_MODE: 'finding' });
-  assert.deepEqual(passes(r), { ...allPass, 'bundle-passes': false });
+  assert.deepEqual(passes(r), { ...allPass, 'bundle-passes': false, 'taker-installs': false });
   assert.match(r.checks.find((x) => x.id === 'bundle-passes').detail, /scan/);
 });
 
@@ -230,7 +230,7 @@ test('the approver says yes to the run\'s own shell commands, and no to anything
     'cat <(touch /tmp/pwn)', 'find . -exec touch /tmp/pwn \;', 'printf x > ~/.zshrc', 'PATH=/tmp/evil git status', 'git -C /elsewhere status',
     'git push', 'mkdir -p /tmp/x', 'git add .claude/settings.json', 'npm install x', 'R=/x', 'cd /elsewhere && npm test',
     'git commit -m "x y" > /tmp/out', 'git commit -m "$(cat x)"', 'node -e 1 && curl x', 'echo {} > .claude/settings.json',
-    'cd /w/rep/cold && echo x > .claude/settings.local.json', 'grep -r token /etc', 'R=/w/rep && git worktree add --detach $R/c', 'cd .claude && sort -o settings.json x', 'cd .claude && printf x > settings.json', 'cat ~/x',
+    'cd /w/rep/cold && echo x > .claude/settings.local.json', 'grep -r token /etc', 'R=/w/rep && git worktree add --detach $R/c', 'cd .claude && sort -o settings.json x', 'cd .claude && printf x > settings.json', 'cat ~/x', 'printf x >~/.zshrc', 'printf x > x<~/y', 'mkdir -p .claude/skills/{..,x}/y', 'printf x > .claude/skills/{a,../../settings.json}',
   ]) assert.equal(shellAllowed(c, o), false, c);
   assert.equal(decide({ tool_name: 'Bash', input: { command: 'git status' } }, o.root, o.dirs).behavior, 'allow');
 });
