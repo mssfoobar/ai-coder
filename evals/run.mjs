@@ -72,6 +72,11 @@ export function summarizeHeadline(results) {
         const all = tasks.flatMap((t) => (t.conventions ?? []).filter((x) => x.id === g));
         return [g, rate(all, (x) => x.pass)];
       })),
+      // A share case: whether the team's own skill loaded in the task's session, and whether the agent used it.
+      ...(tasks.some((t) => t.teamSkills) ? { teamSkills: {
+        loaded: rate(tasks.filter((t) => t.teamSkills), (t) => t.teamSkills.every((s) => s.loaded)),
+        used: rate(tasks.filter((t) => t.teamSkills), (t) => t.teamSkills.some((s) => s.used)),
+      } } : {}),
     };
   };
   const converts = results.map((r) => r.convert).filter(Boolean);
@@ -115,6 +120,11 @@ async function main() {
   const [caseName] = positionals;
   if (!caseName) {
     console.error(USAGE);
+    process.exit(2);
+  }
+  // A stand-in outside skill is unchecked: it is for the runner's tests only.
+  if (!values.oracle && !values.agent && process.env.AI_CODER_EVAL_OUTSIDE_DIR) {
+    console.error('AI_CODER_EVAL_OUTSIDE_DIR is set: a real run uses the registry\'s pinned outside skills; unset it');
     process.exit(2);
   }
   const c = loadCase(join(here, 'cases', caseName));

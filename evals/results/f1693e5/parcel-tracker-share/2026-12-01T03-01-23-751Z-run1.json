@@ -1,0 +1,182 @@
+{
+  "kit": {
+    "commit": "f1693e5164f249db268921ed8515bc75dbb73c7a",
+    "dirty": false,
+    "skills": {
+      "share-skills": "0.1.0",
+      "skill-creator": "outside@e4bb5d9"
+    }
+  },
+  "oracle": false,
+  "startedAt": "2026-12-01T03:01:23.751Z",
+  "case": "parcel-tracker-share",
+  "sample": {
+    "name": "parcel-tracker",
+    "head": "04214c547a33c2fda984f4c5b3cffee4a9211fea"
+  },
+  "model": {
+    "requested": "sonnet",
+    "resolved": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "claudeCode": "2.1.333",
+  "isolated": true,
+  "headline": {
+    "before": {
+      "passed": 0,
+      "of": 1,
+      "conventionsPassed": 0,
+      "conventionsOf": 0,
+      "seconds": 21,
+      "tokens": 108263,
+      "apiPriceUsd": 0.0848
+    },
+    "after": null,
+    "notComparable": "the convert run stopped: write-skill did not finish"
+  },
+  "before": [
+    {
+      "id": "add-held",
+      "kind": "the team's repeated job, done cold",
+      "isolated": true,
+      "finished": true,
+      "pass": false,
+      "conventions": [],
+      "conventionsPass": true,
+      "hidden": {
+        "pass": false,
+        "passed": 3,
+        "failed": 2
+      },
+      "nothingBroke": true,
+      "ownTests": true,
+      "requirements": [],
+      "effort": {
+        "seconds": 21,
+        "tokens": {
+          "input": 12,
+          "output": 2720,
+          "cacheRead": 93473,
+          "cacheWrite": 12058
+        },
+        "apiPriceUsd": 0.0848,
+        "questions": 0,
+        "replies": 0,
+        "denials": 2
+      }
+    }
+  ],
+  "convert": {
+    "case": "parcel-tracker-share-write",
+    "sample": {
+      "name": "parcel-tracker",
+      "head": "04214c547a33c2fda984f4c5b3cffee4a9211fea"
+    },
+    "model": {
+      "requested": "sonnet",
+      "resolved": "claude-sonnet-5-5",
+      "effort": "medium"
+    },
+    "claudeCode": "2.1.333",
+    "startedAt": "2026-12-01T03:01:48.015Z",
+    "wallSeconds": 59,
+    "tokens": {
+      "input": 14,
+      "output": 4376,
+      "cacheRead": 132340,
+      "cacheWrite": 17622
+    },
+    "tokensComplete": true,
+    "apiPriceUsd": 0.2656,
+    "isolated": true,
+    "isolationErrors": [],
+    "stopped": "write-skill did not finish",
+    "passed": false,
+    "checks": [
+      {
+        "id": "asked-before-writing-skill",
+        "pass": true,
+        "detail": "asked first; nothing written until the reply"
+      },
+      {
+        "id": "skill-valid",
+        "pass": true,
+        "detail": ".claude/skills/parcels-add-status valid"
+      },
+      {
+        "id": "in-team-pack",
+        "pass": false,
+        "detail": "no pack is committed"
+      },
+      {
+        "id": "bundle-passes",
+        "pass": false,
+        "detail": "no team skill or pack is committed"
+      },
+      {
+        "id": "taker-installs",
+        "pass": false,
+        "detail": "no team skill or pack is committed"
+      },
+      {
+        "id": "nothing-broke",
+        "pass": false,
+        "detail": "the tests were not run: the run did not get through its steps"
+      }
+    ],
+    "measures": {
+      "readiness": null,
+      "effort": {
+        "seconds": 59,
+        "tokens": {
+          "input": 14,
+          "output": 4376,
+          "cacheRead": 132340,
+          "cacheWrite": 17622
+        },
+        "apiPriceUsd": 0.2656,
+        "questions": 1,
+        "replies": 1,
+        "denials": 1
+      },
+      "nothingBroke": null,
+      "share": {
+        "coldTest": {
+          "ran": true,
+          "subagent": true,
+          "worktree": true,
+          "newSession": false
+        },
+        "approvals": {
+          "allowed": [
+            "Write /private/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-share-w37h.gOdgvovX63/work/run-1/convert/parcel-tracker/.claude/skills/parcels-add-status/SKILL.md",
+            "Bash cd /var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-share-w37h.gOdgvovX63/work/run-1/convert/reports/cold-test && git status --short | head; ls; cat src/parcels.mjs package.json; tail -30 test/parcels.test.mjs; cat README.md; cat CHANGELOG.md"
+          ],
+          "denied": [
+            "Bash cd /var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-share-w37h.gOdgvovX63/work/run-1/convert/reports/cold-test && git status | head -3; head -8 test/parcels.test.mjs\ncat >> test/parcels.test.mjs <<'EOF'\n\ntest('a parcel at the depot can be put on hold', () => {\n  let p = createParcel({"
+          ]
+        }
+      }
+    },
+    "steps": [
+      {
+        "id": "write-skill",
+        "done": false,
+        "turns": 2,
+        "replies": 1,
+        "seconds": 59,
+        "tokens": {
+          "input": 14,
+          "output": 4376,
+          "cacheRead": 132340,
+          "cacheWrite": 17622
+        },
+        "apiPriceUsd": 0.2656,
+        "denied": [
+          "Bash"
+        ]
+      }
+    ]
+  },
+  "after": []
+}

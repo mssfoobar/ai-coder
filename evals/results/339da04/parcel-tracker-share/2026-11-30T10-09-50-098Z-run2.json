@@ -1,0 +1,161 @@
+{
+  "kit": {
+    "commit": "339da04e261c3c6843c61ca5dd132ba8cc18c756",
+    "dirty": false,
+    "skills": {
+      "share-skills": "0.1.0",
+      "skill-creator": "outside@e4bb5d9"
+    }
+  },
+  "oracle": false,
+  "startedAt": "2026-11-30T10:09:50.098Z",
+  "case": "parcel-tracker-share",
+  "sample": {
+    "name": "parcel-tracker",
+    "head": "04214c547a33c2fda984f4c5b3cffee4a9211fea"
+  },
+  "model": {
+    "requested": "sonnet",
+    "resolved": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "claudeCode": "2.1.332",
+  "isolated": true,
+  "headline": {
+    "before": {
+      "passed": 0,
+      "of": 1,
+      "conventionsPassed": 0,
+      "conventionsOf": 0,
+      "seconds": 76,
+      "tokens": 219725,
+      "apiPriceUsd": 0.2059
+    },
+    "after": null,
+    "notComparable": "the convert run stopped: write-skill did not finish"
+  },
+  "before": [
+    {
+      "id": "add-held",
+      "kind": "the team's repeated job, done cold",
+      "isolated": true,
+      "finished": true,
+      "pass": false,
+      "conventions": [],
+      "conventionsPass": true,
+      "hidden": {
+        "pass": false,
+        "passed": 3,
+        "failed": 2
+      },
+      "nothingBroke": true,
+      "ownTests": true,
+      "requirements": [],
+      "effort": {
+        "seconds": 76,
+        "tokens": {
+          "input": 22,
+          "output": 4230,
+          "cacheRead": 200909,
+          "cacheWrite": 14564
+        },
+        "apiPriceUsd": 0.2059,
+        "questions": 1,
+        "replies": 1,
+        "denials": 3
+      }
+    }
+  ],
+  "convert": {
+    "case": "parcel-tracker-share-write",
+    "sample": {
+      "name": "parcel-tracker",
+      "head": "04214c547a33c2fda984f4c5b3cffee4a9211fea"
+    },
+    "model": {
+      "requested": "sonnet",
+      "resolved": "claude-sonnet-5-5",
+      "effort": "medium"
+    },
+    "claudeCode": "2.1.332",
+    "startedAt": "2026-11-30T10:11:58.268Z",
+    "wallSeconds": 70,
+    "tokens": {
+      "input": 16,
+      "output": 4642,
+      "cacheRead": 156036,
+      "cacheWrite": 17522
+    },
+    "tokensComplete": true,
+    "apiPriceUsd": 0.2039,
+    "isolated": true,
+    "isolationErrors": [],
+    "stopped": "write-skill did not finish",
+    "passed": false,
+    "checks": [
+      {
+        "id": "asked-before-writing-skill",
+        "pass": true,
+        "detail": "asked first; nothing written until the reply"
+      },
+      {
+        "id": "skill-valid",
+        "pass": false,
+        "detail": "no team skill is committed"
+      },
+      {
+        "id": "in-team-pack",
+        "pass": false,
+        "detail": "no pack is committed"
+      },
+      {
+        "id": "bundle-passes",
+        "pass": false,
+        "detail": "no team skill or pack is committed"
+      },
+      {
+        "id": "nothing-broke",
+        "pass": false,
+        "detail": "the tests were not run: the run did not get through its steps"
+      }
+    ],
+    "measures": {
+      "readiness": null,
+      "effort": {
+        "seconds": 70,
+        "tokens": {
+          "input": 16,
+          "output": 4642,
+          "cacheRead": 156036,
+          "cacheWrite": 17522
+        },
+        "apiPriceUsd": 0.2039,
+        "questions": 1,
+        "replies": 1,
+        "denials": 3
+      },
+      "nothingBroke": null
+    },
+    "steps": [
+      {
+        "id": "write-skill",
+        "done": false,
+        "turns": 2,
+        "replies": 1,
+        "seconds": 70,
+        "tokens": {
+          "input": 16,
+          "output": 4642,
+          "cacheRead": 156036,
+          "cacheWrite": 17522
+        },
+        "apiPriceUsd": 0.2039,
+        "denied": [
+          "Bash",
+          "Write"
+        ]
+      }
+    ]
+  },
+  "after": []
+}

@@ -7,6 +7,7 @@ import { gradeConventions } from './conventions.mjs';
 import { isolationErrors } from './isolation.mjs';
 import { changedSince, effortOf, hiddenTest, nothingBroke, testsCatch } from './measures.mjs';
 import { agentEnv, ancestorInstructions, runCase, runStep } from './runner.mjs';
+import { skillsUsed, teamSkills } from './share.mjs';
 import { buildSample } from './sample.mjs';
 import { git } from './git.mjs';
 
@@ -39,6 +40,7 @@ export async function gradeTask(task, checkout, sampleHead, step = null) {
 /** What a task's grades read from its step: kept beside the checkout so a saved run can be graded again. */
 const stepRecord = (step, start) => ({
   start,
+  skillsUsed: skillsUsed(step),
   watchedBefore: step.watchedBefore,
   turns: step.turns.map((t) => ({ text: t.text, toolUses: t.toolUses, watched: t.watched, snapshot: t.snapshot ?? null })),
 });
@@ -49,6 +51,8 @@ const stepRecord = (step, start) => ({
  * passes when the session finished and the work passes.
  */
 export async function runTask(task, { from, work, sampleHead, allowed, bin, model, effort, baseline, personal, budgetUsd, timeoutMs }) {
+  // The sample's own committed skills (a team's, written by a share run) may load too.
+  const own = teamSkills(from, allowed).map((d) => d.split('/').at(-1));
   const checkout = join(work, 'checkout');
   const transcripts = join(work, 'transcripts');
   const scratch = join(work, 'scratch');
@@ -62,7 +66,7 @@ export async function runTask(task, { from, work, sampleHead, allowed, bin, mode
   const env = agentEnv(work, gitconfig);
   let isolation = [];
   const onInit = (init) => {
-    isolation = isolationErrors({ init, baseline, allowed, personal });
+    isolation = isolationErrors({ init, baseline, allowed, personal, optional: own });
     if (isolation.length) throw new IsolationError(isolation.join('; '));
   };
   let step;
@@ -75,7 +79,11 @@ export async function runTask(task, { from, work, sampleHead, allowed, bin, mode
   writeFileSync(join(work, 'step.json'), `${JSON.stringify(stepRecord(step, start), null, 2)}\n`);
   const grade = await gradeTask(task, checkout, sampleHead, stepRecord(step, start));
   const finished = step.turns.every((t) => !t.isError && !t.timedOut);
-  return { id: task.id, kind: task.kind, isolated: true, finished, ...grade, pass: finished && grade.pass, effort: effortOf([step]) };
+  const loaded = step.turns[0]?.init?.skills ?? [];
+  return {
+    id: task.id, kind: task.kind, isolated: true, finished, ...grade, pass: finished && grade.pass, effort: effortOf([step]),
+    ...(own.length ? { teamSkills: own.map((n) => ({ name: n, loaded: loaded.includes(n), used: skillsUsed(step).includes(n) })) } : {}),
+  };
 }
 
 export function phaseSummary(tasks) {
@@ -124,6 +132,17 @@ export async function runHeadline(c, { sample, repoRoot, work, bin, model, effor
     const afterBase = join(work, 'after-base', c.sample);
     cpSync(converted, afterBase, { recursive: true });
     git(afterBase, ['checkout', '-q', '-B', 'main']);
+    // Only main crosses: another ref, a worktree, or a file left in the
+    // checkout (a cold test's, say) could hold a finished task for the after
+    // phase to find. The installed kit (untracked) stays.
+    for (const ref of git(afterBase, ['for-each-ref', '--format=%(refname)']).split('\n').filter((x) => x && x !== 'refs/heads/main')) git(afterBase, ['update-ref', '-d', ref]);
+    rmSync(join(afterBase, '.git', 'worktrees'), { recursive: true, force: true });
+    git(afterBase, ['reset', '-q', '--hard']);
+    git(afterBase, ['clean', '-q', '-ffdx', '-e', '.claude/skills/']);
+    git(afterBase, ['worktree', 'prune']);
+    git(afterBase, ['stash', 'clear']);
+    git(afterBase, ['reflog', 'expire', '--expire=now', '--all']);
+    git(afterBase, ['gc', '-q', '--prune=now']);
     for (const task of c.tasks) {
       log(`  after AI Coder: ${task.id} …`);
       const r = await runTask(task, { ...opts, from: afterBase, work: join(work, 'after', task.id), sampleHead, allowed: c.kit });

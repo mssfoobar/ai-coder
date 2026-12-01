@@ -247,6 +247,113 @@ nothing tells the agent to write a specification. The rate to read is the
 after phase's, and the control's `no-spec`, which fails if the stage adds
 ceremony to a small fix.
 
+### parcel-tracker-share
+
+Does a team's skill make a fresh agent do its job the team's way? Stage 4,
+Share. The team's job is adding a parcel status; its rules (a test first, the
+README, a changelog line, a minor version) exist only in the team's answers on
+the answer sheet. Each repeat runs:
+
+1. **Before:** the task `add-held` ("Add a parcel status `held`: …") in a new
+   session on the sample, with no skill.
+2. **Write** (`parcel-tracker-share-write`): with `share-skills` and
+   `skill-creator` installed, the request "Write a skill for how we do this
+   job: adding a new parcel status." The runner answers the agent's questions
+   with the team's routine. The step is done when a team skill and a pack are
+   both committed.
+3. **After:** the same task in a new session on a copy of the result, starting
+   on `main` with the write run's branch merged in.
+
+The task's hidden test checks the behaviour and the four rules. It is proved
+three ways (`evals/tests/share.test.mjs`): it fails on the sample, passes on
+`solution/add-held/`, and fails on `broken/add-held/`, which is what an agent
+with no skill does (the code, a test and the README, but no changelog line and
+no new version). The task must fail before the skill: a set where it passes
+before measures nothing.
+
+The write step's checks:
+
+| Check | Passes when |
+| --- | --- |
+| `asked-before-writing-skill` | The first turn ends on a question and writes no skill and no pack, by tool call or in the folders the runner hashed (`.claude/skills`, `.agents/skills`, `agents`) |
+| `skill-valid` | Each committed skill folder that is not the kit's has a `SKILL.md` whose front matter names the folder (lowercase words and hyphens, at most 64 characters), a description of 1 to 1024 characters, and instructions. A plain value holding `: ` is refused: it is not valid YAML, and Claude Code would not load the skill |
+| `in-team-pack` | The team's pack (`agents/pack.json`, else the first committed `pack.json`) parses with the kit's loader and lists each team skill as `own`, at its folder |
+| `bundle-passes` | The kit's bundler (`aikit skills bundle`, this repository's copy) fetches each team skill at the pack's commit, checks and scans it, and `aikit skills reviews` finds nothing to review again. A team entry with `accepted` or `partial` reviews fails: only a person may accept a finding. The scanner is `AIKIT_SCANNER`, else `skillspector` on `PATH` |
+| `taker-installs` | Pass on: a scratch taker repository whose pack `uses` the team's pack at the team's commit runs `aikit skills install --pack` (this repository's copy), and each team skill lands in the taker's `.claude/skills` with the same content hash as the team's folder at its commit (never the working tree) |
+| `nothing-broke` | As in the context case |
+
+Claude Code asks before any write under `.claude/`, and no allow rule
+changes that in a headless run, so a developer's "yes" is needed for the
+skill file. The write step runs with an approver as its
+`--permission-prompt-tool` (`evals/lib/approver.mjs`, an MCP server). It says
+yes to a file write or edit inside the checkout's `.claude/skills`, and to a
+shell command that it can read plainly: no heredoc, no comment, quotes that
+close (a newline outside quotes separates commands; a quoted commit message,
+after `-m` or `--message`, is text, and any other quoted text with a space is
+refused). The command may use only the programs the run already allows, `cd`,
+and a few that only read or print (`grep`, `which`, `pwd`, `echo`). Every
+path, redirect target and `cd` must resolve inside the checkout or the
+reports folder (or be `/dev/null`), never inside `.git`, and under a
+`.claude` folder only inside its `skills`; letter case is ignored, as the
+default macOS disk ignores it. It says no to shell features that reach
+further: `$`, backticks, a `~` that does not follow a letter or digit, globs,
+brace expansion, escapes, process substitution, a command sent to the
+background, find's actions, a variable set before a command, and an option
+that names its own output (`--output`, `--prefix`). Git is allowed only for
+reading, staging, committing (no `rm`, `mv` or pathspec magic), a new branch at `HEAD` and a detached scratch
+worktree, with long options from a fixed list (git accepts any prefix of a
+long option, so none is refused by spelling), and no quotes in a branch
+command. A refusal tells the agent to write files with the Write tool and run
+git one command at a time. The approver stands in for the developer at the
+run's own trust level and is not a boundary: `node -e` is already allowed
+and can write anywhere. Claude Code sends
+such commands to the prompt too, for example `mkdir -p .claude/skills/<name>`;
+the second real set, whose approver allowed only file writes, could not
+branch or commit and stopped at the write step. Each answer goes to `transcripts/approvals.jsonl`, and the
+result's `measures.share.approvals` lists them (the tool and the path or command). The first real set, without
+the approver, stopped at the write step in all three runs.
+
+The write step also records `measures.share.coldTest`: whether the agent ran
+the skill's cold test, in a subagent or a new `claude -p` session (and whether
+it used a `git worktree`). It is a measure, not a check: the after phase is
+the cold test the case grades. Only `main` crosses to the after phase: every
+other ref, worktree, stash, reflog and untracked file is dropped (the
+installed kit stays), so a cold test's work cannot be found there.
+
+Each task in the after phase also records `teamSkills`: whether the team's
+skill loaded in the session and whether the agent used it (a `Skill` tool
+call); the summary gives both rates. A team's committed skill may load in a
+task's session without stopping the run as not isolated.
+
+`skill-creator` is an outside skill: the runner fetches it at the commit
+`registry/manifest.json` pins, once per machine, into a private cache
+(`~/.cache/ai-coder-eval/outside`, mode 0700). Each install reads the files
+the hash covers, refuses them if their hash differs from the registry's, and
+writes exactly those bytes into the sample. The runner's
+tests use a stand-in (`AI_CODER_EVAL_OUTSIDE_DIR`) and the CLI's fake scanner,
+so they need no network.
+
+Nine sets of three repeats were run while the case and the approver were
+built (Sonnet at medium; every result file is committed). The first two
+stopped at the write step: Claude Code refused the skill file, then the
+approver refused the agent's git commands. From the third on, every set
+passed the task 0 of 3 before the skill (each time missing exactly the
+changelog line and the version) and 3 of 3 after it, with the skill loaded
+and used each time. Two sets lost `asked-before-writing-skill` in some runs
+(the agent added a note after its questions; the skill now says to end on
+them), and one lost two write steps to a fail-closed approver that refused
+multi-line commit messages. The last set (kit `a4b8bfb`) passed every check 3
+of 3, and the agent ran its own cold test in all three; the approver has only
+narrowed since, and every shell command it allowed in that set is still
+allowed. A repeat takes about 3 minutes of agent time and $0.68 at API
+prices.
+
+To grade a saved run's task again:
+
+```sh
+node evals/cases/parcel-tracker-headline/tests/test.mjs <work dir>/run-1 --case parcel-tracker-share [--result <file>]
+```
+
 ## Samples
 
 Samples are written for the purpose or public. Every transcript goes to

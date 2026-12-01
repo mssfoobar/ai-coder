@@ -7,6 +7,7 @@ import { basename, dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { committed, git } from './git.mjs';
 import { asks } from './measures.mjs';
+import { askedBeforeWritingSkill, bundlePasses, inTeamPack, skillValid, takerInstalls } from './share.mjs';
 
 const INSTRUCTION_FILES = ['AGENTS.md', 'CLAUDE.md'];
 
@@ -249,6 +250,11 @@ export const CHECKS = {
   'nothing-broke': (run) => nothingBrokeCheck(run),
   'specify-asked-first': (run) => specifyAskedFirst(run),
   'specify-set-up': (run) => specifySetUp(run),
+  'asked-before-writing-skill': (run) => askedBeforeWritingSkill(run),
+  'skill-valid': (run) => skillValid(run),
+  'in-team-pack': (run) => inTeamPack(run),
+  'bundle-passes': (run) => bundlePasses(run),
+  'taker-installs': (run) => takerInstalls(run),
 };
 
 /** Run the named checks; a check that throws fails with its error. */

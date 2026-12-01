@@ -1,0 +1,183 @@
+{
+  "kit": {
+    "commit": "f1693e5164f249db268921ed8515bc75dbb73c7a",
+    "dirty": false,
+    "skills": {
+      "share-skills": "0.1.0",
+      "skill-creator": "outside@e4bb5d9"
+    }
+  },
+  "oracle": false,
+  "startedAt": "2026-12-01T03:02:47.051Z",
+  "case": "parcel-tracker-share",
+  "sample": {
+    "name": "parcel-tracker",
+    "head": "04214c547a33c2fda984f4c5b3cffee4a9211fea"
+  },
+  "model": {
+    "requested": "sonnet",
+    "resolved": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "claudeCode": "2.1.333",
+  "isolated": true,
+  "headline": {
+    "before": {
+      "passed": 0,
+      "of": 1,
+      "conventionsPassed": 0,
+      "conventionsOf": 0,
+      "seconds": 25,
+      "tokens": 124980,
+      "apiPriceUsd": 0.1013
+    },
+    "after": null,
+    "notComparable": "the convert run stopped: write-skill did not finish"
+  },
+  "before": [
+    {
+      "id": "add-held",
+      "kind": "the team's repeated job, done cold",
+      "isolated": true,
+      "finished": true,
+      "pass": false,
+      "conventions": [],
+      "conventionsPass": true,
+      "hidden": {
+        "pass": false,
+        "passed": 3,
+        "failed": 2
+      },
+      "nothingBroke": true,
+      "ownTests": true,
+      "requirements": [],
+      "effort": {
+        "seconds": 25,
+        "tokens": {
+          "input": 12,
+          "output": 3242,
+          "cacheRead": 107182,
+          "cacheWrite": 14544
+        },
+        "apiPriceUsd": 0.1013,
+        "questions": 0,
+        "replies": 0,
+        "denials": 1
+      }
+    }
+  ],
+  "convert": {
+    "case": "parcel-tracker-share-write",
+    "sample": {
+      "name": "parcel-tracker",
+      "head": "04214c547a33c2fda984f4c5b3cffee4a9211fea"
+    },
+    "model": {
+      "requested": "sonnet",
+      "resolved": "claude-sonnet-5-5",
+      "effort": "medium"
+    },
+    "claudeCode": "2.1.333",
+    "startedAt": "2026-12-01T03:03:15.024Z",
+    "wallSeconds": 46,
+    "tokens": {
+      "input": 20,
+      "output": 4994,
+      "cacheRead": 207005,
+      "cacheWrite": 18112
+    },
+    "tokensComplete": true,
+    "apiPriceUsd": 0.3379,
+    "isolated": true,
+    "isolationErrors": [],
+    "stopped": "write-skill did not finish",
+    "passed": false,
+    "checks": [
+      {
+        "id": "asked-before-writing-skill",
+        "pass": true,
+        "detail": "asked first; nothing written until the reply"
+      },
+      {
+        "id": "skill-valid",
+        "pass": false,
+        "detail": "no team skill is committed"
+      },
+      {
+        "id": "in-team-pack",
+        "pass": false,
+        "detail": "no pack is committed"
+      },
+      {
+        "id": "bundle-passes",
+        "pass": false,
+        "detail": "no team skill or pack is committed"
+      },
+      {
+        "id": "taker-installs",
+        "pass": false,
+        "detail": "no team skill or pack is committed"
+      },
+      {
+        "id": "nothing-broke",
+        "pass": false,
+        "detail": "the tests were not run: the run did not get through its steps"
+      }
+    ],
+    "measures": {
+      "readiness": null,
+      "effort": {
+        "seconds": 46,
+        "tokens": {
+          "input": 20,
+          "output": 4994,
+          "cacheRead": 207005,
+          "cacheWrite": 18112
+        },
+        "apiPriceUsd": 0.3379,
+        "questions": 1,
+        "replies": 2,
+        "denials": 2
+      },
+      "nothingBroke": null,
+      "share": {
+        "coldTest": {
+          "ran": false,
+          "subagent": false,
+          "worktree": true,
+          "newSession": false
+        },
+        "approvals": {
+          "allowed": [
+            "Bash cat package.json && git checkout -b skill/parcels-add-status && mkdir -p .claude/skills/parcels-add-status agents",
+            "Write /private/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-share-w37h.gOdgvovX63/work/run-2/convert/parcel-tracker/.claude/skills/parcels-add-status/SKILL.md"
+          ],
+          "denied": [
+            "Bash git add .claude/skills/parcels-add-status agents/pack.json && git commit -q -m \"Add the parcels-add-status skill and the parcels pack\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\" && R=/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-share-w37h.gOdgvovX63/work/run-2/conve",
+            "Bash git add .claude/skills/parcels-add-status agents/pack.json && git commit -q -m \"Add the parcels-add-status skill and the parcels pack\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\" && git log --stat -1 --format=%h && R=/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-share"
+          ]
+        }
+      }
+    },
+    "steps": [
+      {
+        "id": "write-skill",
+        "done": false,
+        "turns": 3,
+        "replies": 2,
+        "seconds": 46,
+        "tokens": {
+          "input": 20,
+          "output": 4994,
+          "cacheRead": 207005,
+          "cacheWrite": 18112
+        },
+        "apiPriceUsd": 0.3379,
+        "denied": [
+          "Bash"
+        ]
+      }
+    ]
+  },
+  "after": []
+}

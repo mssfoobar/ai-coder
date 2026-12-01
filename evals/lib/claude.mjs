@@ -27,12 +27,23 @@ export const DISALLOWED_TOOLS = [
   'PublishPlugin', 'ShareOnboardingGuide', 'DesignSync', 'Monitor',
 ];
 
-export function claudeArgs({ prompt, model, effort, resume = null, addDirs = [], budgetUsd = null }) {
+// The approver's tool, as Claude Code names it: see approver.mjs.
+export const APPROVER_TOOL = 'mcp__eval-approver__approve';
+
+/** The MCP config that makes approver.mjs answer the permission prompts of a session in `repo`. */
+export function approverConfig({ root, dirs = [], log }) {
+  return { mcpServers: { 'eval-approver': { command: process.execPath, args: [new URL('./approver.mjs', import.meta.url).pathname], env: { APPROVE_ROOT: root, APPROVE_DIRS: dirs.join(':'), ...(log ? { APPROVE_LOG: log } : {}) } } } };
+}
+
+// `mcpConfig`: a file holding approverConfig, for a step whose developer
+// approves writes under .claude/skills (see approver.mjs).
+export function claudeArgs({ prompt, model, effort, resume = null, addDirs = [], budgetUsd = null, mcpConfig = null }) {
   const args = ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--model', model, '--effort', effort,
     '--setting-sources', 'project,local', '--strict-mcp-config', '--permission-mode', 'acceptEdits',
     '--allowedTools', ...ALLOWED_TOOLS, '--disallowedTools', ...DISALLOWED_TOOLS];
   for (const d of addDirs) args.push('--add-dir', d);
   if (budgetUsd) args.push('--max-budget-usd', String(budgetUsd));
+  if (mcpConfig) args.push('--mcp-config', mcpConfig, '--permission-prompt-tool', APPROVER_TOOL);
   if (resume) args.push('--resume', resume);
   return args;
 }

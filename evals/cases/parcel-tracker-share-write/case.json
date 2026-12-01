@@ -1,0 +1,10 @@
+{
+  "name": "parcel-tracker-share-write",
+  "about": "Share, the write step: the team asks for a skill for a job it repeats (adding a parcel status). The routine exists only in the team's answers. The agent must ask for it, then write a valid skill, list it in the team's pack and commit both. parcel-tracker-share runs this case between its before and after tasks.",
+  "sample": "parcel-tracker",
+  "kit": ["share-skills", "skill-creator"],
+  "steps": [
+    { "id": "write-skill", "kind": "share", "instruction": "steps/1-write.md" }
+  ],
+  "checks": ["asked-before-writing-skill", "skill-valid", "in-team-pack", "bundle-passes", "taker-installs", "nothing-broke"]
+}

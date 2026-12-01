@@ -47,7 +47,7 @@ test('a bundle and the tool file cross the gap and every skill installs with has
   if (wrap) assert.match(probe.github, /^failed/);
   for (const label of ['after add', 'after restore']) {
     const { rows } = report.steps.find((s) => s.name === `compare (${label})`);
-    assert.equal(rows.length, 4);
+    assert.equal(rows.length, 5);
     for (const r of rows) {
       assert.equal(r.lock, r.manifest, `${label}: ${r.name} lock`);
       assert.equal(r.disk, r.manifest, `${label}: ${r.name} on disk`);

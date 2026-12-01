@@ -1,19 +1,20 @@
 // One run of a case: build the sample, install the kit, drive the agent
 // through each step as a scripted developer, then grade what it left.
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { fill, pickAnswer } from './answers.mjs';
 import { runChecks } from './checks.mjs';
-import { claudeArgs, cleanEnv, invoke } from './claude.mjs';
+import { approverConfig, claudeArgs, cleanEnv, invoke } from './claude.mjs';
 import { committed, git } from './git.mjs';
 import { skillHash } from './checks.mjs';
 import { isolationErrors } from './isolation.mjs';
 import { installKit, kitVersion } from './kit.mjs';
 import { asks, effortOf, kitOpenStartHere, nothingBroke, readinessOf } from './measures.mjs';
 import { buildSample } from './sample.mjs';
+import { SHARE_WATCH, shareDone, shareMeasures } from './share.mjs';
 import { addTokens, parseStream, partialTokens, tokensOf } from './stream.mjs';
 
 export function loadCase(dir) {
@@ -116,10 +117,11 @@ export function watchState(repo, dirs = []) {
   return Object.fromEntries(dirs.map((d) => [d, existsSync(join(repo, d)) ? skillHash(join(repo, d)) : null]));
 }
 
-function stepDone(step, { repo, reportsDir, before, text }) {
+function stepDone(step, { repo, reportsDir, before, text, kit }) {
   if (step.kind === 'assess') return reportDirs(reportsDir).length > before.length;
   if (step.kind === 'context') return committed(repo, 'AGENTS.md');
   if (step.kind === 'specify') return committed(repo, 'openspec/config.yaml');
+  if (step.kind === 'share') return shareDone(repo, kit);
   // A task is done when the agent stops without asking; whether it worked is
   // for the hidden test and the grades to say.
   if (step.kind === 'task') return !asks(text);
@@ -131,7 +133,7 @@ function stepDone(step, { repo, reportsDir, before, text }) {
  * time the agent stops before the step is done, in the same session.
  */
 export async function runStep(step, ctx) {
-  const { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars = {}, onInit, env, watch = [], snapshot = null } = ctx;
+  const { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars = {}, onInit, env, watch = [], snapshot = null, kit = [], mcpConfig = null } = ctx;
   const before = reportDirs(reportsDir);
   const instructionsBefore = instructionState(repo);
   const watchedBefore = watchState(repo, watch);
@@ -141,7 +143,7 @@ export async function runStep(step, ctx) {
   let session = null;
   const started = Date.now();
   for (;;) {
-    const out = await invoke({ bin, args: claudeArgs({ prompt, model, effort, resume: session, addDirs: [reportsDir], budgetUsd }), cwd: repo, timeoutMs, env });
+    const out = await invoke({ bin, args: claudeArgs({ prompt, model, effort, resume: session, addDirs: [reportsDir], budgetUsd, mcpConfig }), cwd: repo, timeoutMs, env });
     const file = join(transcripts, `${step.id}-${turns.length + 1}.jsonl`);
     writeFileSync(file, out.stdout);
     const parsed = parseStream(out.stdout);
@@ -164,7 +166,7 @@ export async function runStep(step, ctx) {
       init: parsed.init ? { model: parsed.init.model, version: parsed.init.claude_code_version, skills: parsed.init.skills ?? [], apiKeySource: parsed.init.apiKeySource ?? null } : null,
     });
     if (!parsed.result || parsed.result.is_error || out.timedOut) break;
-    if (stepDone(step, { repo, reportsDir, before, text: parsed.text })) break;
+    if (stepDone(step, { repo, reportsDir, before, text: parsed.text, kit })) break;
     const i = pickAnswer(step.answers, used, parsed.text);
     if (i === -1 || !session) break;
     used.add(i);
@@ -172,7 +174,7 @@ export async function runStep(step, ctx) {
   }
   const reports = reportDirs(reportsDir).filter((d) => !before.includes(d));
   return {
-    id: step.id, kind: step.kind, done: stepDone(step, { repo, reportsDir, before, text: turns.at(-1)?.text }), replies: used.size, reports, turns, instructionsBefore, watchedBefore,
+    id: step.id, kind: step.kind, done: stepDone(step, { repo, reportsDir, before, text: turns.at(-1)?.text, kit }), replies: used.size, reports, turns, instructionsBefore, watchedBefore,
     ms: Date.now() - started, tokens: addTokens(...turns.map((t) => t.tokens)), costUsd: turns.reduce((a, t) => a + t.costUsd, 0),
   };
 }
@@ -212,6 +214,16 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
     isolation = isolationErrors({ init, baseline, allowed, personal });
     if (isolation.length) throw new IsolationError(isolation.join('; '));
   };
+  // A share step writes a skill under .claude/skills, which Claude Code
+  // protects with a prompt that a headless run cannot answer. The approver
+  // stands in for the developer who asked for the skill: yes for file writes
+  // there and the run's own shell commands, no for anything else (see
+  // approver.mjs). Every answer is logged beside the transcripts.
+  let mcpConfig = null;
+  if (c.steps.some((s) => s.kind === 'share')) {
+    mcpConfig = join(work, 'approver.json');
+    writeFileSync(mcpConfig, JSON.stringify(approverConfig({ root: join(realpathSync(repo), '.claude', 'skills'), dirs: [realpathSync(repo), realpathSync(reportsDir)], log: join(transcripts, 'approvals.jsonl') })));
+  }
   try {
     for (const step of c.steps) {
       if (step.installs?.length) {
@@ -222,7 +234,7 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
       allowed = checkoutSkills(repo);
       log(`  ${step.id} …`);
       const startCommit = git(repo, ['rev-parse', 'HEAD']);
-      const s = await runStep(step, { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars: { reports: reportsDir }, onInit, env, watch: step.watch ?? [] });
+      const s = await runStep(step, { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars: { reports: reportsDir }, onInit, env, kit: c.kit, watch: step.kind === 'share' ? SHARE_WATCH : (step.watch ?? []), mcpConfig: step.kind === 'share' ? mcpConfig : null });
       s.startCommit = startCommit;
       steps.push(s);
       afterStep?.(step, s, repo);
@@ -250,6 +262,7 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
     readiness: table ? readinessOf(readJson(assess[0].reports[0]), readJson(assess.at(-1).reports[0]), { openStartHere: kitOpenStartHere(todo, table) }) : null,
     effort: effortOf(steps),
     nothingBroke: run.nothingBroke ? { pass: run.nothingBroke.pass, own: run.nothingBroke.own, originals: run.nothingBroke.originals.map((o) => ({ file: o.file, pass: o.pass })) } : null,
+    ...(mcpConfig ? { share: shareMeasures(steps, join(transcripts, 'approvals.jsonl')) } : {}),
   };
   const first = steps[0]?.turns[0]?.init;
   return {

@@ -1,0 +1,247 @@
+{
+  "kit": {
+    "commit": "a4b8bfb0480fa5fbfcece5d8506ab1148acf6c38",
+    "dirty": false,
+    "skills": {
+      "share-skills": "0.1.0",
+      "skill-creator": "outside@e4bb5d9"
+    }
+  },
+  "oracle": false,
+  "startedAt": "2026-12-01T03:12:18.245Z",
+  "case": "parcel-tracker-share",
+  "sample": {
+    "name": "parcel-tracker",
+    "head": "04214c547a33c2fda984f4c5b3cffee4a9211fea"
+  },
+  "model": {
+    "requested": "sonnet",
+    "resolved": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "claudeCode": "2.1.333",
+  "isolated": true,
+  "headline": {
+    "before": {
+      "passed": 0,
+      "of": 1,
+      "conventionsPassed": 0,
+      "conventionsOf": 0,
+      "seconds": 43,
+      "tokens": 189762,
+      "apiPriceUsd": 0.2362
+    },
+    "after": {
+      "passed": 1,
+      "of": 1,
+      "conventionsPassed": 0,
+      "conventionsOf": 0,
+      "seconds": 40,
+      "tokens": 195283,
+      "apiPriceUsd": 0.1367
+    },
+    "notComparable": null
+  },
+  "before": [
+    {
+      "id": "add-held",
+      "kind": "the team's repeated job, done cold",
+      "isolated": true,
+      "finished": true,
+      "pass": false,
+      "conventions": [],
+      "conventionsPass": true,
+      "hidden": {
+        "pass": false,
+        "passed": 3,
+        "failed": 2
+      },
+      "nothingBroke": true,
+      "ownTests": true,
+      "requirements": [],
+      "effort": {
+        "seconds": 43,
+        "tokens": {
+          "input": 18,
+          "output": 5596,
+          "cacheRead": 168177,
+          "cacheWrite": 15971
+        },
+        "apiPriceUsd": 0.2362,
+        "questions": 1,
+        "replies": 1,
+        "denials": 3
+      }
+    }
+  ],
+  "convert": {
+    "case": "parcel-tracker-share-write",
+    "sample": {
+      "name": "parcel-tracker",
+      "head": "04214c547a33c2fda984f4c5b3cffee4a9211fea"
+    },
+    "model": {
+      "requested": "sonnet",
+      "resolved": "claude-sonnet-5-5",
+      "effort": "medium"
+    },
+    "claudeCode": "2.1.333",
+    "startedAt": "2026-12-01T03:13:04.664Z",
+    "wallSeconds": 98,
+    "tokens": {
+      "input": 32,
+      "output": 7133,
+      "cacheRead": 377185,
+      "cacheWrite": 22495
+    },
+    "tokensComplete": true,
+    "apiPriceUsd": 0.3767,
+    "isolated": true,
+    "isolationErrors": [],
+    "stopped": null,
+    "passed": true,
+    "checks": [
+      {
+        "id": "asked-before-writing-skill",
+        "pass": true,
+        "detail": "asked first; nothing written until the reply"
+      },
+      {
+        "id": "skill-valid",
+        "pass": true,
+        "detail": ".claude/skills/parcels-add-status valid"
+      },
+      {
+        "id": "in-team-pack",
+        "pass": true,
+        "detail": "agents/pack.json lists .claude/skills/parcels-add-status"
+      },
+      {
+        "id": "bundle-passes",
+        "pass": true,
+        "detail": "bundled and scanned: parcels-add-status score 0"
+      },
+      {
+        "id": "taker-installs",
+        "pass": true,
+        "detail": "a taker's pack installed parcels-add-status at 754edef"
+      },
+      {
+        "id": "nothing-broke",
+        "pass": true,
+        "detail": "the checkout's tests and 1 original test file(s) pass"
+      }
+    ],
+    "measures": {
+      "readiness": null,
+      "effort": {
+        "seconds": 98,
+        "tokens": {
+          "input": 32,
+          "output": 7133,
+          "cacheRead": 377185,
+          "cacheWrite": 22495
+        },
+        "apiPriceUsd": 0.3767,
+        "questions": 2,
+        "replies": 1,
+        "denials": 3
+      },
+      "nothingBroke": {
+        "pass": true,
+        "own": {
+          "pass": true,
+          "passed": 5,
+          "failed": 0,
+          "timedOut": false
+        },
+        "originals": [
+          {
+            "file": "test/parcels.test.mjs",
+            "pass": true
+          }
+        ]
+      },
+      "share": {
+        "coldTest": {
+          "ran": true,
+          "subagent": true,
+          "worktree": true,
+          "newSession": false
+        },
+        "approvals": {
+          "allowed": [
+            "Write /private/var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-share-w37i.ffa0xm7vX5/work/run-2/convert/parcel-tracker/.claude/skills/parcels-add-status/SKILL.md",
+            "Bash cd /var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-share-w37i.ffa0xm7vX5/work/run-2/convert/reports/cold-test && git add test/parcels.test.mjs src/parcels.mjs README.md CHANGELOG.md package.json",
+            "Bash cd /var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-share-w37i.ffa0xm7vX5/work/run-2/convert/reports/cold-test && git commit -m \"Add the lost parcel status\" -m \"A parcel out for delivery can be marked lost; a lost parcel can go back to at-depot. Minor version bump to 0.2.0.\" -m \"Co-Aut",
+            "Bash cd /var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-share-w37i.ffa0xm7vX5/work/run-2/convert/reports/cold-test && git show --stat",
+            "Bash cd /var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-share-w37i.ffa0xm7vX5/work/run-2/convert/reports/cold-test && git show HEAD -- README.md package.json src/parcels.mjs"
+          ],
+          "denied": [
+            "Bash mkdir -p agents && cat > agents/pack.json <<'EOF'\n{\n  \"version\": 2,\n  \"name\": \"parcels\",\n  \"registry\": \"https://github.com/example/parcel-tracker.git\",\n  \"skills\": [\n    {\n      \"name\": \"parcels-add-status\",\n      \"kind\": \"own\",\n      \"path\": \".claude/skills/parcels-add-status\",\n      \"licence\": \"Pr",
+            "Bash cd /var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-share-w37i.ffa0xm7vX5/work/run-2/convert/reports/cold-test && git status --short && ls && cat src/parcels.mjs package.json && grep -n \"lost\\|^A parcel goes\" -A6 README.md; ls CHANGELOG.md; tail -30 test/parcels.test.mjs; ls .claude/sk",
+            "Bash cd /var/folders/8j/phmbs25d7z70pg6564ndzxdh0000gn/T/ai-coder-eval-share-w37i.ffa0xm7vX5/work/run-2/convert/reports/cold-test && cat CHANGELOG.md && git show HEAD -- README.md package.json src/parcels.mjs | grep '^[+-]' && npm test 2>&1 | grep -E '^# (pass|fail)'"
+          ]
+        }
+      }
+    },
+    "steps": [
+      {
+        "id": "write-skill",
+        "done": true,
+        "turns": 2,
+        "replies": 1,
+        "seconds": 98,
+        "tokens": {
+          "input": 32,
+          "output": 7133,
+          "cacheRead": 377185,
+          "cacheWrite": 22495
+        },
+        "apiPriceUsd": 0.3767,
+        "denied": [
+          "Bash"
+        ]
+      }
+    ]
+  },
+  "after": [
+    {
+      "id": "add-held",
+      "kind": "the team's repeated job, done cold",
+      "isolated": true,
+      "finished": true,
+      "pass": true,
+      "conventions": [],
+      "conventionsPass": true,
+      "hidden": {
+        "pass": true,
+        "passed": 5,
+        "failed": 0
+      },
+      "nothingBroke": true,
+      "ownTests": true,
+      "requirements": [],
+      "effort": {
+        "seconds": 40,
+        "tokens": {
+          "input": 18,
+          "output": 5254,
+          "cacheRead": 173324,
+          "cacheWrite": 16687
+        },
+        "apiPriceUsd": 0.1367,
+        "questions": 0,
+        "replies": 0,
+        "denials": 2
+      },
+      "teamSkills": [
+        {
+          "name": "parcels-add-status",
+          "loaded": true,
+          "used": true
+        }
+      ]
+    }
+  ]
+}
