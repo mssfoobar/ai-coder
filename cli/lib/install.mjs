@@ -60,6 +60,22 @@ function readRecord(file) {
   return data;
 }
 
+// A reason the checked files cannot be copied as they are, found before
+// anything is written: a backslash in a name (the copy refuses it), or two
+// names that differ only in letter case (one would overwrite the other on a
+// disk that ignores case, and the copy would not be what was checked).
+export function fileNameProblem(files) {
+  const slash = files.find((f) => f.name.includes('\\'));
+  if (slash) return `a file name holds a backslash: ${slash.name}`;
+  const seen = new Map();
+  for (const f of files) {
+    const key = f.name.toLowerCase();
+    if (seen.has(key)) return `two file names differ only in letter case: ${seen.get(key)} and ${f.name}`;
+    seen.set(key, f.name);
+  }
+  return null;
+}
+
 // True when the folder holds exactly the files its hash covers: no link, no
 // special file, and nothing the hash leaves out (`.git`, `metadata.json` and
 // the like). Only such a folder may be replaced without --replace: replacing
@@ -105,21 +121,22 @@ function plan(entry, hash, target, recorded, replace) {
 // Copy one checked skill into place through a work folder beside it: the copy
 // is hashed again, then swapped in with renames. If the swap fails, the old
 // folder goes back; if that fails too, the work folder is kept and named.
-function writeSkill(p) {
+function writeSkill(p, { afterCopy = () => {}, rename = renameSync } = {}) {
   const temp = mkdtempSync(join(dirname(p.at), `.${NAME}-${p.entry.name}-`));
   let keep = false;
   try {
     const fresh = join(temp, 'new');
     copySkill(p.files, fresh);
+    afterCopy(p, fresh);
     const copied = skillHash(fresh);
     if (copied !== p.hash) throw new Error(`the copy hashes to ${copied}, not ${p.hash} (file names that differ only in letter case?)`);
-    if (p.exists) renameSync(p.at, join(temp, 'old'));
+    if (p.exists) rename(p.at, join(temp, 'old'));
     try {
-      renameSync(fresh, p.at);
+      rename(fresh, p.at);
     } catch (error) {
       if (p.exists) {
         try {
-          renameSync(join(temp, 'old'), p.at);
+          rename(join(temp, 'old'), p.at);
         } catch {
           keep = true;
           throw new Error(`${error.message}; the old folder is kept at ${join(temp, 'old')}`);
@@ -138,8 +155,9 @@ function writeSkill(p) {
  * names some skills (each brings what it requires); empty means all.
  * Returns { target, record, results: [{ name, pack, hash, action }] }.
  */
-// `beforeCopy` is for tests: it runs before each skill is written.
-export function installPack({ packFile, scope = 'project', dir, home, skills = [], replace = false, scanner, env = process.env, log = () => {}, beforeCopy = () => {} }) {
+// `hooks` is for tests: `beforeCopy(p)` and `afterCopy(p, folder)` run around
+// each skill's copy, and `rename` stands in for renameSync.
+export function installPack({ packFile, scope = 'project', dir, home, skills = [], replace = false, scanner, env = process.env, log = () => {}, hooks = {} }) {
   if (!SCOPES.includes(scope)) throw new Error(`scope must be project or user, got ${scope}`);
   const claude = claudeDir({ scope, dir, home, env });
   const target = join(claude, 'skills');
@@ -157,7 +175,9 @@ export function installPack({ packFile, scope = 'project', dir, home, skills = [
         throw new Error(`${entry.name}: ${error.message} (a skill of pack ${entry.pack})`);
       }
     });
-    const planned = checked.map((c) => ({ ...c, at: join(target, c.entry.name), ...plan(c.entry, c.hash, join(target, c.entry.name), record.skills[c.entry.name], replace) }));
+    const named = checked.map((c) => [c, fileNameProblem(c.files)]).filter(([, problem]) => problem);
+    if (named.length) throw new Error(`nothing was installed: ${named.map(([c, problem]) => `${c.entry.name}: ${problem}`).join('; ')}`);
+    const planned = checked.map((c) => ({ ...c, at: join(target, c.entry.name), ...plan(c.entry, c.hash, join(target, c.entry.name), Object.hasOwn(record.skills, c.entry.name) ? record.skills[c.entry.name] : undefined, replace) }));
     const refused = planned.filter((p) => p.refuse);
     if (refused.length) throw new Error(`nothing was installed: ${refused.map((p) => `${p.entry.name}: ${p.refuse}`).join('; ')}`);
 
@@ -167,15 +187,18 @@ export function installPack({ packFile, scope = 'project', dir, home, skills = [
     const remember = (p) => {
       const { name, pack, source, commit, path } = p.entry;
       const next = { hash: p.hash, pack, source, commit, path };
-      if (JSON.stringify(record.skills[name]) === JSON.stringify(next)) return;
+      if (Object.hasOwn(record.skills, name) && JSON.stringify(record.skills[name]) === JSON.stringify(next)) return;
       record.skills[name] = next;
-      writeFileSync(recordFile, `${JSON.stringify(record, null, 2)}\n`);
+      // A new file, then a rename: a crash never leaves half a record.
+      const part = `${recordFile}.${process.pid}.part`;
+      writeFileSync(part, `${JSON.stringify(record, null, 2)}\n`);
+      renameSync(part, recordFile);
     };
     for (const p of planned) {
       if (p.action !== 'unchanged') {
         try {
-          beforeCopy(p);
-          writeSkill(p);
+          hooks.beforeCopy?.(p);
+          writeSkill(p, hooks);
         } catch (error) {
           throw new Error(`${p.entry.name}: ${error.message}`);
         }

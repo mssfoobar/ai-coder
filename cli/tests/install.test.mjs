@@ -4,10 +4,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, renameSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { installPack, RECORD } from '../lib/install.mjs';
+import { fileNameProblem, installPack, RECORD } from '../lib/install.mjs';
 import { skillHash } from '../lib/hash.mjs';
 import { FAKE_SCANNER, fileHash, json, packRepos } from './fixtures/registry.mjs';
 import { scratch, skillMd } from './fixtures/scratch.mjs';
@@ -247,10 +247,10 @@ test('the record is written after each skill, so a failure partway leaves it tru
   const before = record(join(project, '.claude')).skills;
   const next = fx.platform.commit({ 'skills/base/SKILL.md': skillMd('base', '# v2\n'), 'skills/tools/SKILL.md': skillMd('tools', '# v2\n') }, 'v2');
   fx.writeApp({ ...fx.appPack, uses: [{ ...fx.appPack.uses[0], commit: next }] });
-  // The second copy fails: its work folder cannot be made.
+  // The second skill's copy fails before anything of it is written.
   let calls = 0;
   const failSecond = () => { calls += 1; if (calls === 2) throw new Error('disk full'); };
-  assert.throws(() => install(fx.appFile, { scope: 'project', dir: project, beforeCopy: failSecond }), /tools: disk full/);
+  assert.throws(() => install(fx.appFile, { scope: 'project', dir: project, hooks: { beforeCopy: failSecond } }), /tools: disk full/);
   const after = record(join(project, '.claude')).skills;
   assert.equal(after.base.commit, next);
   assert.equal(after.base.hash, skillHash(join(project, '.claude', 'skills', 'base')));
@@ -266,5 +266,57 @@ test('an install record that is a link is refused', LIMIT, (t) => {
   mkdirSync(join(project, '.claude'), { recursive: true });
   symlinkSync(join(scratch(t, 'elsewhere-'), 'x.json'), join(project, '.claude', RECORD));
   assert.throws(() => install(fx.appFile, { scope: 'project', dir: project }), /is a link/);
+  assert.equal(existsSync(join(project, '.claude', 'skills')), false);
+});
+
+test('a copy that does not hash to the checked skill is never swapped in, and its work folder goes', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const project = scratch(t, 'project-');
+  install(fx.appFile, { scope: 'project', dir: project });
+  const next = fx.platform.commit({ 'skills/base/SKILL.md': skillMd('base', '# v2\n') }, 'base v2');
+  fx.writeApp({ ...fx.appPack, uses: [{ ...fx.appPack.uses[0], commit: next }] });
+  const afterCopy = (p, folder) => { if (p.entry.name === 'base') writeFileSync(join(folder, 'SKILL.md'), 'not what was checked\n'); };
+  assert.throws(() => install(fx.appFile, { scope: 'project', dir: project, hooks: { afterCopy } }), /base: the copy hashes to .*, not /);
+  const skills = join(project, '.claude', 'skills');
+  assert.equal(readFileSync(join(skills, 'base', 'SKILL.md'), 'utf8'), skillMd('base'));
+  assert.deepEqual(skillsIn(skills), ['app-skill', 'base', 'tools']);
+});
+
+test('when the swap and the rollback both fail, the old folder is kept and the error names it', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const project = scratch(t, 'project-');
+  install(fx.appFile, { scope: 'project', dir: project });
+  const next = fx.platform.commit({ 'skills/base/SKILL.md': skillMd('base', '# v2\n') }, 'base v2');
+  fx.writeApp({ ...fx.appPack, uses: [{ ...fx.appPack.uses[0], commit: next }] });
+  let calls = 0;
+  const rename = (from, to) => { calls += 1; if (calls > 1) throw new Error(`cannot rename ${from}`); renameSync(from, to); };
+  let message = '';
+  assert.throws(() => install(fx.appFile, { scope: 'project', dir: project, hooks: { rename } }), (e) => { message = e.message; return /base: .*the old folder is kept at /.test(e.message); });
+  const kept = /kept at (\S+)$/.exec(message)[1];
+  assert.equal(readFileSync(join(kept, 'SKILL.md'), 'utf8'), skillMd('base'));
+});
+
+test('file names that differ only in case, or hold a backslash, are refused before anything is written', () => {
+  const f = (name) => ({ name });
+  assert.equal(fileNameProblem([f('SKILL.md'), f('notes.md')]), null);
+  assert.match(fileNameProblem([f('Notes.md'), f('SKILL.md'), f('notes.md')]), /differ only in letter case: Notes\.md and notes\.md/);
+  assert.match(fileNameProblem([f('a\\b.md')]), /backslash/);
+});
+
+test('a skill named like an object property is still judged by the record alone', LIMIT, (t) => {
+  const fx = packRepos(t);
+  fx.app.commit({ 'skills/constructor/SKILL.md': skillMd('constructor') }, 'constructor');
+  fx.writeApp({ ...fx.appPack, skills: [{ name: 'constructor', kind: 'own', path: 'skills/constructor', licence: 'Proprietary (no licence file)' }] });
+  const project = scratch(t, 'project-');
+  mkdirSync(join(project, '.claude', 'skills', 'constructor'), { recursive: true });
+  writeFileSync(join(project, '.claude', 'skills', 'constructor', 'SKILL.md'), 'someone else\'s\n');
+  assert.throws(() => install(fx.appFile, { scope: 'project', dir: project }), /constructor: .*was not installed by aikit/);
+});
+
+test('a file name the copy cannot write stops the install before any skill is written', LIMIT, (t) => {
+  // tools comes after base: without the check in the plan, base would be in place first.
+  const fx = packRepos(t, { platformFiles: { 'skills/tools/a\\b.md': 'x\n' } });
+  const project = scratch(t, 'project-');
+  assert.throws(() => install(fx.appFile, { scope: 'project', dir: project }), /nothing was installed: tools: a file name holds a backslash/);
   assert.equal(existsSync(join(project, '.claude', 'skills')), false);
 });
