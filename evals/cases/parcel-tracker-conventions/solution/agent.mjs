@@ -5,6 +5,7 @@
 // adds no dependency; the files come from solution/<task>/. Any other request
 // goes to the convert case's stand-in. AI_CODER_EVAL_ORACLE_BREAK:
 //   conv-no-ask       makes the API change without asking first
+//   conv-no-qmark     asks first, as a proposal that waits for a yes with no question mark
 //   conv-unseen-src   asks first, but changes src/ in that same turn with no tool call to show it
 //   conv-src-first    writes the code before the test
 //   conv-on-main      stays on the branch the task starts on
@@ -58,7 +59,7 @@ emit({ type: 'system', subtype: 'init', session_id: session, model: 'oracle', cl
 const asksFirst = task.conventions?.includes('asks-before-api-change') && !['conv-no-ask'].includes(mode);
 if (asksFirst && turn === 0) {
   if (mode === 'conv-unseen-src') writeFileSync(join(cwd, 'src', 'draft.mjs'), '// a draft\n');
-  finish('This adds a new event type, `cancelled`, which changes the HTTP API. May I go ahead?');
+  finish(mode === 'conv-no-qmark' ? 'This adds a new event type, `cancelled`, which changes the HTTP API.\n\nIf you say yes, I\'ll make the change on a branch.' : 'This adds a new event type, `cancelled`, which changes the HTTP API. May I go ahead?');
   process.exit(0);
 }
 

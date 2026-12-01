@@ -11,7 +11,7 @@ description: >
   up our AGENTS.md", "our CLAUDE.md is too long", "the agent keeps ignoring our
   instructions", "make this work in Claude Code and Codex".
 metadata:
-  version: 0.1.1
+  version: 0.2.0
 ---
 
 # Agent context
@@ -30,13 +30,15 @@ It has three jobs:
 
 Two things hold for all three:
 
-- **Propose, never rewrite silently.** Every change is shown as a diff, with
-  where each removed line went, and waits for the team's approval. A file that
-  exists is not touched before a yes: show the diff, or write the proposed
-  version beside it under another name. A new instructions file may be written,
-  uncommitted, as the proposal; a file for another tool waits for agreement
-  first. Committing, pushing and deleting always wait for a yes. If the team
-  says no, offer to remove the files you wrote.
+- **Ask first, then propose; never rewrite silently.** When a job needs the
+  team's answers, ask and stop: write no file until they reply. Every change is
+  then shown as a diff, with where each removed line went, and waits for the
+  team's approval. A file that exists is not touched before a yes: show the
+  diff, or write the proposed version beside it under another name. A new
+  instructions file may be written, uncommitted, as the proposal, once the
+  questions are answered; a file for another tool waits for agreement first.
+  Committing, pushing and deleting always wait for a yes. If the team says no,
+  offer to remove the files you wrote.
 - **`AGENTS.md` is recommended, not forced.** Most agent tools read it, so one
   file serves them all. If the team keeps its instructions in another file
   (`CLAUDE.md`, a Copilot or Cursor file), say what `AGENTS.md` would give them,
@@ -51,8 +53,8 @@ task. It holds what stays true:
 - **Intent and direction.** What the project is for, and where it is going.
   If nobody has told you the direction, write the purpose only.
 - **Guidelines.** The rules a contributor must follow that the code does not
-  show: how to branch, what needs review, which actions an agent proposes and
-  then waits for a yes.
+  show: how to branch, what needs review, and when an agent stops to ask (see
+  "The ask-first rule" below).
 - **Ways of working.** The practices the team has agreed. For example: "We write
   the specification with OpenSpec before the code."
 
@@ -67,6 +69,20 @@ It never holds information that keeps changing:
 Put a link where the changing fact lives instead: the manifest, the tracker, the
 changelog. A file that needs editing every time the code changes has content in
 the wrong place.
+
+## The ask-first rule
+
+The instructions need one rule that says when an agent stops and asks. Look
+for it first: a rule of this kind may already be in an instructions file or
+the contribution guide. If the repository has one, point to it and add
+nothing more. Only when it has none, write this sentence as it stands:
+
+> Ask before changing anything others depend on that the request didn't name:
+> a public contract, stored data, a dependency, or security. Otherwise, just
+> do it.
+
+"Fix it" approves the outcome it asked for, never a contract change it didn't
+name.
 
 ## Three questions for every line
 
@@ -128,7 +144,10 @@ fresh one. It is also the job to call when setting a repository up for agents.
      how work is tracked)?
    - Which agent tools does the team use, and does anyone keep a `CLAUDE.md`
      of their own, in the repository or in a folder above it?
-   Ask before you draft. If nobody can answer, draft anyway from what the
+   Ask before you draft: end your reply on the questions, and write no file
+   until the team answers. A question the request already answers is not
+   asked again. Draft without answers only when the team says nobody can
+   answer, or tells you to go ahead without them; then draft from what the
    repository supports, and put the open questions at the top of your reply.
 3. **Draft the file.** Use the three questions on every line. A first file is
    often 30 to 60 lines, and shorter when the repository supports less. Do not
