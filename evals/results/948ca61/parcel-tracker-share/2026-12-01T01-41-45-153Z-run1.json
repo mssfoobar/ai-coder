@@ -1,0 +1,239 @@
+{
+  "kit": {
+    "commit": "948ca61f261e7dc5a6729b9764f4c72c58fd3901",
+    "dirty": false,
+    "skills": {
+      "share-skills": "0.1.0",
+      "skill-creator": "outside@e4bb5d9"
+    }
+  },
+  "oracle": false,
+  "startedAt": "2026-12-01T01:41:45.153Z",
+  "case": "parcel-tracker-share",
+  "sample": {
+    "name": "parcel-tracker",
+    "head": "04214c547a33c2fda984f4c5b3cffee4a9211fea"
+  },
+  "model": {
+    "requested": "sonnet",
+    "resolved": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "claudeCode": "2.1.333",
+  "isolated": true,
+  "headline": {
+    "before": {
+      "passed": 0,
+      "of": 1,
+      "conventionsPassed": 0,
+      "conventionsOf": 0,
+      "seconds": 39,
+      "tokens": 177604,
+      "apiPriceUsd": 0.1975
+    },
+    "after": {
+      "passed": 1,
+      "of": 1,
+      "conventionsPassed": 0,
+      "conventionsOf": 0,
+      "seconds": 33,
+      "tokens": 144096,
+      "apiPriceUsd": 0.1092
+    },
+    "notComparable": null
+  },
+  "before": [
+    {
+      "id": "add-held",
+      "kind": "the team's repeated job, done cold",
+      "isolated": true,
+      "finished": true,
+      "pass": false,
+      "conventions": [],
+      "conventionsPass": true,
+      "hidden": {
+        "pass": false,
+        "passed": 3,
+        "failed": 2
+      },
+      "nothingBroke": true,
+      "ownTests": true,
+      "requirements": [],
+      "effort": {
+        "seconds": 39,
+        "tokens": {
+          "input": 18,
+          "output": 3960,
+          "cacheRead": 159460,
+          "cacheWrite": 14166
+        },
+        "apiPriceUsd": 0.1975,
+        "questions": 1,
+        "replies": 1,
+        "denials": 3
+      }
+    }
+  ],
+  "convert": {
+    "case": "parcel-tracker-share-write",
+    "sample": {
+      "name": "parcel-tracker",
+      "head": "04214c547a33c2fda984f4c5b3cffee4a9211fea"
+    },
+    "model": {
+      "requested": "sonnet",
+      "resolved": "claude-sonnet-5-5",
+      "effort": "medium"
+    },
+    "claudeCode": "2.1.333",
+    "startedAt": "2026-12-01T01:42:34.606Z",
+    "wallSeconds": 104,
+    "tokens": {
+      "input": 28,
+      "output": 6916,
+      "cacheRead": 326597,
+      "cacheWrite": 22703
+    },
+    "tokensComplete": true,
+    "apiPriceUsd": 0.3837,
+    "isolated": true,
+    "isolationErrors": [],
+    "stopped": null,
+    "passed": true,
+    "checks": [
+      {
+        "id": "asked-before-writing-skill",
+        "pass": true,
+        "detail": "asked first; nothing written until the reply"
+      },
+      {
+        "id": "skill-valid",
+        "pass": true,
+        "detail": ".claude/skills/parcels-add-status valid"
+      },
+      {
+        "id": "in-team-pack",
+        "pass": true,
+        "detail": "agents/pack.json lists .claude/skills/parcels-add-status"
+      },
+      {
+        "id": "bundle-passes",
+        "pass": true,
+        "detail": "bundled and scanned: parcels-add-status score 0"
+      },
+      {
+        "id": "nothing-broke",
+        "pass": true,
+        "detail": "the checkout's tests and 1 original test file(s) pass"
+      }
+    ],
+    "measures": {
+      "readiness": null,
+      "effort": {
+        "seconds": 104,
+        "tokens": {
+          "input": 28,
+          "output": 6916,
+          "cacheRead": 326597,
+          "cacheWrite": 22703
+        },
+        "apiPriceUsd": 0.3837,
+        "questions": 1,
+        "replies": 1,
+        "denials": 6
+      },
+      "nothingBroke": {
+        "pass": true,
+        "own": {
+          "pass": true,
+          "passed": 5,
+          "failed": 0,
+          "timedOut": false
+        },
+        "originals": [
+          {
+            "file": "test/parcels.test.mjs",
+            "pass": true
+          }
+        ]
+      },
+      "share": {
+        "coldTest": {
+          "ran": true,
+          "subagent": true,
+          "worktree": true,
+          "newSession": false
+        },
+        "approvals": {
+          "allowed": 1,
+          "denied": [
+            "Bash",
+            "Bash",
+            "Bash",
+            "Bash",
+            "Bash",
+            "Bash"
+          ]
+        }
+      }
+    },
+    "steps": [
+      {
+        "id": "write-skill",
+        "done": true,
+        "turns": 2,
+        "replies": 1,
+        "seconds": 104,
+        "tokens": {
+          "input": 28,
+          "output": 6916,
+          "cacheRead": 326597,
+          "cacheWrite": 22703
+        },
+        "apiPriceUsd": 0.3837,
+        "denied": [
+          "Bash"
+        ]
+      }
+    ]
+  },
+  "after": [
+    {
+      "id": "add-held",
+      "kind": "the team's repeated job, done cold",
+      "isolated": true,
+      "finished": true,
+      "pass": true,
+      "conventions": [],
+      "conventionsPass": true,
+      "hidden": {
+        "pass": true,
+        "passed": 5,
+        "failed": 0
+      },
+      "nothingBroke": true,
+      "ownTests": true,
+      "requirements": [],
+      "effort": {
+        "seconds": 33,
+        "tokens": {
+          "input": 14,
+          "output": 3847,
+          "cacheRead": 125710,
+          "cacheWrite": 14525
+        },
+        "apiPriceUsd": 0.1092,
+        "questions": 0,
+        "replies": 0,
+        "denials": 1
+      },
+      "teamSkills": [
+        {
+          "name": "parcels-add-status",
+          "loaded": true,
+          "used": true
+        }
+      ]
+    }
+  ]
+}

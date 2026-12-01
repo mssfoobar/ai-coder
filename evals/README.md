@@ -280,6 +280,15 @@ writes exactly those bytes into the sample. The runner's
 tests use a stand-in (`AI_CODER_EVAL_OUTSIDE_DIR`) and the CLI's fake scanner,
 so they need no network.
 
+The first set to get through (kit `948ca61`, Sonnet at medium, three
+repeats): the task passed 0 of 3 before the skill, each time missing exactly
+the changelog line and the version, and 3 of 3 after it; every write check
+passed 3 of 3; the team's skill loaded and was used in all three after runs;
+the agent ran its own cold test in a subagent in 2 of 3. A repeat took about
+2.5 minutes of agent time and $0.57 at API prices. The approver said no to
+some shell commands with programs the run does not allow (`grep`, `pwd`) or
+a bare variable line; the agent worked around each one.
+
 To grade a saved run's task again:
 
 ```sh
