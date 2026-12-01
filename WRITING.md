@@ -132,3 +132,10 @@ The reader will rely on what you wrote, so tell them how far they can.
 
 The pairs show a direction and are not a pattern to copy. If you are unsure
 about a passage, read it as the person it is for.
+
+When a page or a document is finished, run the `humanizer` skill over it
+(`.claude/skills/humanizer`, installed from the kit's registry). This file is
+for writing the draft, and the skill is a check afterwards: it looks for marks
+of machine writing that the pairs do not cover, such as stock phrases and
+staged openings. Where the text is vague it may add a specific detail. Keep
+one only when a file in this repository backs it.
