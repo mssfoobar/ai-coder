@@ -432,14 +432,15 @@ export function InitFlow() {
       <Flow
         id="init-flow"
         title="What aikit init writes, and what the agent is asked to do"
-        desc={`aikit init writes three kinds of file in one commit: the rules for the agent (AGENTS.md, CLAUDE.md and .claude/settings.json, which keeps .env files out of the agent's reach), one check command, ./check, which refuses any file over ${limit} and which CI runs, and the pull-request and work-item templates with the kit's skills and OpenSpec. Then, on each change, AGENTS.md asks the agent to do this: if the change touches what others depend on, it asks first, with a specification, and writes no code until a person approves it; either way it works on a branch, writes the test first, and adds the test to ./check and runs it before every commit; and a person merges after someone who didn't write the change reviews it.`}
+        desc={`aikit init writes three kinds of file in one commit: the rules for the agent (AGENTS.md, CLAUDE.md and .claude/settings.json, which keeps .env files out of the agent's reach), one check command, ./check, which refuses any file over ${limit} and which CI runs, and the pull-request and work-item templates with the kit's skills and OpenSpec. Then, on each change, AGENTS.md asks the agent to do this: if the change touches what others depend on, it writes a specification instead of code and asks, and a person approves it or says what's wrong first; either way it works on a branch, writes the test first, and adds the test to ./check and runs it before every commit; and a person merges after someone who didn't write the change reviews it.`}
         skip={{ from: 'touch', to: 'branch', label: 'No', down: 'Yes' }}
         steps={[
           { id: 'rules', kind: 'out', set: true, lane: 'What aikit init writes', name: ['Rules for the agent'], sub: ['AGENTS.md, CLAUDE.md and', '.claude/settings.json'] },
           { id: 'check', kind: 'out', set: true, name: ['One check command'], sub: [`./check: no file over ${limit};`, 'CI runs it on GitHub'] },
           { id: 'kit', kind: 'out', set: true, name: ['Templates and skills'], sub: ['pull request and work item;', "the kit's skills and OpenSpec"] },
           { id: 'touch', kind: 'ask', lane: 'Then AGENTS.md asks the agent to', name: ['Does it touch what', 'others depend on?'] },
-          { id: 'spec', kind: 'step', name: ['Ask first, with a', 'specification'], sub: ['and write no code until a', 'person approves it'] },
+          { id: 'spec', kind: 'step', name: ['Write a specification'], sub: ['instead of code, and ask'] },
+          { id: 'approve', kind: 'you', name: ['A person approves it'], sub: ["or says what's wrong first"] },
           { id: 'branch', kind: 'step', name: ['Work on a branch'], sub: ['not straight onto main'] },
           { id: 'test', kind: 'step', name: ['Write the test first'], sub: ['a test that fails without', 'the change'] },
           { id: 'run', kind: 'step', name: ['Add it to ./check, run it'], sub: ['before every commit'] },
