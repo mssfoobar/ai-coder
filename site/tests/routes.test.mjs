@@ -79,3 +79,10 @@ test('the new-repository page\'s two tables keep their headers and roles, which 
     assert.match(body, /role="cell"/, name);
   }
 });
+
+test('on a phone the two tables\' headers are hidden only from sight, never with display: none', () => {
+  const css = read(join(build, '..', 'src/css/custom.css'));
+  const rules = [...css.matchAll(/([^{}]*\b(?:init-files|day-zero)\b[^{}]*thead[^{}]*)\{([^}]*)\}/g)];
+  assert.ok(rules.length > 0, 'no rule for the tables\' headers');
+  for (const [, selector, body] of rules) assert.doesNotMatch(body, /display:\s*none/, selector.trim());
+});
