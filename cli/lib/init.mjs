@@ -4,7 +4,8 @@
 //    fine). An existing repository is the assessment's job, not init's.
 // 2. `git init` on `main`.
 // 3. Install the kit's pack with `installPack`: the same fetch, hash, review
-//    and scan checks as `aikit skills install`, and the same record.
+//    and scan checks as `aikit skills install`, the same record, and the same
+//    layout (`.agents/skills`, with Claude Code's link to it).
 // 4. Write the templates in `cli/templates/init/`. `AGENTS.md` takes its two
 //    kit lines from the skills just installed, so it never retypes them. The
 //    forge decides where the pull-request and work-item templates go, and
@@ -21,7 +22,7 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { installPack } from './install.mjs';
+import { installPack, RECORD } from './install.mjs';
 import { runGit, runGitBytes, unknownLocalConfig } from './git.mjs';
 import { NAME } from './name.mjs';
 
@@ -57,6 +58,8 @@ const templatesFor = (forge) => ({ ...COMMON, ...BY_FORGE[forge] });
 /** The files init writes from its templates for a forge. */
 export const initFiles = (forge = 'github') => Object.keys(templatesFor(forge));
 // What OpenSpec's set-up adds: its settings and folders, and its skills.
+// What the pack's install adds: the shared skills folder and its record, Claude Code's link to it, and .gitattributes.
+export const INSTALL_PATHS = [/^\.agents\/skills\//, new RegExp(`^\\.agents/${RECORD.replace(/\./g, '\\.')}$`), /^\.claude\/skills$/, /^\.gitattributes$/];
 export const OPENSPEC_PATHS = [/^openspec\//, /^\.agents\/skills\/(openspec-[^/]+\/|\.openspec-target$)/, /^\.claude\/skills\/openspec-[^/]+$/];
 const EXECUTABLE = ['check'];
 // Per forge: where the two templates are, and the front matter a work item needs there.
@@ -186,7 +189,7 @@ export function initRepo({ dir, purpose, owner, forge = 'github', openspec = tru
     else git(['init', '-q', '-b', 'main']);
     installed = installPack({ packFile, scope: 'project', dir: full, scanner, env, log });
     const skill = (name) => {
-      const file = join(full, '.claude', 'skills', name, 'SKILL.md');
+      const file = join(installed.target, name, 'SKILL.md');
       if (!existsSync(file)) throw new Error(`the pack has no ${name} skill; ${NAME} init needs it for AGENTS.md`);
       return readFileSync(file, 'utf8');
     };

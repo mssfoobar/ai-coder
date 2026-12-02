@@ -12,6 +12,7 @@ import { describe, listReviews } from '../lib/reviews.mjs';
 import { importBundle } from '../lib/import.mjs';
 import { askMissing, DEFAULT_PACK, FORGES, initRepo } from '../lib/init.mjs';
 import { installPack } from '../lib/install.mjs';
+import { syncSkills } from '../lib/sync.mjs';
 import { NAME, VERSION, envName, EXTENSION_PREFIX } from '../lib/name.mjs';
 import { shellWord } from '../lib/shell.mjs';
 import { COMMAND_NAME, findExtension, listExtensions, runExtension } from '../lib/plug.mjs';
@@ -115,8 +116,10 @@ const BUILT_INS = {
         for (const e of r.entries) console.log(`  ${e.name}  ${e.size}`);
       },
     },
-    // Check each skill as a bundle does, then copy it into Claude Code's skills
-    // folder. Nothing is written unless every skill passes; a second run changes nothing.
+    // Check each skill as a bundle does, then copy it into the project's shared
+    // .agents/skills (with Claude Code's link to it) or the user's
+    // ~/.claude/skills. Nothing is written unless every skill passes; a second
+    // run changes nothing.
     install: {
       usage: 'skills install --pack <file> [--scope project|user] [--dir <project folder>] [--skill <name>]... [--replace]',
       options: { pack: { type: 'string' }, scope: { type: 'string' }, dir: { type: 'string' }, skill: { type: 'string', multiple: true }, replace: { type: 'boolean' } },
@@ -132,7 +135,26 @@ const BUILT_INS = {
           scanner: process.env[envName('SCANNER')] || undefined, log: (line) => console.log(line),
         });
         for (const x of r.results) console.log(`${x.action.padEnd(9)} ${x.name} (${x.pack})  ${x.hash.slice(0, 12)}`);
+        for (const l of r.links) if (l.action === 'linked') console.log(`linked    ${l.path} -> ${l.target} (${l.tool})`);
+        for (const c of r.changes) console.log(`${c.action.padEnd(9)} ${c.path}${c.target ? ` -> ${c.target}` : ''}`);
+        for (const p of r.problems) console.log(`note: ${p}`);
         console.log(`${r.results.length} skills into ${r.target}; record: ${r.record}`);
+      },
+    },
+    // The project's shared skills folder as it should be: each tool's link,
+    // a link for each of the project's own skills, no link to a skill that is
+    // gone. No network, no scanner. --check writes nothing and exits 1 on any
+    // problem, for CI.
+    sync: {
+      usage: 'skills sync [--dir <project folder>] [--own <folder of the project\'s own skills>] [--check]',
+      options: { dir: { type: 'string' }, own: { type: 'string' }, check: { type: 'boolean' } },
+      required: [],
+      run: (o) => {
+        const r = syncSkills({ dir: o.dir ?? process.cwd(), own: o.own, check: o.check === true });
+        for (const c of r.changes) console.log(`${c.action.padEnd(9)} ${c.path}${c.target ? ` ${c.action === 'moved' ? 'from' : '->'} ${c.target}` : ''}`);
+        for (const p of r.problems) console.log(p);
+        if (r.problems.length) process.exitCode = 1;
+        else if (o.check) console.log('the skills layout is in order');
       },
     },
     // Each reviewed accepted hit and partial file, and whether its file still

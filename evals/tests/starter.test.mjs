@@ -81,7 +81,7 @@ test('an init that fails stops the run before any agent, and fails every check',
 });
 
 test('starter-init fails on a file beyond the list, a platform name, or a failing ./check', async () => {
-  const base = { exit: 0, head: 'h', output: '', files: ['AGENTS.md', 'CLAUDE.md', 'README.md', '.gitignore', 'check', '.claude/settings.json', '.github/pull_request_template.md', '.github/ISSUE_TEMPLATE/work-item.md', '.github/workflows/check.yml', '.github/dependabot.yml', '.claude/aikit-skills.json', '.claude/skills/a/SKILL.md', 'openspec/config.yaml'], check: { exit: 0, output: '' } };
+  const base = { exit: 0, head: 'h', output: '', files: ['AGENTS.md', 'CLAUDE.md', 'README.md', '.gitignore', 'check', '.claude/settings.json', '.github/pull_request_template.md', '.github/ISSUE_TEMPLATE/work-item.md', '.github/workflows/check.yml', '.github/dependabot.yml', '.agents/aikit-skills.json', '.agents/skills/a/SKILL.md', '.gitattributes', 'openspec/config.yaml'], check: { exit: 0, output: '' } };
   const repo = sourceRepo({ after: () => {} }, { ...Object.fromEntries(base.files.map((f) => [f, 'x'])), 'README.md': 'Built on AGIL Ops Hub' }, 'starter-');
   const ok = await starterInit({ init: { ...base, head: repo.first, files: base.files }, repo: repo.dir }, ROOT);
   assert.equal(ok.pass, false);

@@ -90,14 +90,25 @@ One failure stops the install before anything is written. The scanner must be
 installed, as for `skills bundle`. A skill whose pack records no `hash` is
 installed on its commit pin and the checks above.
 
-The scope picks the folder: `project` (the default) is `<dir>/.claude/skills`,
+The scope picks the folder: `project` (the default) is `<dir>/.agents/skills`,
 where `--dir` defaults to the current folder; `user` is `~/.claude/skills`, or
 `$CLAUDE_CONFIG_DIR/skills` when that is set. Each skill is copied as its own
 folder, holding exactly the files its hash covers. `--skill` installs only the
 named skills and the skills they require.
 
-`.claude/aikit-skills.json` records each installed skill's hash, pin and
-pack, updated as each skill is put in place. A second run with the same pack
+In a project, `.agents/skills` is the one folder every agent tool reads. Codex,
+Antigravity, Cursor, Gemini CLI, Copilot and most others read it already.
+Claude Code does not, so the install also makes one link,
+`.claude/skills -> ../.agents/skills`, and refuses to run when something else
+is at `.claude/skills`. It adds `.agents/skills/** -text` to `.gitattributes`,
+so git never changes the line endings of an installed file. Commit the folder,
+the link and the record: a fresh clone or worktree then has every skill with
+no install step. On Windows, git checks the link out as a link only with
+Developer Mode on and `git config core.symlinks true`.
+
+`.agents/aikit-skills.json` records each installed skill's hash, pin and
+pack, updated as each skill is put in place. A record left in the old place,
+`.claude/aikit-skills.json`, is read and moved there. A second run with the same pack
 changes nothing. With a new pin, a folder is replaced only when `aikit`
 installed it from the same source and path, nobody has changed it since, and
 it holds nothing the skill hash leaves out (a link, `.git`, `__pycache__`,
@@ -110,6 +121,32 @@ into the same folder at once are not supported.
 `install` copies the files itself; it does not run the open skills CLI, so it
 writes no `skills-lock.json`. At an air-gapped site, use the install lines that
 `aikit mirror import` prints.
+
+## Keeping the skills folder in order
+
+```sh
+aikit skills sync [--dir <project folder>] [--own <folder>] [--check]
+```
+
+Some projects keep their own skills outside `.agents/skills`, because they
+publish them from another folder (for example `agents/skills`). `--own` names
+that folder once; the record keeps it. Sync then puts one relative link in
+`.agents/skills` for each skill there, and removes any other link into that
+folder (a skill that is gone, or a second name for one).
+It refuses a name that an installed skill already has. A team that writes its
+skills straight into `.agents/skills` needs none of this.
+
+Sync also makes each tool's link and the `.gitattributes` line, and moves a
+record left in `.claude`. It needs no network and runs no scanner; a second
+run changes nothing. `skills install` does the same after it copies.
+
+`--check` writes nothing. It lists what sync would change, any link that
+leads nowhere or was checked out as a text file, and any installed skill that
+is missing or differs from its record, then exits 1. Run it in CI:
+
+```yaml
+- run: node <kit>/cli/bin/aikit.mjs skills sync --check
+```
 
 ## Starting a new repository
 
