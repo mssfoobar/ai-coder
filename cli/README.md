@@ -138,7 +138,7 @@ Then it writes these files from `cli/templates/init/`:
 | `README.md` | The name, the purpose, the owner, where the templates are, and what to do next |
 | `.gitignore` | Keeps `.env` files and personal agent settings out of commits |
 | `check` | The one command that checks the repository. Today it refuses files over 1 MB; add your test command to it when you choose a stack |
-| `.claude/settings.json` | Claude Code may not read any `.env` file in the repository (`.env.example` included), and asks before `git push` |
+| `.claude/settings.json` | Claude Code may not read a `.env` file at any depth under the folder a session starts in (the repository's root, normally; `.env.example` included), and asks before `git push` |
 | Pull-request template | What changed, why, how it was checked, what was not. `.github/pull_request_template.md`, or `docs/pull-request-template.md` with `--forge none` |
 | Work-item template | Who asked, the outcome, how we will know it is done. `.github/ISSUE_TEMPLATE/work-item.md`, or `docs/work-item-template.md` |
 | `.github/workflows/check.yml` and `.github/dependabot.yml` | GitHub only: CI runs `./check` on every pull request and on `main`, with its action pinned by commit, and Dependabot keeps that pin current. With `--forge none`, point your own CI at `./check` |

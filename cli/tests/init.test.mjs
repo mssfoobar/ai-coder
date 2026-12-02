@@ -268,8 +268,9 @@ test('the pull-request template asks what changed, why, how it was checked and w
 test('.claude/settings.json denies reading any .env file and asks before git push', LIMIT, (t) => {
   const { dir } = init(t);
   const settings = JSON.parse(readFileSync(join(dir, '.claude', 'settings.json'), 'utf8'));
-  // Every .env file in the repository, as .gitignore keeps every one out of commits.
-  assert.deepEqual(settings.permissions.deny, ['Read(**/.env)', 'Read(**/.env.*)']);
+  // Every .env file at any depth, anchored by the leading / at the folder the session starts in
+  // (the repository's root, normally), not at whatever folder is current.
+  assert.deepEqual(settings.permissions.deny, ['Read(/**/.env)', 'Read(/**/.env.*)']);
   assert.deepEqual(settings.permissions.ask, ['Bash(git push:*)']);
 });
 
