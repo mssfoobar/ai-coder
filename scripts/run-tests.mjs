@@ -24,7 +24,7 @@ const files = readdirSync(skills, { withFileTypes: true })
   .concat(['cli', 'evals'].flatMap((d) => readdirSync(join(root, d, 'tests')).filter((f) => f.endsWith('.test.mjs')).map((f) => join(root, d, 'tests', f))))
   .sort();
 if (files.length === 0) {
-  console.error('no test files found under agents/skills/*/tests, cli/tests or evals/tests');
+  console.error('no test files found under agents/tests/*, agents/skills/*/tests, cli/tests or evals/tests');
   process.exit(1);
 }
 const run = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...files], { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
