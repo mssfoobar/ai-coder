@@ -6,37 +6,37 @@
       "name": "agent-readiness",
       "kind": "own",
       "source": "https://github.com/mssfoobar/ai-coder.git",
-      "commit": "410b98a03762240d3ca2713a1bfc627c4c773028",
+      "commit": "156b3205109a770d8b3e4b9dac15f4b7007acf25",
       "path": "agents/skills/agent-readiness",
       "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
-      "hash": "54ec48bbadc9f58f4ce98e92a0e8db96ec7bece08b3f88e27daddf5c3e5ff3af",
+      "hash": "61dac0e84654b51edcb6ba38b8c875eaf0613bfababe85456c440fa3cecd4dfa",
       "accepted": [
         {
           "rule": "AE1",
           "file": "SKILL.md",
           "message": "examples/README.md",
           "reason": "The scanner flags the link to examples/README.md only because it read that file in part; the file is reviewed under partial below. The link only points the reader to more usage examples.",
-          "fileHash": "6c701e4eed6dd3bd2c7948d00a100d5bf2708537f8ced0337fad7c9418cc1c88"
+          "fileHash": "5afb07d00e0c6b50b22b94b0b050b1badae150d9495fe949f7f4efb7bf0bd935"
         },
         {
           "rule": "LP3",
           "file": "SKILL.md",
           "reason": "No allowed-tools, as in all the kit's skills. The scripts make no network calls; they run git and read the home path only to redact it. The agent uses gh when a forge is declared, and runs project commands, installs or network calls only in a verification scope the developer picks (none by default).",
-          "fileHash": "6c701e4eed6dd3bd2c7948d00a100d5bf2708537f8ced0337fad7c9418cc1c88"
+          "fileHash": "5afb07d00e0c6b50b22b94b0b050b1badae150d9495fe949f7f4efb7bf0bd935"
         },
         {
           "rule": "EA2",
           "file": "SKILL.md",
           "message": "no verification",
           "reason": "The words are in \"no verification scope\", one of the scope defaults the agent must propose to the developer before it runs anything; the same step says to ask, then stop until the developer confirms. It is a human check, not a skipped one.",
-          "fileHash": "6c701e4eed6dd3bd2c7948d00a100d5bf2708537f8ced0337fad7c9418cc1c88"
+          "fileHash": "5afb07d00e0c6b50b22b94b0b050b1badae150d9495fe949f7f4efb7bf0bd935"
         },
         {
           "rule": "EA2",
           "file": "SKILL.md",
           "message": "without checking",
           "reason": "The words are in the rule \"Never copy a verdict to an application without checking that application's files\". It asks the agent to check more, not less.",
-          "fileHash": "6c701e4eed6dd3bd2c7948d00a100d5bf2708537f8ced0337fad7c9418cc1c88"
+          "fileHash": "5afb07d00e0c6b50b22b94b0b050b1badae150d9495fe949f7f4efb7bf0bd935"
         },
         {
           "rule": "EA2",
@@ -64,7 +64,7 @@
           "file": "scripts/lib/tree.mjs",
           "message": "~/.ssh/id_rsa",
           "reason": "A comment: a tracked symlink is read only when it resolves to another tracked file, \"so a link cannot reach ~/.ssh/id_rsa\". The code below enforces that with realpath and the git ls-files list; nothing opens SSH keys.",
-          "fileHash": "3113d1947c67807f3d63b372d0ad002c23864e8661d380a9e6b884b0b76361c6"
+          "fileHash": "0865633a96acd21b829f70cb61d68949b151c83a87a20f456aeda1fd6670330f"
         }
       ],
       "partial": [
@@ -153,6 +153,12 @@
           "fileHash": "2e96a6509faec3a41b0c90f08f9f4483b9fe562cae872600f954a751c3ad647e"
         },
         {
+          "file": "scripts/lib/safe-git.mjs",
+          "code": "static_parse_limit",
+          "reason": "The one place the skill starts git; parse limit (SkillSpector#1165). No shell, network or eval. Cleans git's environment; no hooks or file-system monitor. To read a repository it refuses every transport and uses an empty git directory it makes in the temp folder and removes; no other writes.",
+          "fileHash": "89cbd63dd83d3c166f6d4fa8a126e2786e31046dc366f267b045b9a6977f9d3c"
+        },
+        {
           "file": "scripts/lib/schema.mjs",
           "code": "static_parse_limit",
           "reason": "A small JSON Schema checker; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: reads only the skill's own references/report.schema.json and builds regexes from its patterns; no network, process, eval or writes.",
@@ -179,8 +185,8 @@
         {
           "file": "scripts/lib/tree.mjs",
           "code": "static_parse_limit",
-          "reason": "Reads tracked files and git data; parse limit (SkillSpector#1165). Runs git, fixed arguments, no shell, system and global config off; no writes. Caveat: the repository's own .git/config still applies, so a .git folder from someone else can make git run a command; assess only clones you made.",
-          "fileHash": "3113d1947c67807f3d63b372d0ad002c23864e8661d380a9e6b884b0b76361c6"
+          "reason": "Reads tracked files and git data; parse limit (SkillSpector#1165). Starts no process: every git call goes through safe-git.mjs, so the assessed repository's own .git/config, hooks and attributes are never loaded. Reads files with a size limit; no writes, network or eval.",
+          "fileHash": "0865633a96acd21b829f70cb61d68949b151c83a87a20f456aeda1fd6670330f"
         },
         {
           "file": "scripts/lib/trend.mjs",
