@@ -8,14 +8,14 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { INDEX_FILES, SCHEMA_VERSION, TABLE, createReport, finishReport, gitTree, redactReport, redactSecrets, renderHtml } from '../scripts/readiness.mjs';
-import { main } from '../scripts/lib/cli.mjs';
-import { INDEX_GENERATOR, indexHtml } from '../scripts/lib/history-index.mjs';
+import { INDEX_FILES, SCHEMA_VERSION, TABLE, createReport, finishReport, gitTree, redactReport, redactSecrets, renderHtml } from '../../skills/agent-readiness/scripts/readiness.mjs';
+import { main } from '../../skills/agent-readiness/scripts/lib/cli.mjs';
+import { INDEX_GENERATOR, indexHtml } from '../../skills/agent-readiness/scripts/lib/history-index.mjs';
 import { AUDIT, FORGE, REPO_FILES, TRACKER, asFinished, committedRepo, complete, crit, fail, find, pass, reachable, reportFor, rescore, scenario, skip } from './helpers.mjs';
 
 const { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } = nodeFs;
 const HERE = dirname(fileURLToPath(import.meta.url));
-const COMMAND = join(HERE, '..', 'scripts', 'readiness.mjs');
+const COMMAND = join(HERE, '..', '..', 'skills', 'agent-readiness', 'scripts', 'readiness.mjs');
 const at = (iso) => () => new Date(iso);
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 

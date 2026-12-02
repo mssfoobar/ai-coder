@@ -8,8 +8,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { TABLE, checkTable, finishReport, renderHtml, renderMarkdown } from '../scripts/readiness.mjs';
-import { spotCheckFor } from '../scripts/lib/spotcheck.mjs';
+import { TABLE, checkTable, finishReport, renderHtml, renderMarkdown } from '../../skills/agent-readiness/scripts/readiness.mjs';
+import { spotCheckFor } from '../../skills/agent-readiness/scripts/lib/spotcheck.mjs';
 import { commit, committedRepo, crit, decode, elementAt, fail, find, pass, reportFor, scenario, skip, textOf } from './helpers.mjs';
 
 const FILES = {

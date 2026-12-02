@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { TABLE, compareReports, gitTree, renderHtml, renderMarkdown, scoreReport, validateReport } from '../scripts/readiness.mjs';
+import { TABLE, compareReports, gitTree, renderHtml, renderMarkdown, scoreReport, validateReport } from '../../skills/agent-readiness/scripts/readiness.mjs';
 import { AUDIT, asFinished, assertValid, commit, committedRepo, complete, crit, errorsOf, fail, find, REPO_FILES as FILES, reportFor, rescore, scenario, textOf } from './helpers.mjs';
 
 

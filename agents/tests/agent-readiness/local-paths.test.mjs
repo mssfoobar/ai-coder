@@ -11,13 +11,13 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathS
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TABLE, finishReport, gitTree, normaliseRemote, redactReport, renderErrors } from '../scripts/readiness.mjs';
-import { localPathScrubber, trackedPathIn } from '../scripts/lib/redact.mjs';
-import { auditPathErrors } from '../scripts/lib/validate.mjs';
+import { TABLE, finishReport, gitTree, normaliseRemote, redactReport, renderErrors } from '../../skills/agent-readiness/scripts/readiness.mjs';
+import { localPathScrubber, trackedPathIn } from '../../skills/agent-readiness/scripts/lib/redact.mjs';
+import { auditPathErrors } from '../../skills/agent-readiness/scripts/lib/validate.mjs';
 import { AUDIT, REPO_FILES, commit, complete, errorsOf, reportFor, scenario } from './helpers.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const COMMAND = join(HERE, '..', 'scripts', 'readiness.mjs');
+const COMMAND = join(HERE, '..', '..', 'skills', 'agent-readiness', 'scripts', 'readiness.mjs');
 
 function tempDir(t, prefix) {
   const dir = mkdtempSync(join(tmpdir(), prefix));

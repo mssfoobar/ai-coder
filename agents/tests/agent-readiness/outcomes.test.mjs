@@ -8,8 +8,8 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TABLE, compareReports, createReport, finishReport, gitTree, renderHtml, renderMarkdown, scoreReport, validateReport } from '../scripts/readiness.mjs';
-import { SIGNALS, agentAccounts, outcomeSignals } from '../scripts/lib/outcomes.mjs';
+import { TABLE, compareReports, createReport, finishReport, gitTree, renderHtml, renderMarkdown, scoreReport, validateReport } from '../../skills/agent-readiness/scripts/readiness.mjs';
+import { SIGNALS, agentAccounts, outcomeSignals } from '../../skills/agent-readiness/scripts/lib/outcomes.mjs';
 import { AUDIT, FORGE, REPO_FILES, commit, committedRepo, crit, decode, fail, find, pageOf, pass, scenario, textOf } from './helpers.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -197,7 +197,7 @@ test('given the same records, two runs compute the same signals, in any input or
 });
 
 test('the coding-agent accounts file holds the two lists, each entry with its source', () => {
-  const file = JSON.parse(readFileSync(join(HERE, '..', 'references', 'coding-agent-accounts.json'), 'utf8'));
+  const file = JSON.parse(readFileSync(join(HERE, '..', '..', 'skills', 'agent-readiness', 'references', 'coding-agent-accounts.json'), 'utf8'));
   for (const [list, key] of [['accounts', 'login'], ['trailers', 'email']]) {
     assert.ok(Array.isArray(file[list]), `${list} is a list`);
     for (const e of file[list]) {
@@ -424,7 +424,7 @@ test('text in kept records is redacted in every written file, and no local path 
 test('SKILL.md collects the window as of the assessed revision, past gh\'s default of 30', () => {
   // gh pr list returns the 30 newest merges as of today unless told otherwise; the
   // helper then drops every record later than the revision, so the window would read short or empty.
-  const skill = readFileSync(join(HERE, '..', 'SKILL.md'), 'utf8').replace(/\s+/g, ' ');
+  const skill = readFileSync(join(HERE, '..', '..', 'skills', 'agent-readiness', 'SKILL.md'), 'utf8').replace(/\s+/g, ' ');
   const cmd = /`gh pr list [^`]*`/.exec(skill)?.[0] ?? '';
   assert.match(cmd, /--search "merged:<=<committer date>"/, cmd);
   const limit = Number(/--limit (\d+)/.exec(cmd)?.[1]);

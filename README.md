@@ -38,7 +38,6 @@ kit="$(mktemp -d)"
 gh repo clone mssfoobar/ai-coder "$kit" -- --depth 1
 mkdir -p .claude/skills
 cp -R "$kit/agents/skills/agent-readiness" .claude/skills/
-rm -rf .claude/skills/agent-readiness/tests
 ```
 
 For other agents, copy the same directory to where that agent looks (often

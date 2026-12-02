@@ -8,11 +8,11 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SCHEMA_VERSION, TABLE, createReport, gitTree } from '../scripts/readiness.mjs';
-import { main } from '../scripts/lib/cli.mjs';
+import { SCHEMA_VERSION, TABLE, createReport, gitTree } from '../../skills/agent-readiness/scripts/readiness.mjs';
+import { main } from '../../skills/agent-readiness/scripts/lib/cli.mjs';
 import { REPO_FILES, committedRepo, crit, pass, reachable, skip } from './helpers.mjs';
 
-const COMMAND = join(dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'readiness.mjs');
+const COMMAND = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'skills', 'agent-readiness', 'scripts', 'readiness.mjs');
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 
 /** A committed repository (one application, svc, unless `files` says otherwise) and a scratch directory outside it. */

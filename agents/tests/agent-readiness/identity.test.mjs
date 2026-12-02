@@ -9,10 +9,10 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TABLE, TABLE_PATH, TABLE_SHA256, compareReports, finishReport, gitTree, loadTable, normaliseRemote, tableSha256 } from '../scripts/readiness.mjs';
-import { indexEntries } from '../scripts/lib/history-index.mjs';
-import { parseSkillInfo } from '../scripts/lib/provenance.mjs';
-import { remoteIdentity, rootCommitIdentity } from '../scripts/lib/repository.mjs';
+import { TABLE, TABLE_PATH, TABLE_SHA256, compareReports, finishReport, gitTree, loadTable, normaliseRemote, tableSha256 } from '../../skills/agent-readiness/scripts/readiness.mjs';
+import { indexEntries } from '../../skills/agent-readiness/scripts/lib/history-index.mjs';
+import { parseSkillInfo } from '../../skills/agent-readiness/scripts/lib/provenance.mjs';
+import { remoteIdentity, rootCommitIdentity } from '../../skills/agent-readiness/scripts/lib/repository.mjs';
 import { REPO_FILES, asFinished, commit, committedRepo, complete, crit, errorsOf, find, pass, reportFor, scenario, textOf } from './helpers.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -62,7 +62,7 @@ scenario('Report identity and provenance', (t) => {
   const json = JSON.parse(readFileSync(result.paths.json, 'utf8'));
   assert.match(json.reportId, UUID);
   // Read independently of the helper: SKILL.md's frontmatter and criteria.json's bytes.
-  const skillMd = readFileSync(join(HERE, '..', 'SKILL.md'), 'utf8');
+  const skillMd = readFileSync(join(HERE, '..', '..', 'skills', 'agent-readiness', 'SKILL.md'), 'utf8');
   const version = /\n {2}version: (\S+)\n/.exec(skillMd)[1];
   const name = /\nname: (\S+)\n/.exec(skillMd)[1];
   assert.deepEqual(json.provenance, {
@@ -142,7 +142,7 @@ test('the skill version is read from SKILL.md frontmatter, and a missing one is 
   assert.throws(() => parseSkillInfo(fm('metadata:\n  version: 1.0.0')), /no name/);
   assert.throws(() => parseSkillInfo('# no frontmatter'), /no frontmatter/);
   // The installed skill's own frontmatter, read independently of the parser.
-  const skillMd = readFileSync(join(HERE, '..', 'SKILL.md'), 'utf8');
+  const skillMd = readFileSync(join(HERE, '..', '..', 'skills', 'agent-readiness', 'SKILL.md'), 'utf8');
   assert.deepEqual(parseSkillInfo(skillMd), { name: /^name: (\S+)$/m.exec(skillMd)[1], version: /^ {2}version: ["']?([^"'\s]+)["']?$/m.exec(skillMd)[1] });
   assert.match(parseSkillInfo(skillMd).name, /^[a-z0-9]+(-[a-z0-9]+)*$/);
 });

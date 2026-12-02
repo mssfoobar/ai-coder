@@ -5,8 +5,8 @@
 // word carries the result: a sentence says only what it can't.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TABLE, checkTable, renderHtml, renderMarkdown } from '../scripts/readiness.mjs';
-import { explain, plainSentence } from '../scripts/lib/ways.mjs';
+import { TABLE, checkTable, renderHtml, renderMarkdown } from '../../skills/agent-readiness/scripts/readiness.mjs';
+import { explain, plainSentence } from '../../skills/agent-readiness/scripts/lib/ways.mjs';
 import { AUDIT, WIDE, asFinished, complete, crit, decode, elementAt, elementsOf, elementWith, fail, find, miniTable, pageOf, rescore, scenario, skip, textOf } from './helpers.mjs';
 
 const render = (ctx, table = ctx.table) => {
@@ -451,7 +451,7 @@ test('the Markdown verdict and the HTML verdict come from one view model', () =>
 });
 
 test('numbers are words from one to nine and digits from 10, and ordinals follow', async () => {
-  const { num, ordinal, inDigits } = await import('../scripts/lib/ways.mjs');
+  const { num, ordinal, inDigits } = await import('../../skills/agent-readiness/scripts/lib/ways.mjs');
   assert.deepEqual([0, 1, 9, 10, 17].map((n) => num(n)), ['zero', 'one', 'nine', '10', '17']);
   assert.equal(num(8, inDigits(8, 17)), '8', 'a sentence with a number of 10 or more writes every number in digits');
   assert.deepEqual([1, 2, 3, 9, 10, 11, 12, 13, 21, 22, 23, 101, 111].map((n) => ordinal(n)), ['first', 'second', 'third', 'ninth', '10th', '11th', '12th', '13th', '21st', '22nd', '23rd', '101st', '111th']);
@@ -469,7 +469,7 @@ test('numbers are words from one to nine and digits from 10, and ordinals follow
 });
 
 test('how to check names every system the ways that could not be checked needed', async () => {
-  const { howToCheck } = await import('../scripts/lib/ways.mjs');
+  const { howToCheck } = await import('../../skills/agent-readiness/scripts/lib/ways.mjs');
   assert.equal(howToCheck(['forge']), 'Run the assessment again and declare forge access at the start.');
   assert.equal(howToCheck(['tracker']), 'Run the assessment again and declare tracker access at the start.');
   assert.equal(howToCheck([['forge', 'tracker']]), 'Run the assessment again and declare forge access and tracker access at the start.');

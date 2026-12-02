@@ -5,10 +5,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { TABLE, checkTable, createReport, finishReport, gitTree, scoreAxis, scoreReport, validateReport } from '../scripts/readiness.mjs';
-import { systemsOf, tableSha256 } from '../scripts/lib/table.mjs';
-import { skillInfo } from '../scripts/lib/provenance.mjs';
-import { remoteIdentity } from '../scripts/lib/repository.mjs';
+import { TABLE, checkTable, createReport, finishReport, gitTree, scoreAxis, scoreReport, validateReport } from '../../skills/agent-readiness/scripts/readiness.mjs';
+import { systemsOf, tableSha256 } from '../../skills/agent-readiness/scripts/lib/table.mjs';
+import { skillInfo } from '../../skills/agent-readiness/scripts/lib/provenance.mjs';
+import { remoteIdentity } from '../../skills/agent-readiness/scripts/lib/repository.mjs';
 
 // ── fixtures ────────────────────────────────────────────────────────────────
 

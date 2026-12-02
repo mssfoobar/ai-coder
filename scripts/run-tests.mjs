@@ -1,4 +1,4 @@
-// Runs every skill's tests, the CLI's tests (cli/tests) and the evals runner's tests (evals/tests) and fails when they fail, or when too few ran.
+// Runs every skill's tests (agents/tests/<skill>, and any left in agents/skills/*/tests), the CLI's tests (cli/tests) and the evals runner's tests (evals/tests) and fails when they fail, or when too few ran.
 // `node --test` exits 0 for a file that holds no test, so the exit code alone
 // would stay green if a suite were emptied. Raise the floor as suites grow.
 import { spawnSync } from 'node:child_process';
@@ -19,6 +19,8 @@ const files = readdirSync(skills, { withFileTypes: true })
       return [];
     }
   })
+  // A skill's tests live outside its folder, under agents/tests/<skill>, so an install copies none of them.
+  .concat(readdirSync(join(root, 'agents', 'tests'), { withFileTypes: true }).filter((d) => d.isDirectory()).flatMap((d) => readdirSync(join(root, 'agents', 'tests', d.name)).filter((f) => f.endsWith('.test.mjs')).map((f) => join(root, 'agents', 'tests', d.name, f))))
   .concat(['cli', 'evals'].flatMap((d) => readdirSync(join(root, d, 'tests')).filter((f) => f.endsWith('.test.mjs')).map((f) => join(root, d, 'tests', f))))
   .sort();
 if (files.length === 0) {

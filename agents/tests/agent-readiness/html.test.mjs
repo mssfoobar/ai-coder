@@ -6,12 +6,12 @@
 // from report text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BAND_RULE, renderHtml, renderMarkdown, validateReport } from '../scripts/readiness.mjs';
-import { contentSecurityPolicy } from '../scripts/lib/html.mjs';
-import { START_HERE_PROPOSED, stateOf } from '../scripts/lib/todo.mjs';
-import { RESULT, resultKind } from '../scripts/lib/ways.mjs';
+import { BAND_RULE, renderHtml, renderMarkdown, validateReport } from '../../skills/agent-readiness/scripts/readiness.mjs';
+import { contentSecurityPolicy } from '../../skills/agent-readiness/scripts/lib/html.mjs';
+import { START_HERE_PROPOSED, stateOf } from '../../skills/agent-readiness/scripts/lib/todo.mjs';
+import { RESULT, resultKind } from '../../skills/agent-readiness/scripts/lib/ways.mjs';
 import { AUDIT, BASE, FORGE, WIDE, asFinished, complete, crit, decode, elementAt, elementsOf, elementWith, escape, fail, find, finishedReport, miniTable, pageOf, rescore, richReport, scenario, skip, textOf } from './helpers.mjs';
-import { TABLE, checkTable } from '../scripts/readiness.mjs';
+import { TABLE, checkTable } from '../../skills/agent-readiness/scripts/readiness.mjs';
 
 const render = (ctx) => ({ md: renderMarkdown(asFinished(ctx.report, ctx.table), { table: ctx.table }), html: renderHtml(asFinished(ctx.report, ctx.table), { table: ctx.table }) });
 

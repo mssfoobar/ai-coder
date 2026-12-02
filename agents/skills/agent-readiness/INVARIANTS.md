@@ -1,8 +1,9 @@
 # Report invariants
 
 Each statement holds for every report the helper writes, and names the test
-that fails when it does not. Tests are in `tests/`; run them with
-`node --test tests/*.test.mjs`.
+that fails when it does not. The tests are in the kit's repository, outside
+the skill, so an install copies none of them: run them from the kit's root
+with `node --test agents/tests/agent-readiness/*.test.mjs`.
 
 | Invariant | Enforced by |
 | --- | --- |

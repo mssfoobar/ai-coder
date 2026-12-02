@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { computeMechanics, displayScore, gitTree, redactSecrets, renderMarkdown, scopeTree } from '../scripts/readiness.mjs';
+import { computeMechanics, displayScore, gitTree, redactSecrets, renderMarkdown, scopeTree } from '../../skills/agent-readiness/scripts/readiness.mjs';
 import {
   AUDIT,
   BASE,
@@ -211,7 +211,7 @@ test('the tree reader refuses special and oversized files', { timeout: 10000 }, 
     assert.match(tree.readError('big.json'), /larger than 5242880 bytes/);
     // Read in a child process with a hard timeout: opening a FIFO blocks the
     // event loop synchronously, so an in-process test timeout could never fire.
-    const probe = `import { gitTree } from ${JSON.stringify(new URL('../scripts/lib/tree.mjs', import.meta.url).href)};
+    const probe = `import { gitTree } from ${JSON.stringify(new URL('../../skills/agent-readiness/scripts/lib/tree.mjs', import.meta.url).href)};
       const t = gitTree(${JSON.stringify(repo)}); console.log(JSON.stringify([t.read('fifo.json'), t.readError('fifo.json')]));`;
     const out = execFileSync(process.execPath, ['--input-type=module', '-e', probe], { encoding: 'utf8', timeout: 20000 });
     assert.deepEqual(JSON.parse(out), [null, 'not a regular file'], 'a FIFO is refused, not read (a blocking read would hang)');
