@@ -183,3 +183,41 @@ test('where links cannot be made, sync writes nothing and says how to turn links
   assert.equal(existsSync(join(dir, '.agents')), false);
   assert.equal(existsSync(join(dir, '.gitattributes')), false);
 });
+
+test('a pack skill named like an own skill but for letter case is refused before anything is written', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const dir = project(t, { 'agents/skills/Tools/SKILL.md': skillMd('Tools', '# ours\n') });
+  syncSkills({ dir, own: 'agents/skills' });
+  rmSync(join(shared(dir), 'Tools'));
+  assert.throws(() => installPack({ packFile: fx.appFile, scope: 'project', dir, scanner: FAKE_SCANNER, env }), /nothing was installed: tools is both a skill being installed and one of this project's own skills/);
+  assert.equal(existsSync(join(shared(dir), 'base')), false);
+});
+
+test('an own skill whose folder name holds a backslash gets no link, and check reports it', (t) => {
+  const dir = project(t, { 'agents/skills/a\\b/SKILL.md': skillMd('ab') });
+  const r = syncSkills({ dir, own: 'agents/skills' });
+  assert.deepEqual(entries(shared(dir)), ['team-a', 'team-b']);
+  assert.match(r.problems.join('\n'), /agents\/skills\/a\\b: a skill folder name holds a backslash/);
+  assert.match(syncSkills({ dir, check: true }).problems.join('\n'), /holds a backslash/);
+});
+
+test('the own folder may not hold the shared folder, match it in another letter case, or lead out through a link', (t) => {
+  const dir = project(t);
+  mkdirSync(shared(dir), { recursive: true });
+  symlinkSync('../extra/foo', join(shared(dir), 'foo'));
+  assert.throws(() => syncSkills({ dir, own: '.agents' }), /cannot hold \.agents\/skills/);
+  assert.throws(() => syncSkills({ dir, own: '.Agents/Skills' }), /cannot be \.agents\/skills itself/);
+  assert.ok(lstatSync(join(shared(dir), 'foo')).isSymbolicLink(), 'no unrelated link was removed');
+  const outside = scratch(t, 'outside-');
+  writeFiles(outside, { 'skills/x/SKILL.md': skillMd('x') });
+  symlinkSync(outside, join(dir, 'vendor'));
+  assert.throws(() => syncSkills({ dir, own: 'vendor/skills' }), /leads out of the project/);
+});
+
+test('an own skill\'s link spelled with a trailing slash is the same link', (t) => {
+  const dir = project(t);
+  syncSkills({ dir, own: 'agents/skills' });
+  rmSync(join(shared(dir), 'team-a'));
+  symlinkSync('../../agents/skills/team-a/', join(shared(dir), 'team-a'));
+  assert.deepEqual(syncSkills({ dir, check: true }).problems, []);
+});

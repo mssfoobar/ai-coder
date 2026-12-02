@@ -30,7 +30,7 @@ import { resolvePack } from './resolve.mjs';
 import { NAME } from './name.mjs';
 import { canLink, linkedPathProblem, NO_LINKS, OLD_RECORD_DIR, RECORD_DIR, SHARED } from './layout.mjs';
 import { exists, readRecord, RECORD, writeRecord } from './record.mjs';
-import { applyLayout, LINKING, planLayout } from './sync.mjs';
+import { applyLayout, DONE, LINKING, planLayout } from './sync.mjs';
 
 export const SCOPES = ['project', 'user'];
 export { RECORD };
@@ -220,7 +220,7 @@ export function installPack({ packFile, scope = 'project', dir, home, skills = [
       target, record: recordFile,
       results: planned.map((p) => ({ name: p.entry.name, pack: p.entry.pack, hash: p.hash, action: p.action })),
       links: plannedLayout.tools,
-      changes: plannedLayout.ops.filter((o) => o.kind !== 'tool-link' && o.kind !== 'attributes').map((o) => ({ action: o.kind === 'unlink' ? 'removed' : o.kind === 'relink' ? 'relinked' : 'linked', path: o.path, ...(o.target ? { target: o.target } : {}) })),
+      changes: plannedLayout.ops.filter((o) => o.kind !== 'tool-link' && o.kind !== 'attributes').map((o) => ({ action: DONE[o.kind], path: o.path, ...(o.target ? { target: o.target } : {}) })),
       problems: plannedLayout.problems.map((x) => x.text),
     };
   } finally {

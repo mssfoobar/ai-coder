@@ -131,7 +131,8 @@ aikit skills sync [--dir <project folder>] [--own <folder>] [--check]
 Some projects keep their own skills outside `.agents/skills`, because they
 publish them from another folder (for example `agents/skills`). `--own` names
 that folder once; the record keeps it. Sync then puts one relative link in
-`.agents/skills` for each skill there, and removes a link whose skill is gone.
+`.agents/skills` for each skill there, and removes any other link into that
+folder (a skill that is gone, or a second name for one).
 It refuses a name that an installed skill already has. A team that writes its
 skills straight into `.agents/skills` needs none of this.
 

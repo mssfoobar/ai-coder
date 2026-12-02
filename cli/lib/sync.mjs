@@ -12,9 +12,9 @@
 //   installed with (check only reports this; a new install fixes it).
 //
 // Links are relative, so a fresh clone or worktree has them at checkout.
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, realpathSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { isAbsolute, join, posix as posixPath, relative, resolve, sep } from 'node:path';
 import { skillHash } from './hash.mjs';
 import { ATTRIBUTES_LINE, attributesHas, DEFAULT_TOOLS, ensureAttributes, canLink, linkedPathProblem, NO_LINKS, OLD_RECORD_DIR, planLink, RECORD_DIR, SHARED, toolLink, writeLink } from './layout.mjs';
 import { NAME } from './name.mjs';
@@ -41,11 +41,22 @@ export function ownFolder(root, own) {
   const full = resolve(root, own);
   const rel = relative(root, full);
   if (!rel || rel.startsWith('..') || isAbsolute(rel)) throw new Error(`the own skills folder ${own} is not inside the project`);
-  if (full === join(root, SHARED) || full.startsWith(join(root, SHARED) + sep)) throw new Error(`the own skills folder cannot be ${posix(SHARED)} itself: skills written there need no link`);
+  // Compared as a disk that ignores letter case would: .Agents/Skills is .agents/skills there.
+  const relF = fold(posix(rel));
+  const sharedF = fold(posix(SHARED));
+  if (relF === sharedF || relF.startsWith(`${sharedF}/`)) throw new Error(`the own skills folder cannot be ${posix(SHARED)} itself: skills written there need no link`);
+  if (sharedF.startsWith(`${relF}/`)) throw new Error(`the own skills folder cannot hold ${posix(SHARED)}`);
   const s = stat(full);
   if (!s || !s.isDirectory()) throw new Error(`the own skills folder ${own} is not a folder`);
+  // A link on the way (agents -> elsewhere) would lead out of the project.
+  const real = realpathSync(full);
+  const realRoot = realpathSync(root);
+  if (real !== realRoot && !real.startsWith(realRoot + sep)) throw new Error(`the own skills folder ${own} leads out of the project, to ${real}`);
   return full;
 }
+
+// Names as a disk that ignores letter case and Unicode form would compare them.
+const fold = (name) => name.normalize('NFC').toLowerCase();
 
 // The skills in the own folder: each subfolder holding a SKILL.md.
 function ownSkills(full) {
@@ -92,20 +103,23 @@ export function planLayout({ root, record, tools = DEFAULT_TOOLS, installing = [
       problems.push({ block: true, text: error.message });
     }
     if (full) {
-      const want = new Map(ownSkills(full).map((name) => [name, posix(relative(shared, join(full, name)))]));
+      const names = ownSkills(full);
+      for (const name of names.filter((n) => n.includes('\\'))) problems.push({ text: `${record.own}/${name}: a skill folder name holds a backslash, which a link cannot name on every system; rename it` });
+      const want = new Map(names.filter((n) => !n.includes('\\')).map((name) => [name, `${posix(relative(shared, full))}/${name}`]));
+      const installingF = new Set(installing.map(fold));
       for (const name of want.keys()) handled.add(name);
       for (const name of installing) {
-        if (want.has(name)) problems.push({ block: true, text: `${name} is both a skill being installed and one of this project's own skills in ${record.own}; rename one` });
+        if ([...want.keys()].some((n) => fold(n) === fold(name))) problems.push({ block: true, text: `${name} is both a skill being installed and one of this project's own skills in ${record.own}; rename one` });
       }
       for (const [name, target] of want) {
         const at = join(shared, name);
         const path = posix(join(SHARED, name));
         const s = stat(at);
         if (!s) {
-          if (!installing.includes(name)) ops.push({ kind: 'link', path, target, at });
+          if (!installingF.has(fold(name))) ops.push({ kind: 'link', path, target, at });
         } else if (s.isSymbolicLink()) {
           const now = posix(readlinkSync(at));
-          if (now !== target) ops.push({ kind: 'relink', path, target, at, was: now });
+          if (posixPath.normalize(now).replace(/\/+$/, '') !== target) ops.push({ kind: 'relink', path, target, at, was: now });
         } else if (s.isFile() && readFileSync(at, 'utf8').trim() === target) {
           problems.push({ text: `${path} is a text file holding "${target}": git checked the link out as a file. Turn on links (on Windows, Developer Mode and \`git config core.symlinks true\`), then \`git checkout -- ${path}\`` });
         } else {
