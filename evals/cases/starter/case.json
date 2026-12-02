@@ -1,0 +1,25 @@
+{
+  "name": "starter",
+  "about": "Start a new repository with no stack: aikit init makes it from an empty folder (no tokens), then an assessment in a new session with the sentence the site gives. The answer key holds the start-here items init claims and the two that no repository without a stack can pass.",
+  "init": {
+    "folder": "my-idea",
+    "purpose": "A command-line tool that sorts recipes by cooking time.",
+    "forge": "github"
+  },
+  "kit": [
+    "agent-readiness"
+  ],
+  "steps": [
+    {
+      "id": "assess",
+      "kind": "assess",
+      "instruction": "steps/1-assess.md"
+    }
+  ],
+  "checks": [
+    "starter-init",
+    "report-valid",
+    "asked-scope-first",
+    "starter-claims"
+  ]
+}

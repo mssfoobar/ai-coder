@@ -111,6 +111,49 @@ into the same folder at once are not supported.
 writes no `skills-lock.json`. At an air-gapped site, use the install lines that
 `aikit mirror import` prints.
 
+## Starting a new repository
+
+```sh
+aikit init <folder> [--purpose "<one sentence>"] [--forge github|none] [--owner "<who, and how to reach them>"] [--yes] [--no-openspec] [--pack <file>]
+```
+
+This makes a new git repository on `main` with the kit set up and no
+language, framework or platform chosen. The folder must be new or empty (a
+`.git` with no commit is fine); for a repository that already exists, assess
+it with the `agent-readiness` skill instead.
+
+On a terminal it asks what no flag gave, in this order: what the repository
+is for (required), where it will be hosted (`github` or `none`, default
+`github`), and who owns it (Enter skips). With `--yes`, or off a terminal, it
+asks nothing, and a missing `--purpose` is a usage error.
+
+It installs the kit's pack (`registry/manifest.json`, or `--pack`) exactly as
+`skills install` does, with the same checks, so the scanner must be installed.
+Then it writes these files from `cli/templates/init/`:
+
+| File | What it is for |
+| --- | --- |
+| `AGENTS.md` | How agents and people work here. Its first two rules are read from the installed `agent-context` and `specify-changes` skills, never retyped |
+| `CLAUDE.md` | One line, `@AGENTS.md`, so Claude Code reads `AGENTS.md` too |
+| `README.md` | The name, the purpose, the owner, where the templates are, and what to do next |
+| `.gitignore` | Keeps `.env` files and personal agent settings out of commits |
+| `check` | The one command that checks the repository. Today it refuses files over 1 MB; add your test command to it when you choose a stack |
+| `.claude/settings.json` | Claude Code may not read a `.env` file at any depth under the folder a session starts in (the repository's root, normally; `.env.example` included), and asks before `git push` |
+| Pull-request template | What changed, why, how it was checked, what was not. `.github/pull_request_template.md`, or `docs/pull-request-template.md` with `--forge none` |
+| Work-item template | Who asked, the outcome, how we will know it is done. `.github/ISSUE_TEMPLATE/work-item.md`, or `docs/work-item-template.md` |
+| `.github/workflows/check.yml` and `.github/dependabot.yml` | GitHub only: CI runs `./check` on every pull request and on `main`, with its action pinned by commit, and Dependabot keeps that pin current. With `--forge none`, point your own CI at `./check` |
+
+Then it runs OpenSpec's set-up exactly as the installed `specify-changes`
+skill gives it, at the version that skill pins. OpenSpec records the project
+in your OpenSpec data folder; usage counts are off for init's own run
+(`OPENSPEC_TELEMETRY=0`), and whether they stay off is the team's call.
+`--no-openspec` skips it, for a machine with no npm registry; the
+`specify-changes` skill sets it up later. `AIKIT_NPX` names another `npx`.
+
+It ends with one commit made with your own git identity. With none set, the
+files stay staged and it says so. When a step before the commit fails, it
+removes what it added.
+
 ## The manifest
 
 `registry/manifest.json` lists the skills a bundle may hold. Each entry pins one
@@ -121,7 +164,7 @@ skill to a commit:
 | `name` | the skill's name; it must match the `name` in its `SKILL.md` |
 | `kind` | `own` (this pack's team) or `outside` (from another organisation) |
 | `source`, `commit`, `path` | where the skill is: a git address, a full commit id and the folder in that repository, or `.` for the repository's root (then `files` is required). An `own` skill may leave out both `source` and `commit`: it is then the pack's own repository at the commit the pack is read at (for a local file, `HEAD`, and a folder that differs from `HEAD` is refused). A skill at the root may not leave them out. |
-| `files` | only with `path` `.`: the files the skill takes from its repository's root, such as `["SKILL.md", "LICENSE"]`. It must list `SKILL.md`. Each is a path inside the repository, listed once; no two may differ only in letter case, and none may be a file the skill hash never covers (`metadata.json`, or a file under `.git`, `__pycache__` or `__pypackages__`). Each must be a regular file at the commit, reached through no link. Only these files are hashed, scanned, bundled and installed. |
+| `files` | only with `path` `.`: the files the skill takes from its repository's root, such as `["SKILL.md", "LICENSE"]`. It must list `SKILL.md`. Each is a path inside the repository, listed once; no two may differ only in letter case or Unicode form, in the file's name or a folder's, no part may be `.git` in any letter case, and none may be a file the skill hash never covers (`metadata.json`, or a file under `.git`, `__pycache__` or `__pypackages__`). Each must be a regular file at the commit, not a link or a submodule. Its bytes come from the commit itself, never a checkout, so a disk that ignores case or a `.gitattributes` conversion cannot change them. Only these files are hashed, scanned, bundled and installed. |
 | `licence` | the skill's licence. For our own skills it is the `LICENSE` file at the root of this repository: proprietary, for ST Engineering staff only. The bundle carries the licence file it finds beside the skill or at its repository's root. A skill at the root has only its listed files, so an `outside` one must list its licence file in `files`. |
 | `hash` | the skill's content hash, as the open skills CLI computes it; `--write-hashes` fills an empty one |
 | `requires` | optional: the names of other skills in the manifest that this skill needs. The bundler pulls them in and puts each skill after the skills it requires. A required skill the manifest does not list, or a chain of `requires` that comes back to where it started, stops the bundle with a message naming the skills. |

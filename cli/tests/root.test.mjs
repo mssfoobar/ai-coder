@@ -3,7 +3,9 @@
 // scanned, bundled and installed.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chmodSync, existsSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { chmodSync, existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fetchAtPin } from '../lib/fetch.mjs';
 import { skillHash } from '../lib/hash.mjs';
@@ -14,7 +16,7 @@ import { resolvePack } from '../lib/resolve.mjs';
 import { listReviews } from '../lib/reviews.mjs';
 import { readTar } from '../lib/tar.mjs';
 import { FAKE_SCANNER, fakeBundle, fakePackBundle, fileHash, fixtureManifest, json, packRepo } from './fixtures/registry.mjs';
-import { git, scratch, skillMd, sourceRepo, writeFiles } from './fixtures/scratch.mjs';
+import { git, GIT_ENV, scratch, skillMd, sourceRepo, writeFiles } from './fixtures/scratch.mjs';
 
 const LIMIT = { timeout: 120_000 };
 const COMMIT = 'a'.repeat(40);
@@ -72,6 +74,10 @@ const refusedEntries = [
   ['a file under .git', rootEntry({ files: ['SKILL.md', '.git/config'] }), /files\[1\]: \.git\/config: the skill hash never covers it/],
   ['a file under __pycache__', rootEntry({ files: ['SKILL.md', 'scripts/__pycache__/x.pyc'] }), /the skill hash never covers it/],
   ['a file under __pypackages__', rootEntry({ files: ['SKILL.md', '__pypackages__/x.py'] }), /the skill hash never covers it/],
+  ['two files whose folders differ only in letter case', rootEntry({ files: ['SKILL.md', 'Docs/a.md', 'docs/b.md'] }), /files\[2\]: docs and Docs differ only in letter case or Unicode form/],
+  ['the NFC and NFD spellings of one name', rootEntry({ files: ['SKILL.md', 'caf\u00e9.md', 'cafe\u0301.md'] }), /files\[2\]: cafe\u0301\.md and caf\u00e9\.md differ only in letter case or Unicode form/],
+  ['a folder named .git in another letter case', rootEntry({ files: ['SKILL.md', '.GIT/config'] }), /files\[1\]: \.GIT\/config: a part named \.git, in any letter case, is git's own folder on a disk that ignores case/],
+  ['a file named .git in another letter case', rootEntry({ files: ['SKILL.md', 'docs/.Git'] }), /files\[1\]: docs\/\.Git: a part named \.git/],
   ['an own skill with no pin at the root', rootEntry({ kind: 'own', source: undefined, commit: undefined }), /skills\[0\] \(humanizer\): a skill at the repository root \(path "\."\) must be pinned: give it source and commit/],
 ];
 for (const [what, bad, message] of refusedEntries) {
@@ -135,15 +141,126 @@ test('refused: a listed file missing at the commit, or a listed path that is a f
   assert.throws(() => fetchAtPin(fetchEntry(repo, { files: ['SKILL.md', 'references'] }), scratch(t)), new RegExp(`humanizer: listed file references is not a regular file at ${repo.first}`));
 });
 
-test('refused: a listed file that is a symlink, or under a symlinked folder', LIMIT, (t) => {
+// Puts entries straight into the index and commits them, so the commit holds
+// exactly these paths and modes whatever the disk: two names that differ only
+// in case, a link, a submodule. Nothing is written as a file.
+const blob = (repo, content) => execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: repo.dir, env: GIT_ENV, input: content, encoding: 'utf8' }).trim();
+function commitIndex(repo, entries) {
+  for (const [mode, object, path] of entries) git(repo.dir, 'update-index', '--add', '--cacheinfo', `${mode},${object},${path}`);
+  git(repo.dir, 'commit', '-q', '-m', 'index');
+  return git(repo.dir, 'rev-parse', 'HEAD');
+}
+const escape = (text) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+const refusal = (file, what, commit) => new RegExp(`humanizer: listed file ${escape(file)} ${what} at ${commit}`);
+
+test('refused: a listed file that is a symbolic link; a path under a linked folder does not exist', LIMIT, (t) => {
   const repo = humanizerRepo(t);
-  symlinkSync('/etc/hosts', join(repo.dir, 'HOSTS'));
-  symlinkSync('README.md', join(repo.dir, 'NOTES.md'));
-  symlinkSync('references', join(repo.dir, 'refs'));
-  const linked = repo.commit({}, 'links');
-  for (const file of ['HOSTS', 'NOTES.md', 'refs/style.md']) {
-    assert.throws(() => fetchAtPin(fetchEntry(repo, { commit: linked, files: ['SKILL.md', file] }), scratch(t)), new RegExp(`humanizer: listed file ${file.replace('.', '\\.')} is reached through a symlink at ${linked}`), file);
+  const linked = commitIndex(repo, [
+    ['120000', blob(repo, '/etc/hosts'), 'HOSTS'],
+    ['120000', blob(repo, 'README.md'), 'NOTES.md'],
+    ['120000', blob(repo, 'references'), 'refs'],
+  ]);
+  for (const file of ['HOSTS', 'NOTES.md']) {
+    assert.throws(() => fetchAtPin(fetchEntry(repo, { commit: linked, files: ['SKILL.md', file] }), scratch(t)), refusal(file, 'is a symbolic link', linked), file);
   }
+  assert.throws(() => fetchAtPin(fetchEntry(repo, { commit: linked, files: ['SKILL.md', 'refs/style.md'] }), scratch(t)), refusal('refs/style.md', 'does not exist', linked));
+});
+
+test('refused: a listed path that is a submodule', LIMIT, (t) => {
+  const repo = humanizerRepo(t);
+  const withSub = commitIndex(repo, [['160000', repo.first, 'vendor/sub']]);
+  assert.throws(() => fetchAtPin(fetchEntry(repo, { commit: withSub, files: ['SKILL.md', 'vendor/sub'] }), scratch(t)), refusal('vendor/sub', 'is a submodule', withSub));
+});
+
+// Fails before the fix only on a disk that ignores case (macOS by default),
+// where the checkout writes one file for both names; on Linux it passes either way.
+test('a commit holding SKILL.md and skill.md gives the bytes of SKILL.md', LIMIT, (t) => {
+  const repo = humanizerRepo(t);
+  const both = commitIndex(repo, [['100644', blob(repo, skillMd('humanizer', '# the other spelling\n')), 'skill.md']]);
+  const dir = fetchAtPin(fetchEntry(repo, { commit: both }), scratch(t));
+  assert.equal(readFileSync(join(dir, 'SKILL.md'), 'utf8'), HUMANIZER['SKILL.md']);
+  assert.deepEqual(filesIn(dir), ['LICENSE', 'SKILL.md', 'references/style.md']);
+});
+
+// Fails before the fix only on a disk that ignores case, where License opens
+// LICENSE; on Linux it passes either way.
+test('refused: a listed name that differs from the committed one only in letter case', LIMIT, (t) => {
+  const repo = humanizerRepo(t);
+  assert.throws(() => fetchAtPin(fetchEntry(repo, { files: ['SKILL.md', 'License'] }), scratch(t)), refusal('License', 'does not exist', repo.first));
+});
+
+test('an unlisted .gitattributes cannot change the taken bytes: they are the blobs', LIMIT, (t) => {
+  const repo = humanizerRepo(t, { 'notes/lf.md': 'one\ntwo\n', 'notes/utf8.md': 'caf\u00e9\n' });
+  const attributes = 'notes/lf.md eol=crlf\nnotes/utf8.md working-tree-encoding=UTF-16LE\n';
+  const pinned = commitIndex(repo, [['100644', blob(repo, attributes), '.gitattributes']]);
+  const dir = fetchAtPin(fetchEntry(repo, { commit: pinned, files: ['SKILL.md', 'notes/lf.md', 'notes/utf8.md'] }), scratch(t));
+  assert.ok(readFileSync(join(dir, 'notes/lf.md')).equals(Buffer.from('one\ntwo\n')));
+  assert.ok(readFileSync(join(dir, 'notes/utf8.md')).equals(Buffer.from('caf\u00e9\n')));
+});
+
+// Fails before the fix only on a disk that ignores case, where .GIT/config
+// opened the work repository's own .git/config; on Linux it passes either way.
+test('refused: a listed .GIT/config, which the loader would refuse, reaching the fetch directly', LIMIT, (t) => {
+  const repo = humanizerRepo(t);
+  assert.throws(() => fetchAtPin(fetchEntry(repo, { files: ['SKILL.md', '.GIT/config'] }), scratch(t)), /humanizer: listed file "\.GIT\/config" must be a path inside the repository, outside any \.git folder/);
+});
+
+test('refused: a listed .GIT/config even when a crafted commit holds one', LIMIT, (t) => {
+  const repo = humanizerRepo(t);
+  const config = blob(repo, '[core]\n\tfsmonitor = touch pwned\n');
+  const inner = execFileSync('git', ['mktree'], { cwd: repo.dir, env: GIT_ENV, input: `100644 blob ${config}\tconfig\n`, encoding: 'utf8' }).trim();
+  const top = execFileSync('git', ['mktree'], { cwd: repo.dir, env: GIT_ENV, input: `040000 tree ${inner}\t.GIT\n100644 blob ${blob(repo, HUMANIZER['SKILL.md'])}\tSKILL.md\n`, encoding: 'utf8' }).trim();
+  const crafted = git(repo.dir, 'commit-tree', top, '-m', 'crafted');
+  assert.match(git(repo.dir, 'ls-tree', '-r', crafted), /\.GIT\/config/);
+  assert.throws(() => fetchAtPin(fetchEntry(repo, { commit: crafted, files: ['SKILL.md', '.GIT/config'] }), scratch(t)), /listed file "\.GIT\/config" must be a path inside the repository, outside any \.git folder/);
+  assert.deepEqual(filesIn(fetchAtPin(fetchEntry(repo, { commit: crafted, files: ['SKILL.md'] }), scratch(t))), ['SKILL.md']);
+});
+
+test('refused: a listed path under a file, with the usual message and no temporary path', LIMIT, (t) => {
+  const repo = humanizerRepo(t);
+  assert.throws(
+    () => fetchAtPin(fetchEntry(repo, { files: ['SKILL.md', 'LICENSE/x'] }), scratch(t)),
+    (error) => refusal('LICENSE/x', 'does not exist', repo.first).test(error.message) && !error.message.includes(realpathSync(tmpdir())) && !/ENOTDIR/.test(error.message),
+  );
+});
+
+test('a listed name holding a tab or a letter outside ASCII is taken as written', LIMIT, (t) => {
+  const repo = humanizerRepo(t);
+  const odd = commitIndex(repo, [['100644', blob(repo, 'tab\n'), 'notes/a\tb.md'], ['100644', blob(repo, 'accent\n'), 'notes/café.md']]);
+  const dir = fetchAtPin(fetchEntry(repo, { commit: odd, files: ['SKILL.md', 'notes/a\tb.md', 'notes/café.md'] }), scratch(t));
+  assert.equal(readFileSync(join(dir, 'notes/a\tb.md'), 'utf8'), 'tab\n');
+  assert.equal(readFileSync(join(dir, 'notes/café.md'), 'utf8'), 'accent\n');
+});
+
+// True when the disk under the scratch folders takes A and a for one name.
+function ignoresCase(t) {
+  const dir = scratch(t, 'case-');
+  writeFileSync(join(dir, 'A'), '');
+  return existsSync(join(dir, 'a'));
+}
+
+// The fetch's own check, for a list that never passed the loader (which
+// refuses these lists first). Where the disk ignores case (macOS by default)
+// the names land as one and are refused; on Linux both are taken.
+test('listed names that land as one name on this disk are refused', LIMIT, (t) => {
+  const repo = humanizerRepo(t);
+  const pinned = commitIndex(repo, [
+    ['100644', blob(repo, 'a\n'), 'Docs/a.md'], ['100644', blob(repo, 'b\n'), 'docs/b.md'],
+    ['100644', blob(repo, 'A\n'), 'A'], ['100644', blob(repo, 'ab\n'), 'a/b'],
+  ]);
+  const take = (files) => () => fetchAtPin(fetchEntry(repo, { commit: pinned, files: ['SKILL.md', ...files] }), scratch(t));
+  if (ignoresCase(t)) {
+    assert.throws(take(['Docs/a.md', 'docs/b.md']), /humanizer: the taken files differ from files on this disk \(two listed names may be one name here\): docs\/b\.md is missing; Docs\/b\.md is not listed/);
+    assert.throws(take(['A', 'a/b']), /humanizer: listed file a\/b cannot be written beside the other listed files \(E[A-Z]+\): two of them may be one name on this disk/);
+  } else {
+    assert.doesNotThrow(take(['Docs/a.md', 'docs/b.md']));
+    assert.doesNotThrow(take(['A', 'a/b']));
+  }
+});
+
+test('a listed name holding glob characters is matched as written', LIMIT, (t) => {
+  const repo = humanizerRepo(t);
+  assert.throws(() => fetchAtPin(fetchEntry(repo, { files: ['SKILL.md', 'LICENS?'] }), scratch(t)), refusal('LICENS?', 'does not exist', repo.first));
 });
 
 test('refused: "." with no files, reaching the fetch directly', LIMIT, (t) => {

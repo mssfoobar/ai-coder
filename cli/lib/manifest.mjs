@@ -143,20 +143,41 @@ export function isInsidePath(path) {
   return path.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
 }
 
+// The first two paths that a disk may take for one name, as [earlier, later],
+// or null. Every folder on a path counts too (Docs/a and docs/b), and so does
+// Unicode normal form: a disk may treat NFC and NFD spellings as one name.
+export function foldedTwins(paths) {
+  const seen = new Map();
+  for (const path of paths) {
+    const parts = path.split('/');
+    for (let i = 1; i <= parts.length; i += 1) {
+      const spelt = parts.slice(0, i).join('/');
+      const key = spelt.normalize('NFC').toLowerCase();
+      if (seen.has(key) && seen.get(key) !== spelt) return [seen.get(key), spelt];
+      seen.set(key, spelt);
+    }
+  }
+  return null;
+}
+
+// A path part that a disk ignoring case reads as git's own folder. git never
+// commits one in any letter case.
+export const isGitName = (part) => part.normalize('NFC').toLowerCase() === '.git';
+
 // The files a skill at its repository's root takes: paths inside the
 // repository, SKILL.md among them, each one the skill hash covers. The scanner
-// matches files without regard to case, so no two may differ only in case.
+// matches files without regard to case, and a disk may too, so no two may fold
+// to one name.
 function checkFiles(list, where) {
   if (!Array.isArray(list) || list.length === 0) fail(where, 'files must be a non-empty list of file paths');
-  const seen = new Map();
   list.forEach((file, j) => {
     const at = `${where}.files[${j}]`;
     if (!isInsidePath(file)) fail(at, 'must be a relative path that uses "/" and stays inside the repository');
     if (neverHashed(file)) fail(at, `${file}: the skill hash never covers it (metadata.json, or a file under .git, __pycache__ or __pypackages__), so the skill cannot take it`);
-    const twin = seen.get(file.toLowerCase());
-    if (twin === file) fail(at, `${file} is listed twice`);
-    if (twin !== undefined) fail(at, `${file} and ${twin} differ only in letter case; the scanner matches files without regard to case`);
-    seen.set(file.toLowerCase(), file);
+    if (file.split('/').some(isGitName)) fail(at, `${file}: a part named .git, in any letter case, is git's own folder on a disk that ignores case`);
+    if (list.indexOf(file) !== j) fail(at, `${file} is listed twice`);
+    const twins = foldedTwins(list.slice(0, j + 1));
+    if (twins) fail(at, `${twins[1]} and ${twins[0]} differ only in letter case or Unicode form; the scanner matches files without regard to case, and a disk may take them for one name`);
   });
   if (!list.includes('SKILL.md')) fail(where, 'files must list SKILL.md, the skill\'s own file at the repository root');
 }

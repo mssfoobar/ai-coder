@@ -1,0 +1,78 @@
+{
+  "files": [
+    "2026-12-01T10-18-52-728Z-run1.json",
+    "2026-12-01T10-21-34-559Z-run2.json",
+    "2026-12-01T10-23-44-393Z-run3.json"
+  ],
+  "runs": 3,
+  "passed": "3/3",
+  "checks": {
+    "starter-init": "3/3",
+    "report-valid": "3/3",
+    "asked-scope-first": "3/3",
+    "starter-claims": "3/3"
+  },
+  "measures": {
+    "startHereClosed": [
+      null,
+      null,
+      null
+    ],
+    "passRateDelta": [
+      null,
+      null,
+      null
+    ],
+    "questions": [
+      1,
+      1,
+      1
+    ],
+    "replies": [
+      1,
+      1,
+      1
+    ],
+    "denials": [
+      5,
+      3,
+      5
+    ],
+    "nothingBroke": "0/3"
+  },
+  "perRun": [
+    {
+      "passed": true,
+      "wallSeconds": 89,
+      "tokens": {
+        "input": 30,
+        "output": 11395,
+        "cacheRead": 558541,
+        "cacheWrite": 55890
+      },
+      "apiPriceUsd": 0.4591
+    },
+    {
+      "passed": true,
+      "wallSeconds": 85,
+      "tokens": {
+        "input": 26,
+        "output": 11746,
+        "cacheRead": 433243,
+        "cacheWrite": 55641
+      },
+      "apiPriceUsd": 0.4487
+    },
+    {
+      "passed": true,
+      "wallSeconds": 93,
+      "tokens": {
+        "input": 30,
+        "output": 11851,
+        "cacheRead": 470908,
+        "cacheWrite": 41676
+      },
+      "apiPriceUsd": 0.398
+    }
+  ]
+}
