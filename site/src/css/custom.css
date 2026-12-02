@@ -448,10 +448,10 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--code-edge); }
 .markdown tr { border: 0; background: none; }
 .markdown td[align='right'], .markdown th[align='right'] { font-variant-numeric: tabular-nums; }
 
-/* The new-repository page's two tables: a long file name may wrap at a slash or a dot, and on a
+/* The new-repository page's two tables: a long file name wraps after a slash, and on a
    phone each row stacks, name above words, so the page never runs past the screen. */
-.markdown .init-files td:first-child { width: 35%; }
-.markdown .init-files td:first-child code { overflow-wrap: anywhere; }
+.markdown .init-files td:first-child { width: 40%; }
+.markdown .init-files td:first-child code { overflow-wrap: break-word; }
 .markdown .day-zero td:nth-child(2) { white-space: nowrap; font-weight: 700; }
 @media (max-width: 640px) {
   .markdown table.init-files, .markdown table.init-files tbody, .markdown table.day-zero, .markdown table.day-zero tbody { display: block; }

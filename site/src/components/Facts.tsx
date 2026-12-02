@@ -175,7 +175,7 @@ export function InitFiles({ forge }: { forge: keyof typeof init.files }) {
       <tbody>
         {files.map((f) => (
           <tr key={f}>
-            <td><code>{f}</code></td>
+            <td><code>{f.split('/').map((part, i, all) => (i < all.length - 1 ? <React.Fragment key={i}>{part}/<wbr /></React.Fragment> : part))}</code></td>
             <td>{inline(initRoles[f])}</td>
           </tr>
         ))}

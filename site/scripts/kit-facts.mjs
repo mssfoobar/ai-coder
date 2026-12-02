@@ -223,7 +223,7 @@ export const EVAL_SETS = {
   specify: 'b21aa04',
   share: 'a4b8bfb',
   // aikit init, then an assessment of what it made.
-  starter: 'bd485e8',
+  starter: '469a1b4',
   // One first feature, in a bare repository and after aikit init.
   starterTask: '75e93bd',
 };
