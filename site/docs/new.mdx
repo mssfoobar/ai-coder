@@ -5,6 +5,7 @@ sidebar_label: New repository
 ---
 
 import Note from '@site/src/components/Note';
+import { InitFlow } from '@site/src/components/Explain';
 import { DayZero, InitBlock, InitFiles, Runs, ScannerInstall, ScannerName, ScannerPipWhere, StartHereCount, StarterRuns, StarterTime, StarterToDo, StillOnMain } from '@site/src/components/Facts';
 
 # Start a new repository
@@ -91,6 +92,8 @@ test command you add to `./check` deals with the CI item as well.
 We gave an agent the same first request twice: start the project, a small command-line tool in
 Node.js. Once it was in a bare repository, and once in a repository that `aikit init` had made. A
 test the agent never saw graded the tool.
+
+<InitFlow />
 
 - The tool worked in <Runs of="starterTask.work.before" /> runs in the bare repository and in{' '}
   <Runs of="starterTask.work.after" /> after `aikit init`.
