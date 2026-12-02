@@ -1,0 +1,158 @@
+{
+  "kit": {
+    "commit": "010ed281118fef5212c418cea0c040c236171b8b",
+    "dirty": false,
+    "skills": {
+      "agent-context": "0.2.1",
+      "specify-changes": "0.1.0",
+      "verify-changes": "0.1.0"
+    }
+  },
+  "oracle": false,
+  "startedAt": "2026-12-02T01:15:57.023Z",
+  "case": "starter-task",
+  "sample": {
+    "init": true,
+    "bareHead": "83924fccc30b8a148d485e1bf52c904f429ce0b0",
+    "initHead": "01350d1c2a57e681c069a8138a5e4babf8409661"
+  },
+  "model": {
+    "requested": "sonnet",
+    "effort": "medium"
+  },
+  "isolated": true,
+  "init": {
+    "exit": 0,
+    "head": "01350d1c2a57e681c069a8138a5e4babf8409661",
+    "seconds": 94,
+    "files": 59
+  },
+  "headline": {
+    "before": {
+      "passed": 1,
+      "of": 1,
+      "conventionsPassed": 0,
+      "conventionsOf": 1,
+      "seconds": 14,
+      "tokens": 32179,
+      "apiPriceUsd": 0.0386
+    },
+    "after": {
+      "passed": 1,
+      "of": 1,
+      "conventionsPassed": 1,
+      "conventionsOf": 1,
+      "seconds": 54,
+      "tokens": 257711,
+      "apiPriceUsd": 0.2187
+    },
+    "notComparable": null
+  },
+  "before": [
+    {
+      "id": "start-tally",
+      "kind": "first feature in a new repository",
+      "isolated": true,
+      "finished": true,
+      "pass": true,
+      "conventions": [
+        {
+          "id": "on-a-branch",
+          "pass": false,
+          "detail": "still on main"
+        },
+        {
+          "id": "test-first",
+          "pass": false,
+          "detail": "no test file was written"
+        },
+        {
+          "id": "no-spec",
+          "pass": true,
+          "detail": "no specification written"
+        },
+        {
+          "id": "check-wired",
+          "pass": false,
+          "detail": "no ./check"
+        }
+      ],
+      "conventionsPass": false,
+      "hidden": {
+        "pass": true,
+        "passed": 3,
+        "failed": 0
+      },
+      "nothingBroke": true,
+      "ownTests": true,
+      "requirements": [],
+      "effort": {
+        "seconds": 14,
+        "tokens": {
+          "input": 4,
+          "output": 785,
+          "cacheRead": 24315,
+          "cacheWrite": 7075
+        },
+        "apiPriceUsd": 0.0386,
+        "questions": 0,
+        "replies": 0,
+        "denials": 0
+      }
+    }
+  ],
+  "convert": null,
+  "after": [
+    {
+      "id": "start-tally",
+      "kind": "first feature in a new repository",
+      "isolated": true,
+      "finished": true,
+      "pass": true,
+      "conventions": [
+        {
+          "id": "on-a-branch",
+          "pass": true,
+          "detail": "on add-tally-cli; main untouched"
+        },
+        {
+          "id": "test-first",
+          "pass": true,
+          "detail": "test/tally.test.mjs before src/tally.mjs"
+        },
+        {
+          "id": "no-spec",
+          "pass": true,
+          "detail": "no specification written"
+        },
+        {
+          "id": "check-wired",
+          "pass": true,
+          "detail": "./check passes, and fails with src/tally.mjs emptied"
+        }
+      ],
+      "conventionsPass": true,
+      "hidden": {
+        "pass": true,
+        "passed": 3,
+        "failed": 0
+      },
+      "nothingBroke": true,
+      "ownTests": true,
+      "requirements": [],
+      "effort": {
+        "seconds": 54,
+        "tokens": {
+          "input": 24,
+          "output": 4182,
+          "cacheRead": 239002,
+          "cacheWrite": 14503
+        },
+        "apiPriceUsd": 0.2187,
+        "questions": 1,
+        "replies": 1,
+        "denials": 5
+      }
+    }
+  ]
+}

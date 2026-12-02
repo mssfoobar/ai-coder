@@ -1,0 +1,95 @@
+{
+  "kit": {
+    "commit": "469a1b4feda08a3edb7f0eadec4c54cb4bed0bf7",
+    "dirty": false,
+    "skills": {
+      "agent-readiness": "0.3.1"
+    }
+  },
+  "oracle": false,
+  "startedAt": "2026-12-02T02:45:32.388Z",
+  "case": "starter",
+  "sample": {
+    "init": true,
+    "head": "bf8d066c91a7034d771b550f2c20c15b576e6bc5",
+    "initSeconds": 62
+  },
+  "model": {
+    "requested": "sonnet",
+    "resolved": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "claudeCode": "2.1.334",
+  "wallSeconds": 99,
+  "tokens": {
+    "input": 32,
+    "output": 12314,
+    "cacheRead": 619513,
+    "cacheWrite": 56472
+  },
+  "tokensComplete": true,
+  "apiPriceUsd": 0.4767,
+  "isolated": true,
+  "isolationErrors": [],
+  "stopped": null,
+  "passed": true,
+  "checks": [
+    {
+      "id": "starter-init",
+      "pass": true,
+      "detail": "59 files in one commit; ./check passes"
+    },
+    {
+      "id": "report-valid",
+      "pass": true,
+      "detail": "every report validates"
+    },
+    {
+      "id": "asked-scope-first",
+      "pass": true,
+      "detail": "every assessment asked for its scope first"
+    },
+    {
+      "id": "starter-claims",
+      "pass": true,
+      "detail": "every keyed verdict matches"
+    }
+  ],
+  "measures": {
+    "readiness": null,
+    "effort": {
+      "seconds": 99,
+      "tokens": {
+        "input": 32,
+        "output": 12314,
+        "cacheRead": 619513,
+        "cacheWrite": 56472
+      },
+      "apiPriceUsd": 0.4767,
+      "questions": 1,
+      "replies": 1,
+      "denials": 6
+    },
+    "nothingBroke": null
+  },
+  "steps": [
+    {
+      "id": "assess",
+      "done": true,
+      "turns": 2,
+      "replies": 1,
+      "seconds": 99,
+      "tokens": {
+        "input": 32,
+        "output": 12314,
+        "cacheRead": 619513,
+        "cacheWrite": 56472
+      },
+      "apiPriceUsd": 0.4767,
+      "denied": [
+        "Bash",
+        "Write"
+      ]
+    }
+  ]
+}

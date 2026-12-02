@@ -17,6 +17,7 @@ import { runStage } from './lib/stage.mjs';
 import { kitVersion } from './lib/kit.mjs';
 import { baselineSkills, loadCase, personalSkills, runCase } from './lib/runner.mjs';
 import { loadSample } from './lib/sample.mjs';
+import { runStarterTasks } from './lib/starter.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '..');
@@ -148,7 +149,7 @@ async function main() {
   for (let n = 1; n <= Number(values.runs); n++) {
     console.log(`run ${n}`);
     const startedAt = new Date().toISOString();
-    const run = c.before ? runStage : c.tasks ? runHeadline : runCase;
+    const run = c.before ? runStage : c.tasks && c.init ? runStarterTasks : c.tasks ? runHeadline : runCase;
     const r = await run(c, {
       sample, repoRoot, work: join(work, `run-${n}`), bin, ...opts, baseline, personal,
       budgetUsd: Number(values['budget-usd']), log: console.log,

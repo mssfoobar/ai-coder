@@ -24,7 +24,8 @@ export function loadCase(dir) {
     // A headline case: tasks, each with a hidden test, around a convert case.
     const sheet = existsSync(join(dir, 'answers.json')) ? JSON.parse(readFileSync(join(dir, 'answers.json'), 'utf8')) : {};
     const tasks = c.tasks.map((t) => ({ ...t, prompt: readFileSync(join(dir, t.instruction), 'utf8').trim(), hiddenPath: join(dir, t.hidden), answers: sheet[t.id] ?? [] }));
-    return { ...c, dir, tasks, convertCase: loadCase(join(dir, '..', c.convert)) };
+    // A starter task case has no convert case: aikit init makes its after phase.
+    return { ...c, dir, tasks, convertCase: c.convert ? loadCase(join(dir, '..', c.convert)) : null };
   }
   const answers = JSON.parse(readFileSync(join(dir, 'answers.json'), 'utf8'));
   // Only a case whose checks read reports has an answer key.
@@ -181,7 +182,7 @@ export async function runStep(step, ctx) {
 }
 
 // What a runner test passes to init: another pack and the stand-in scanner.
-function initPassThrough(env = process.env) {
+export function initPassThrough(env = process.env) {
   return Object.fromEntries(['AI_CODER_EVAL_INIT_PACK', 'AIKIT_SCANNER', 'FAKE_SCANNER_MODE', 'AIKIT_NPX'].filter((k) => env[k] !== undefined).map((k) => [k, env[k]]));
 }
 
