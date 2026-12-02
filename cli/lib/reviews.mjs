@@ -31,8 +31,9 @@ export function reviewStates(entry, files) {
 const shortHash = (h) => (h ? h.slice(0, 12) : 'none');
 const STATE = {
   // The skill hash, and so a review, leaves out metadata.json and the .git,
-  // __pycache__ and __pypackages__ folders: a hit there cannot be accepted.
-  missing: () => 'no file of that name among the skill\'s hashed files (metadata.json, .git, __pycache__ and __pypackages__ are never hashed, so a hit there cannot be accepted)',
+  // __pycache__ and __pypackages__ folders: a hit there cannot be accepted. A
+  // skill at its repository's root holds only the files it lists.
+  missing: () => 'no file of that name among the skill\'s hashed files (metadata.json, .git, __pycache__ and __pypackages__ are never hashed, so a hit there cannot be accepted; a skill at its repository\'s root holds only the files it lists in files)',
   case: (r) => `another file differs from it only in letter case (${r.twins.join(', ')}), and the scanner would apply the review to both; rename one`,
 };
 export const describe = (r) => `${r.list} ${r.what} in ${r.file}: ${STATE[r.state]?.(r) ?? `reviewed ${shortHash(r.recorded)}, now ${shortHash(r.current)}`}`;

@@ -23,7 +23,7 @@ test('a valid manifest loads', () => {
 
 test('the real registry/manifest.json loads', () => {
   const m = loadManifest(join(ROOT, 'registry', 'manifest.json'));
-  assert.deepEqual(m.skills.map((s) => s.kind), ['own', 'own', 'own', 'own', 'outside', 'outside', 'outside']);
+  assert.deepEqual(m.skills.map((s) => s.kind), ['own', 'own', 'own', 'own', 'outside', 'outside', 'outside', 'outside']);
 });
 
 const refused = [
@@ -54,7 +54,7 @@ test('refused: a duplicate name', () => {
 });
 
 test('refused: an unknown version, no skills, or a registry that is not a GitHub address', () => {
-  assert.throws(() => parseManifest(manifest([entry()], { version: 3 })), /version/);
+  assert.throws(() => parseManifest(manifest([entry()], { version: 4 })), /version/);
   assert.throws(() => parseManifest(manifest([])), /skills/);
   assert.throws(() => parseManifest(manifest([entry()], { registry: 'https://example.com/x.git' })), /registry/);
 });

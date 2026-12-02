@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "skills": {
+    "humanizer": {
+      "hash": "da62d0b74236d4d03ed4679e2753e9b6f873ed6db6e29254a4bc11179a292618",
+      "pack": "manifest.json",
+      "source": "https://github.com/blader/humanizer.git",
+      "commit": "b48c832f0f809c1b5658edbb838c2521b72f2413",
+      "path": "."
+    }
+  }
+}

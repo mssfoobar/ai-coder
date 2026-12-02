@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fetchAtPin } from './fetch.mjs';
 import { hashFiles, sha256, skillFiles } from './hash.mjs';
-import { checkSkillName, selectSkills } from './manifest.mjs';
+import { checkSkillName, ROOT, selectSkills } from './manifest.mjs';
 import { resolvePack } from './resolve.mjs';
 import { scanSkill } from './scan.mjs';
 import { requireReviewed } from './reviews.mjs';
@@ -21,15 +21,19 @@ const LICENCE_FILE = /^(licen[cs]e|copying)(\.(md|txt))?$/i;
 export const bundleFileName = (version, name) => `${name ?? 'skills'}-${version}.tar`;
 
 // The licence text that travels with a skill: a licence file in the skill folder,
-// else at the repository root. An outside skill without one is refused; for our
-// own skills the bundle records that there is none. A symlink is never read: it
-// could point at any file on the machine building the bundle.
-function licenceText(entry, skillDir, repoRoot) {
-  for (const dir of [skillDir, repoRoot]) {
+// else at the repository root. A skill at the repository root has only its
+// listed files, so its licence file must be one of them. An outside skill
+// without one is refused; for our own skills the bundle records that there is
+// none. A symlink is never read: it could point at any file on the machine
+// building the bundle.
+function licenceText(entry, skillDir) {
+  const root = entry.path === ROOT;
+  const dirs = root ? [skillDir] : [skillDir, skillDir.slice(0, skillDir.length - entry.path.length - 1)];
+  for (const dir of dirs) {
     const found = readdirSync(dir).filter((f) => LICENCE_FILE.test(f) && lstatSync(join(dir, f)).isFile()).sort()[0];
     if (found) return readFileSync(join(dir, found));
   }
-  if (entry.kind === 'outside') throw new Error('an outside skill must carry its licence file');
+  if (entry.kind === 'outside') throw new Error(`an outside skill must carry its licence file${root ? ' (a skill at the repository root must list it in files)' : ''}`);
   return Buffer.from(`No licence file at ${entry.source} ${entry.commit}.\nThe manifest records: ${entry.licence}\n`);
 }
 
@@ -61,8 +65,7 @@ export function checkEntry(entry, { work, scanner, env }) {
 
 function processEntry(entry, { work, repo, scanner, env }) {
   const { dir, files, hash, scan } = checkEntry(entry, { work, scanner, env });
-  const repoRoot = dir.slice(0, dir.length - entry.path.length - 1);
-  const licence = licenceText(entry, dir, repoRoot);
+  const licence = licenceText(entry, dir);
   const at = `skills/${entry.kind}/${entry.name}`;
   copySkill(files, join(repo, at));
   mkdirSync(join(repo, 'licences'), { recursive: true });
@@ -153,8 +156,10 @@ export function buildBundle({ packFile, manifestFile, version, outDir, skills = 
     checkTreeHashes(gitBundle, version, done.map((d) => d.snapshot), work, gitEnv);
 
     const snapshot = {
-      // Format 2: a snapshot may carry a used pack's accepted hits, whatever the root's format.
-      version: 2, ...(manifest.name ? { name: manifest.name } : {}), registry: manifest.registry, tag: version, commit, builtBy: `${NAME} ${VERSION}`,
+      // Format 2: a snapshot may carry a used pack's accepted hits, whatever the
+      // root's format. Format 3 only when a skill has `files`, so a bundle with
+      // no root skill still reads on an older version of this tool at a site.
+      version: done.some((d) => d.snapshot.files) ? 3 : 2, ...(manifest.name ? { name: manifest.name } : {}), registry: manifest.registry, tag: version, commit, builtBy: `${NAME} ${VERSION}`,
       skills: done.map((d) => d.snapshot), ...(manifest.prerequisites ? { prerequisites: manifest.prerequisites } : {}),
     };
     const entries = [

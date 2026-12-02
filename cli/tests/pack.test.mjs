@@ -30,7 +30,7 @@ test('a full pack loads: name, uses, own skills with and without pins, prerequis
 });
 
 test('registry/manifest.json loads as a pack', () => {
-  assert.deepEqual(loadManifest(join(ROOT, 'registry', 'manifest.json')).skills.map((s) => s.kind), ['own', 'own', 'own', 'own', 'outside', 'outside', 'outside']);
+  assert.deepEqual(loadManifest(join(ROOT, 'registry', 'manifest.json')).skills.map((s) => s.kind), ['own', 'own', 'own', 'own', 'outside', 'outside', 'outside', 'outside']);
 });
 
 for (const file of ['aoh.pack.json', 'field-manager.pack.json']) {
@@ -58,9 +58,9 @@ test('format 2 loads accepted hits and a version pattern; format 1 refuses both 
   assert.throws(() => parseManifest(tool), /prerequisites\[0\] \(Go\): "versionPattern" needs format version 2/);
 });
 
-test('refused: a format version that is not 1 or 2', () => {
-  assert.throws(() => parseManifest({ ...fullPack(), version: 3 }), /version: must be one of 1, 2/);
-  assert.throws(() => parseManifest({ ...fullPack(), version: '2' }), /version: must be one of 1, 2/);
+test('refused: a format version that is not 1, 2 or 3', () => {
+  assert.throws(() => parseManifest({ ...fullPack(), version: 4 }), /version: must be one of 1, 2, 3/);
+  assert.throws(() => parseManifest({ ...fullPack(), version: '2' }), /version: must be one of 1, 2, 3/);
 });
 
 const badV2 = [
