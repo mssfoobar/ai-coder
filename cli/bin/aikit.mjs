@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // The entry point: built-in commands first, then the plug.
+import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { mkdtempSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,8 +10,10 @@ import { checkPack, todoList } from '../lib/check.mjs';
 import { fileHashes, hashFiles, skillFiles } from '../lib/hash.mjs';
 import { describe, listReviews } from '../lib/reviews.mjs';
 import { importBundle } from '../lib/import.mjs';
+import { askMissing, DEFAULT_PACK, FORGES, initRepo } from '../lib/init.mjs';
 import { installPack } from '../lib/install.mjs';
 import { NAME, VERSION, envName, EXTENSION_PREFIX } from '../lib/name.mjs';
+import { shellWord } from '../lib/shell.mjs';
 import { COMMAND_NAME, findExtension, listExtensions, runExtension } from '../lib/plug.mjs';
 import { importTool, packTool } from '../lib/tool.mjs';
 
@@ -47,6 +50,52 @@ const check = {
     const r = checkPack(resolve(o.pack));
     console.log(o.json ? JSON.stringify(r, null, 2) : todoList(r).join('\n'));
     if (!r.ok) process.exitCode = 1;
+  },
+};
+
+// A new repository with the kit set up and no stack chosen. On a terminal it
+// asks for what no flag gave; with --yes, or not on a terminal, it asks
+// nothing and a missing --purpose is a usage error.
+const init = {
+  usage: 'init <folder> [--purpose <one sentence>] [--forge github|none] [--owner <who, and how to reach them>] [--yes] [--no-openspec] [--pack <file>]',
+  options: { purpose: { type: 'string' }, owner: { type: 'string' }, forge: { type: 'string' }, yes: { type: 'boolean' }, 'no-openspec': { type: 'boolean' }, pack: { type: 'string' } },
+  required: [],
+  positionals: 1,
+  interactive: (o) => !o.yes && process.stdin.isTTY && process.stdout.isTTY,
+  usageCheck: (o) => {
+    if (o.forge !== undefined && !FORGES.includes(o.forge)) return `--forge is ${FORGES.join(' or ')}`;
+    if (!init.interactive(o) && !o.purpose?.trim()) return 'say what the repository is for with --purpose (nothing is asked with --yes or off a terminal)';
+    return null;
+  },
+  run: async (o, [dir]) => {
+    let answers = o;
+    if (init.interactive(o)) {
+      const rl = createInterface({ input: process.stdin, output: process.stdout });
+      try {
+        answers = await askMissing(o, (q) => rl.question(q));
+      } finally {
+        rl.close();
+      }
+    }
+    const r = initRepo({
+      dir, purpose: answers.purpose, owner: answers.owner, forge: answers.forge ?? 'github', openspec: o['no-openspec'] !== true,
+      npx: process.env[envName('NPX')] || 'npx', packFile: o.pack ? resolve(o.pack) : DEFAULT_PACK,
+      scanner: process.env[envName('SCANNER')] || undefined, log: (line) => console.log(line),
+    });
+    for (const x of r.skills) console.log(`${x.action.padEnd(9)} ${x.name} (${x.pack})`);
+    console.log(r.committed
+      ? `\n${r.dir} is ready: one commit on main (${r.commit.slice(0, 12)}).`
+      : `\n${r.dir} is ready, but nothing is committed: ${r.notCommitted}\nThe files are staged. Set your git name and email, then: git commit -m "chore: start the repository with ${NAME} init"`);
+    console.log([
+      '',
+      'Next:',
+      `  cd ${shellWord(r.dir)} && ./check`,
+      '  When you choose a language, add its test command to ./check.',
+      ...(r.openspec ? [] : ['  OpenSpec is not set up: the specify-changes skill sets it up when a change first needs a specification.']),
+      r.forge === 'github'
+        ? '  When you push it to GitHub, protect main: require a pull request with one approval, and the check job to pass.'
+        : '  Point your CI at ./check, and protect main: require a pull request with one approval.',
+    ].join('\n'));
   },
 };
 
@@ -144,6 +193,7 @@ const BUILT_INS = {
       },
     },
   },
+  init,
   hash,
   check,
 };
@@ -178,7 +228,8 @@ function runCommand(sub, rest) {
   const wrong = sub.usageCheck?.(parsed.values);
   if (wrong) fail(`${wrong}\nUsage: ${NAME} ${sub.usage}`, 2);
   try {
-    sub.run(parsed.values, parsed.positionals);
+    const done = sub.run(parsed.values, parsed.positionals);
+    if (done instanceof Promise) done.catch((error) => fail(error.message));
   } catch (error) {
     fail(error.message);
   }

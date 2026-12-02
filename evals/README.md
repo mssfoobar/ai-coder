@@ -360,6 +360,25 @@ To grade a saved run's task again:
 node evals/cases/parcel-tracker-headline/tests/test.mjs <work dir>/run-1 --case parcel-tracker-share [--result <file>]
 ```
 
+### starter
+
+A new repository with no stack. The runner makes it with the real
+`aikit init` from an empty folder (the kit's own pack, the real scanner and
+the network; no tokens), copies in the assessment as the README tells a team
+to, then runs one assessment in a new session with the sentence the site
+gives.
+
+| Check | Passes when |
+| --- | --- |
+| `starter-init` | `aikit init --forge github` made one commit holding its own files, its install record, the installed skills and OpenSpec's set-up, and nothing else; `openspec/config.yaml` is committed and no skill was added to the folders agents read for every project; none of init's files names a platform; `./check` passes on the result |
+| `report-valid` | As in `parcel-tracker-context` |
+| `asked-scope-first` | As in `parcel-tracker-context` |
+| `starter-claims` | The answer key holds: `agents_md`, `secrets_kept_out`, `agent_sandboxing`, `pr_templates` and `issue_templates` pass, as init claims; `tests_runnable` and `one_command_setup` fail, since a repository with no stack has nothing to test or start. Keying the two failures shows the assessor is not flattered |
+
+`evals/tests/starter.test.mjs` runs it with a pack of the kit's skills in a
+scratch repository and the stand-in scanner (`AI_CODER_EVAL_INIT_PACK`,
+`AIKIT_SCANNER`; a real run refuses the first).
+
 ## Samples
 
 Samples are written for the purpose or public. Every transcript goes to

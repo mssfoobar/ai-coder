@@ -1,0 +1,25 @@
+#!/bin/sh
+# The one command that checks this repository. People, agents and CI all run
+# it; it must pass before a commit. Add each kind of check you adopt (tests, a
+# linter) at the end, so everyone runs it.
+set -eu
+cd "$(dirname "$0")"
+
+# No file over 1 MB: a large file slows every clone, and nobody can review it.
+# Tracked files and new ones git does not ignore. -z keeps each name as it is
+# (git would quote one with a space, a quote or a non-ASCII letter); a name
+# with a line break in it is not covered.
+limit=1048576
+# Stop here if git cannot list the files: a check that cannot look must fail.
+git rev-parse --git-dir >/dev/null
+big=$(git ls-files -z --cached --others --exclude-standard | tr '\0' '\n' | while IFS= read -r f; do
+  if [ -f "$f" ] && [ "$(wc -c < "$f")" -gt "$limit" ]; then printf '%s\n' "$f"; fi
+done)
+if [ -n "$big" ]; then
+  printf 'check: these files are over 1 MB; keep them out of the repository:\n%s\n' "$big" >&2
+  exit 1
+fi
+
+# Tests: no test command yet. Add yours here.
+echo "check: no test command yet; add one to ./check"
+echo "check: passed"
