@@ -154,7 +154,7 @@ test('the pages in the way on are the sidebar\'s pages, in the same order', asyn
   // the order of its own pages from sidebars.ts. They must agree. (Node 22.18+ strips the types from
   // sidebars.ts on import.)
   const { default: sidebars } = await import(join(build, '..', 'sidebars.ts'));
-  const slugs = { index: '/', assess: '/assess', 'set-up': '/set-up', specify: '/specify', share: '/share' };
+  const slugs = { index: '/', new: '/new', assess: '/assess', 'set-up': '/set-up', specify: '/specify', share: '/share' };
   const stages = read(join(build, '..', 'src/data/stages.ts'));
   const block = /export const pages = \[([\s\S]*?)\] as const;/.exec(stages)?.[1] ?? '';
   const paths = [...block.matchAll(/path: '([^']+)'/g)].map((m) => m[1]);

@@ -346,6 +346,9 @@ html:not(.docs-doc-id-index) .onward { max-width: var(--measure); }
   padding: calc(var(--ifm-navbar-height) + 2.25rem) 1.5rem 3rem var(--gutter); font-family: var(--frame);
 }
 .rail-top { display: inline-block; font-weight: 600; font-size: 1rem; margin: 0 0 1.25rem; }
+/* The side page for a new repository: under Start here, off the stairs. */
+.rail-side { display: block; font-size: 0.9375rem; font-weight: 500; margin: -0.75rem 0 1.25rem; color: var(--ink-2); }
+.rail-side[aria-current='page'] { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .rail .stairs { max-width: 11rem; margin-bottom: 1.1rem; }
 .route { list-style: none; margin: 0 0 0 -0.5rem; padding: 0; }
 .route a, .route .later { display: grid; grid-template-columns: 1.5rem 1fr; column-gap: 0.7rem; align-items: center;
@@ -444,6 +447,22 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--code-edge); }
 .markdown td { padding: 0.6rem 0.75rem 0.6rem 0; border: 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
 .markdown tr { border: 0; background: none; }
 .markdown td[align='right'], .markdown th[align='right'] { font-variant-numeric: tabular-nums; }
+
+/* The new-repository page's two tables: a long file name wraps after a slash, and on a
+   phone each row stacks, name above words, so the page never runs past the screen. */
+.markdown .init-files td:first-child { width: 40%; }
+.markdown .init-files td:first-child code { overflow-wrap: break-word; }
+.markdown .day-zero td:nth-child(2) { white-space: nowrap; font-weight: 700; }
+@media (max-width: 640px) {
+  .markdown table.init-files, .markdown table.init-files tbody, .markdown table.day-zero, .markdown table.day-zero tbody { display: block; }
+  /* The headers stay for screen readers, hidden only from sight; the roles in Facts.tsx keep the table's meaning. */
+  .markdown .init-files thead, .markdown .day-zero thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  .markdown .init-files tr, .markdown .day-zero tr { display: block; padding: 0.7rem 0; border-bottom: 1px solid var(--rule); }
+  .markdown .init-files td, .markdown .day-zero td { display: block; width: auto; padding: 0; border: 0; }
+  .markdown .init-files td + td, .markdown .day-zero td + td { margin-top: 0.3rem; }
+  .markdown .day-zero td:first-child { font-weight: 700; }
+  .markdown .day-zero td:nth-child(2) { font-weight: 400; color: var(--ink-2); }
+}
 
 /* Table numbers and the total row */
 .markdown td.n, .markdown th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 0; }

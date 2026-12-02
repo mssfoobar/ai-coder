@@ -41,7 +41,7 @@ function explainers(file) {
   });
 }
 
-const placed = { 'index.html': ['change-flow'], 'set-up.html': ['reads-when'], 'share.html': ['share-flow'] };
+const placed = { 'index.html': ['change-flow'], 'new.html': ['init-flow'], 'set-up.html': ['reads-when'], 'share.html': ['share-flow'] };
 const all = () => Object.keys(placed).flatMap((file) => explainers(file).map((e) => ({ file, ...e })));
 
 test('each explainer is on the page whose words it explains, and on no other', () => {
@@ -59,7 +59,13 @@ test('each picture says in words what it shows: a title, a full description and 
     assert.ok(e.desc.length >= 150 && e.desc.endsWith('.'), `${e.id}: the description is ${e.desc.length} characters`);
     assert.ok(e.caption.length >= 120, `${e.id}: the caption is ${e.caption.length} characters`);
     // A reader who cannot see the picture gets every step from the description.
-    for (const word of e.id === 'change-flow' ? ['specification', 'say yes', 'CI', 'merges'] : e.id === 'share-flow' ? ['pack', 'merge commit', 'installs', 'nothing is written'] : ['root', 'folder', 'skill', 'never loaded']) {
+    const words = {
+      'change-flow': ['specification', 'say yes', 'CI', 'merges'],
+      'share-flow': ['pack', 'merge commit', 'installs', 'nothing is written'],
+      'reads-when': ['root', 'folder', 'skill', 'never loaded'],
+      'init-flow': ['AGENTS.md', './check', 'settings', 'templates', 'skills', 'touches what others depend on', 'specification', 'branch', 'test first', 'merge'],
+    }[e.id];
+    for (const word of words) {
       assert.ok(e.desc.includes(word), `${e.id}: the description does not mention "${word}"`);
     }
   }
@@ -91,6 +97,7 @@ test('the key names only the marks its picture uses', () => {
   assert.deepEqual(byId['change-flow'].key, ['The number of the stage this step comes from', 'A person decides']);
   assert.deepEqual(byId['share-flow'].key, ['A person decides', 'It stops here']);
   assert.deepEqual(byId['reads-when'].key, []);
+  assert.deepEqual(byId['init-flow'].key, ['A person decides']);
   // A picture with a stage's mark in it explains the mark, and only such a picture does.
   for (const e of all()) assert.equal(e.marks.length > 0, e.key.includes('The number of the stage this step comes from'), e.id);
 });
@@ -148,4 +155,24 @@ test('the pictures name the kit\'s files and command as the skills do', () => {
   const [reads] = explainers('set-up.html');
   assert.deepEqual(reads.lanes, ['When a session starts', 'When the agent reads a file in a folder', 'When one kind of job comes up']);
   assert.deepEqual(reads.names, ['AGENTS.md at the root', "That folder's AGENTS.md", 'A skill', 'Your documents']);
+});
+
+test('the new-repository picture shows what init writes, then how the agent works, and the words beside it give the counts', () => {
+  const [flow] = explainers('new.html');
+  assert.deepEqual(flow.lanes, ['What aikit init writes', 'Then AGENTS.md asks the agent to']);
+  const html = read(join(build, 'new.html'));
+  const section = text(html.slice(html.indexOf('id="measured"'), html.indexOf('id="next"')));
+  const task = JSON.parse(readFileSync(join(repository, 'evals/results', EVAL_SETS.starterTask, 'starter-task/summary.json'), 'utf8'));
+  const said = (value) => value.replace('/', ' of ');
+  for (const [phase, grade] of [['after', 'test-first'], ['after', 'check-wired'], ['after', 'on-a-branch'], ['before', 'test-first']]) {
+    assert.ok(section.includes(said(task[phase].grades[grade])), `${grade} ${phase}`);
+  }
+});
+
+test('the new-repository picture sits beside the words about what changes for the agent', () => {
+  const html = read(join(build, 'new.html'));
+  const figure = html.indexOf('<figure class="explain">');
+  const heading = html.indexOf('id="measured"');
+  const next = html.indexOf('id="next"');
+  assert.ok(heading > 0 && figure > heading && figure < next, 'the picture is not in "What changes for the agent"');
 });
