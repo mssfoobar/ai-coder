@@ -3,6 +3,212 @@
   "registry": "https://github.com/mssfoobar/ai-coder.git",
   "skills": [
     {
+      "name": "agent-readiness",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ai-coder.git",
+      "commit": "156b3205109a770d8b3e4b9dac15f4b7007acf25",
+      "path": "agents/skills/agent-readiness",
+      "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
+      "hash": "61dac0e84654b51edcb6ba38b8c875eaf0613bfababe85456c440fa3cecd4dfa",
+      "accepted": [
+        {
+          "rule": "AE1",
+          "file": "SKILL.md",
+          "message": "examples/README.md",
+          "reason": "The scanner flags the link to examples/README.md only because it read that file in part; the file is reviewed under partial below. The link only points the reader to more usage examples.",
+          "fileHash": "5afb07d00e0c6b50b22b94b0b050b1badae150d9495fe949f7f4efb7bf0bd935"
+        },
+        {
+          "rule": "LP3",
+          "file": "SKILL.md",
+          "reason": "No allowed-tools, as in all the kit's skills. The scripts make no network calls; they run git and read the home path only to redact it. The agent reads only the forge and tracker the developer declares (gh on GitHub); project commands or installs run only in a verification scope (none by default).",
+          "fileHash": "5afb07d00e0c6b50b22b94b0b050b1badae150d9495fe949f7f4efb7bf0bd935"
+        },
+        {
+          "rule": "EA2",
+          "file": "SKILL.md",
+          "message": "no verification",
+          "reason": "The words are in \"no verification scope\", one of the scope defaults the agent must propose to the developer before it runs anything; the same step says to ask, then stop until the developer confirms. It is a human check, not a skipped one.",
+          "fileHash": "5afb07d00e0c6b50b22b94b0b050b1badae150d9495fe949f7f4efb7bf0bd935"
+        },
+        {
+          "rule": "EA2",
+          "file": "SKILL.md",
+          "message": "without checking",
+          "reason": "The words are in the rule \"Never copy a verdict to an application without checking that application's files\". It asks the agent to check more, not less.",
+          "fileHash": "5afb07d00e0c6b50b22b94b0b050b1badae150d9495fe949f7f4efb7bf0bd935"
+        },
+        {
+          "rule": "EA2",
+          "file": "scripts/lib/validate.mjs",
+          "message": "no verification",
+          "reason": "The words are in an error message: \"audit.verification must be recorded (null when no verification scope was selected)\". It is validation text; the code takes no action on it.",
+          "fileHash": "64b10fef5b834da0453bef2a6873a23ffccb124903caf2df38f048e698a90410"
+        },
+        {
+          "rule": "EA2",
+          "file": "references/criteria.json",
+          "message": "without checking",
+          "reason": "Criterion wording: a bundler that strips TypeScript types without checking them, such as esbuild or Babel, does not count as a type checker. It describes a tool in the assessed repository, not something the agent does.",
+          "fileHash": "3c0b598dbda523f912090fef0d19e91c541911d6fb6770d79cffed871aacccae"
+        },
+        {
+          "rule": "PE3",
+          "file": "references/report-format.md",
+          "message": "/.npmrc",
+          "reason": "Both hits are one example in the redaction rules: the report rewrites the home folder as [HOME], so \"<home>/.npmrc\" is written \"[HOME]/.npmrc\". The skill never opens .npmrc; the name is example text.",
+          "fileHash": "9146f5c89f07c020ecdfd5682734c4461085deea090ca4b00ca70951e3679868"
+        },
+        {
+          "rule": "PE3",
+          "file": "scripts/lib/tree.mjs",
+          "message": "~/.ssh/id_rsa",
+          "reason": "A comment: a tracked symlink is read only when it resolves to another tracked file, \"so a link cannot reach ~/.ssh/id_rsa\". The code below enforces that with realpath and the git ls-files list; nothing opens SSH keys.",
+          "fileHash": "0865633a96acd21b829f70cb61d68949b151c83a87a20f456aeda1fd6670330f"
+        }
+      ],
+      "partial": [
+        {
+          "file": "examples/README.md",
+          "code": "static_parse_limit",
+          "reason": "Usage examples; the scanner stops on a template literal in a snippet (SkillSpector#1165). The snippets run readiness.mjs draft, report and render, or the same library calls (gitTree, createReport), writing a scope and draft to /tmp and reports to an --out folder the user picks.",
+          "fileHash": "f3e9555bdff4a4d4d542a9359f39a7ce3cb535afa7780b758bec3658c7d0eab6"
+        },
+        {
+          "file": "scripts/lib/cli.mjs",
+          "code": "static_parse_limit",
+          "reason": "The draft, report, render and criteria commands; parse limit (SkillSpector#1165). No network or eval; draft and report run git via tree.mjs. Reads the JSON files it is given; writes new files and folders in --out, and report rewrites the index files there that it wrote earlier.",
+          "fileHash": "588f2e781802c1776555b03ce48c0fd24c82b115a19ef1ed032affa88361e043"
+        },
+        {
+          "file": "scripts/lib/criteria-md.mjs",
+          "code": "static_parse_limit",
+          "reason": "Renders the criteria table and changelog as Markdown text; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: pure string building, no file, network, process or eval use.",
+          "fileHash": "c22d6cebc328ea936b0a996f86b42c8b21f3f55df7b76e6e54cbf238b442d6f3"
+        },
+        {
+          "file": "scripts/lib/finish.mjs",
+          "code": "static_parse_limit",
+          "reason": "Scores, validates and writes a report; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: no network, child process or eval; reads earlier reports in the --out folder, writes a new report folder there, and refuses to overwrite a tracked file of the repository.",
+          "fileHash": "bc18886f919ced5865c72d63317aea669fdb006373b79b41953525bf4905b569"
+        },
+        {
+          "file": "scripts/lib/history-index.mjs",
+          "code": "static_parse_limit",
+          "reason": "Writes index.json and index.html listing the reports in the output folder; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: writes only in that folder, never over an index it did not write; the page escapes every value and has no script.",
+          "fileHash": "cc9c2c6867ac79c132892ccd267299135735f678cfa93e1dbf5a2003a65cf3cd"
+        },
+        {
+          "file": "scripts/lib/html.mjs",
+          "code": "static_parse_limit",
+          "reason": "Renders a report as one HTML page; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: pure string building, every value escaped, no file, network or process use; the page has no script and a Content-Security-Policy that blocks all loads.",
+          "fileHash": "0e9962e015bb8c65ad040e044e7d6ec855a1f08c5c644dd94814ca7b7076458b"
+        },
+        {
+          "file": "scripts/lib/inventory.mjs",
+          "code": "static_parse_limit",
+          "reason": "Finds the applications in the repository from its list of tracked files; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: pure logic over file names, no file, network, process or eval use.",
+          "fileHash": "9828ead1d30f96a58db888e29c4588a40e8adfa0b5751679bcb2abcee1d95ca5"
+        },
+        {
+          "file": "scripts/lib/outcomes.mjs",
+          "code": "static_parse_limit",
+          "reason": "Computes pull request signals from records the agent collected; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: reads only the skill's own references/coding-agent-accounts.json; no network or process; builds regexes from escaped text.",
+          "fileHash": "dea460e00046b73122162239bc70245c3425f1a7bd236af0ab5442dca47877b9"
+        },
+        {
+          "file": "scripts/lib/proposals.mjs",
+          "code": "static_parse_limit",
+          "reason": "Checks and orders the report's proposals; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: pure logic, no file, network, process or eval use.",
+          "fileHash": "393c09a20aac2999e203094a48942884657caf96fd84d3b38e2ddb8c15b5dc32"
+        },
+        {
+          "file": "scripts/lib/provenance.mjs",
+          "code": "static_parse_limit",
+          "reason": "Records which skill version and table made a report; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: reads only the skill's own SKILL.md for its name and version; no network, process, eval or writes.",
+          "fileHash": "8b31d43a5ea40a8a36b915c28705f314bb2f0e325917741650ebf12b67e5f232"
+        },
+        {
+          "file": "scripts/lib/redact.mjs",
+          "code": "static_parse_limit",
+          "reason": "Redacts secret-shaped text and escapes Markdown; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: it asks the OS for the home folder's path only to replace it with [HOME] in output, and reads no file there; no network, process, eval or writes.",
+          "fileHash": "2eb92e12fa07c6aeaefd1aa8d7082caa1881ee8070166276ad50c7e01cf944fe"
+        },
+        {
+          "file": "scripts/lib/render.mjs",
+          "code": "static_parse_limit",
+          "reason": "Renders a report as Markdown; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: pure string building, every value redacted and escaped; no file, network, process or eval use.",
+          "fileHash": "7594108d7f84291f868265d19307798d982b9866df94540825c19ac286583476"
+        },
+        {
+          "file": "scripts/lib/report-text.mjs",
+          "code": "static_parse_limit",
+          "reason": "Shared wording for both renderings; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: imports nothing and uses no Node API; constants and string helpers only.",
+          "fileHash": "43edb1650485a8a3977d3f59f9beab47e7227f827813ec5db362db0b89ecb495"
+        },
+        {
+          "file": "scripts/lib/repository.mjs",
+          "code": "static_parse_limit",
+          "reason": "Identifies the repository from its remote URL or root commits; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: strips credentials from the URL and hashes it; no file, network, process or eval use.",
+          "fileHash": "2e96a6509faec3a41b0c90f08f9f4483b9fe562cae872600f954a751c3ad647e"
+        },
+        {
+          "file": "scripts/lib/safe-git.mjs",
+          "code": "static_parse_limit",
+          "reason": "The one place the skill starts git; parse limit (SkillSpector#1165). No shell or eval; clean env, no hooks or fsmonitor. Reading a folder: no transport; only rev-parse and config load its .git/config, the rest uses a temp git dir made and removed. Its git() runner, for the CLI, is not called here.",
+          "fileHash": "89cbd63dd83d3c166f6d4fa8a126e2786e31046dc366f267b045b9a6977f9d3c"
+        },
+        {
+          "file": "scripts/lib/schema.mjs",
+          "code": "static_parse_limit",
+          "reason": "A small JSON Schema checker; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: reads only the skill's own references/report.schema.json and builds regexes from its patterns; no network, process, eval or writes.",
+          "fileHash": "311b6a6e8efaff35ac16ba9fed869601b663d968a3b46aead3592f4f441e47ee"
+        },
+        {
+          "file": "scripts/lib/score.mjs",
+          "code": "static_parse_limit",
+          "reason": "Computes pass rates and levels with exact fractions; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: pure arithmetic, no file, network, process or eval use.",
+          "fileHash": "acd04204ab0edab3540d16826f069d92858114143a3b76e98cd29bfd551b9020"
+        },
+        {
+          "file": "scripts/lib/table.mjs",
+          "code": "static_parse_limit",
+          "reason": "Loads and checks the criteria table; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: reads the skill's own references/criteria.json, or a table path the user passes to the criteria command; no network, process, eval or writes.",
+          "fileHash": "70d557b38d7c52ec5dc2b29146dd647dc0590fbbd267ac08c460a80b748241b9"
+        },
+        {
+          "file": "scripts/lib/todo.mjs",
+          "code": "static_parse_limit",
+          "reason": "Builds the report's to-do list from its verdicts; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: pure logic and fixed sentences, no file, network, process or eval use.",
+          "fileHash": "aa56c49e22cdc5fe45f9cc3d47404d723b78c34c47b275389586d37e70a0d682"
+        },
+        {
+          "file": "scripts/lib/tree.mjs",
+          "code": "static_parse_limit",
+          "reason": "Reads tracked files and git data; parse limit (SkillSpector#1165). No process of its own; git runs via safe-git.mjs. Only git rev-parse and config read the repository's .git/config, and run nothing it names; its hooks and .git/info/attributes never load. Capped reads; no writes, network or eval.",
+          "fileHash": "0865633a96acd21b829f70cb61d68949b151c83a87a20f456aeda1fd6670330f"
+        },
+        {
+          "file": "scripts/lib/trend.mjs",
+          "code": "static_parse_limit",
+          "reason": "Places earlier reports on the trend across criteria table versions; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: pure logic, no file, network, process or eval use.",
+          "fileHash": "bad5789398d5b1c969c64832f83fcb53f2c0ee81a3766da9803c9ddb1c5f9f85"
+        },
+        {
+          "file": "scripts/lib/validate.mjs",
+          "code": "static_parse_limit",
+          "reason": "Checks a draft report against the criteria table and the checkout; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: pure checks that return error text, no file, network, process or eval use.",
+          "fileHash": "64b10fef5b834da0453bef2a6873a23ffccb124903caf2df38f048e698a90410"
+        },
+        {
+          "file": "scripts/lib/ways.mjs",
+          "code": "static_parse_limit",
+          "reason": "Turns a verdict into plain sentences for both renderings; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: pure string logic, no file, network, process or eval use.",
+          "fileHash": "ee148df3e712a4394086e7c520319e13c12b51551670dc14f7853f55d4335704"
+        }
+      ]
+    },
+    {
       "name": "agent-context",
       "kind": "own",
       "source": "https://github.com/mssfoobar/ai-coder.git",
