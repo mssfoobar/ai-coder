@@ -155,7 +155,7 @@
         {
           "file": "scripts/lib/safe-git.mjs",
           "code": "static_parse_limit",
-          "reason": "The one place the skill starts git; parse limit (SkillSpector#1165). No shell or eval; clean environment, no hooks or fsmonitor. Reading a folder: no transport; only rev-parse and config touch its .git, the rest uses a temp git dir made and removed. Its git() runner, for the CLI, is not called here.",
+          "reason": "The one place the skill starts git; parse limit (SkillSpector#1165). No shell or eval; clean env, no hooks or fsmonitor. Reading a folder: no transport; only rev-parse and config load its .git/config, the rest uses a temp git dir made and removed. Its git() runner, for the CLI, is not called here.",
           "fileHash": "89cbd63dd83d3c166f6d4fa8a126e2786e31046dc366f267b045b9a6977f9d3c"
         },
         {
