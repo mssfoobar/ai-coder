@@ -129,9 +129,10 @@ Agent Skills guide for tool makers recommends every tool scan it.
 | Cline | `.cline/skills`, `.clinerules/skills`, `.claude/skills` | Not listed |
 
 So keep a repository's skills in `.agents/skills`, and give Claude Code one
-link to the whole folder: `.claude/skills -> ../.agents/skills`. Claude Code
-finds nothing through a link to a folder of skill folders, or in a folder one
-level further down, so a skill kept elsewhere needs its own link inside
+link to the whole folder: `.claude/skills -> ../.agents/skills`. Inside the
+folder it reads, Claude Code looks one level deep only: it finds nothing
+through an entry that links to a folder of skills, or in a folder of skills
+one level further down. So a skill kept elsewhere needs its own link inside
 `.agents/skills`. The kit's `aikit skills install` and `aikit skills sync`
 write these links.
 

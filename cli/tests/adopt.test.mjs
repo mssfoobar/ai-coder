@@ -125,3 +125,23 @@ test('aikit adopt prints what moved and what to commit', (t) => {
   const again = spawnSync(process.execPath, [AIKIT, 'adopt', '--dir', dir], { encoding: 'utf8' });
   assert.match(again.stdout, /already uses the shared layout/);
 });
+
+test('a twin is dropped only when its bytes are the same: a .git folder or other line endings make it a clash', (t) => {
+  for (const [what, extra] of [
+    ['a .git folder', { '.claude/skills/team-notes/.git/HEAD': 'ref: refs/heads/main\n' }],
+    ['CRLF line endings', { '.claude/skills/team-notes/SKILL.md': skillMd('team-notes').replace(/\n/g, '\r\n') }],
+  ]) {
+    const dir = oldLayout(t);
+    writeFiles(dir, { '.agents/skills/team-notes/SKILL.md': skillMd('team-notes'), ...extra });
+    assert.throws(() => adoptRepo({ dir }), /team-notes both exist and differ/, what);
+    assert.ok(existsSync(join(dir, '.claude', 'skills', 'team-notes', 'SKILL.md')), what);
+  }
+});
+
+test('a Finder .DS_Store file does not stop adopt', (t) => {
+  const dir = oldLayout(t);
+  writeFiles(dir, { '.claude/skills/.DS_Store': 'x', '.agents/skills/.DS_Store': 'y' });
+  const r = adoptRepo({ dir });
+  assert.equal(r.state, 'folder');
+  assert.equal(readlinkSync(join(dir, '.claude', 'skills')), '../.agents/skills');
+});

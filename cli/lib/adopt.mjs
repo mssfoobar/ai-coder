@@ -11,16 +11,16 @@
 // 2. Move each entry of `.claude/skills` into `.agents/skills`. A link into
 //    `.agents/skills` (OpenSpec writes one per skill) is dropped: the shared
 //    folder already holds its skill. Another link keeps what it points at.
-//    A folder whose twin in `.agents/skills` has the same content is dropped.
+//    A folder whose twin in `.agents/skills` holds the same bytes is dropped,
+//    and so is Finder's `.DS_Store`.
 // 3. Remove the emptied `.claude/skills`. When it was a link to the
 //    project's own skills folder, that folder becomes the record's `own`.
 // 4. Sync (sync.mjs): the record moves, each tool gets its link, each own
 //    skill its link, and `.gitattributes` its line.
 //
 // It changes files only; the team reviews and commits them as one change.
-import { lstatSync, mkdirSync, readdirSync, readlinkSync, renameSync, rmdirSync, rmSync, symlinkSync } from 'node:fs';
+import { lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, rmdirSync, rmSync, symlinkSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { skillHash } from './hash.mjs';
 import { linkedPathProblem, SHARED, TOOLS } from './layout.mjs';
 import { syncSkills } from './sync.mjs';
 
@@ -38,13 +38,34 @@ function stat(at) {
 
 const inside = (root, p) => p === root || p.startsWith(root + sep);
 
-function sameSkill(a, b) {
-  try {
-    return skillHash(a) === skillHash(b);
-  } catch {
-    return false;
+// Every file under `dir`, by relative path, or null when it holds anything
+// but plain files and folders (a link, a socket).
+function filesIn(dir, prefix = '', out = new Map()) {
+  for (const e of readdirSync(join(dir, prefix), { withFileTypes: true })) {
+    const rel = prefix ? `${prefix}/${e.name}` : e.name;
+    if (e.isDirectory()) {
+      if (!filesIn(dir, rel, out)) return null;
+    } else if (e.isFile()) out.set(rel, join(dir, rel));
+    else return null;
   }
+  return out;
 }
+
+// The same bytes in the same files, everything included: dropping one copy
+// must lose nothing, so the skill hash (which leaves out .git and the like,
+// and line endings) is not enough here.
+function sameBytes(a, b) {
+  const fa = filesIn(a);
+  const fb = filesIn(b);
+  if (!fa || !fb || fa.size !== fb.size) return false;
+  for (const [rel, file] of fa) {
+    if (!fb.has(rel) || !readFileSync(file).equals(readFileSync(fb.get(rel)))) return false;
+  }
+  return true;
+}
+
+// Finder's folder notes, never a skill.
+const FINDER = '.DS_Store';
 
 /**
  * What adopting the project in `dir` would do, without doing it:
@@ -93,8 +114,12 @@ export function planAdopt({ dir, own }) {
       moves.push({ name: e.name, kind: 'relink', from, to, target: posix(relative(shared, target)) });
       continue;
     }
+    if (e.name === FINDER && e.isFile()) {
+      moves.push({ name: null, kind: 'drop', from });
+      continue;
+    }
     if (there) {
-      if (e.isDirectory() && there.isDirectory() && sameSkill(from, to)) moves.push({ name: e.name, kind: 'drop', from });
+      if (e.isDirectory() && there.isDirectory() && sameBytes(from, to)) moves.push({ name: e.name, kind: 'drop', from });
       else clashes.push(`${posix(join(OLD, e.name))} and ${posix(join(SHARED, e.name))} both exist and differ; keep one`);
       continue;
     }
