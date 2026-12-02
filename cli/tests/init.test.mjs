@@ -265,10 +265,11 @@ test('the pull-request template asks what changed, why, how it was checked and w
   for (const h of ['## What changed', '## Why', '## How it was checked', '## Not checked']) assert.ok(text.includes(h), h);
 });
 
-test('.claude/settings.json denies reading .env files and asks before git push', LIMIT, (t) => {
+test('.claude/settings.json denies reading any .env file and asks before git push', LIMIT, (t) => {
   const { dir } = init(t);
   const settings = JSON.parse(readFileSync(join(dir, '.claude', 'settings.json'), 'utf8'));
-  assert.deepEqual(settings.permissions.deny, ['Read(./.env)', 'Read(./.env.*)']);
+  // Every .env file in the repository, as .gitignore keeps every one out of commits.
+  assert.deepEqual(settings.permissions.deny, ['Read(**/.env)', 'Read(**/.env.*)']);
   assert.deepEqual(settings.permissions.ask, ['Bash(git push:*)']);
 });
 
