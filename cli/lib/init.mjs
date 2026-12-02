@@ -22,7 +22,7 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync,
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { installPack } from './install.mjs';
-import { runGit } from './git.mjs';
+import { runGit, runGitBytes, unknownLocalConfig } from './git.mjs';
 import { NAME } from './name.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -152,8 +152,25 @@ export function initRepo({ dir, purpose, owner, forge = 'github', openspec = tru
   const assess = 'To set up AI Coder in a repository that already exists, assess it first with the agent-readiness skill.';
   if (before && before.some((e) => e !== '.git')) throw new Error(`${full} is not empty; ${NAME} init starts a new repository. ${assess}`);
   const git = (args, opts = {}) => runGit(args, { cwd: full, env, ...opts });
-  if (before?.includes('.git') && git(['rev-parse', '--verify', '-q', 'HEAD'], { allowFail: true }).status === 0) {
-    throw new Error(`${full} is a repository that already has commits. ${assess}`);
+  // A .git that was here before init is one init did not make. Its config can
+  // name a program for git to run when init adds and commits, so anything
+  // beyond a plain new repository's settings is refused, by name.
+  if (before?.includes('.git')) {
+    const odd = unknownLocalConfig(full, { env });
+    const renew = `remove the .git folder and let ${NAME} init make a new one`;
+    if (odd.length) throw new Error(`${join(full, '.git')} has git settings that ${NAME} init does not take from a .git it did not make: ${odd.join(', ')}. Remove them, or ${renew}`);
+    // Its hooks would run on the developer's first commit after init. Only the samples git ships are left alone.
+    const hooksDir = join(resolve(full, git(['rev-parse', '--git-common-dir']).stdout), 'hooks');
+    const hooks = (contents(hooksDir) ?? []).filter((name) => !name.endsWith('.sample'));
+    if (hooks.length) throw new Error(`${hooksDir} has hooks that ${NAME} init does not take from a .git it did not make: ${hooks.sort().join(', ')}. Remove them, or ${renew}`);
+    // Files already staged would ride into init's commit, on disk or not (an entry can be marked to be left alone).
+    // Read as bytes, untrimmed: a staged name may be nothing but a space.
+    const staged = runGitBytes(['ls-files', '--cached', '-z'], { cwd: full, env }).toString('utf8').split('\0').filter(Boolean);
+    if (staged.length) throw new Error(`${join(full, '.git')} already has files staged, which ${NAME} init does not take from a .git it did not make: ${staged.slice(0, 5).map((name) => JSON.stringify(name)).join(', ')}${staged.length > 5 ? ', ...' : ''}. To start over, ${renew}`);
+    // Any branch or tag, not only the one HEAD names: init's commit must be the repository's first.
+    if (git(['rev-parse', '--verify', '-q', 'HEAD'], { allowFail: true }).status === 0 || git(['for-each-ref', '--count=1']).stdout !== '') {
+      throw new Error(`${full} is a repository that already has commits. ${assess}`);
+    }
   }
 
   // Undo on failure: everything init added before the commit.

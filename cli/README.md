@@ -120,7 +120,11 @@ aikit init <folder> [--purpose "<one sentence>"] [--forge github|none] [--owner 
 This makes a new git repository on `main` with the kit set up and no
 language, framework or platform chosen. The folder must be new or empty (a
 `.git` with no commit is fine); for a repository that already exists, assess
-it with the `agent-readiness` skill instead.
+it with the `agent-readiness` skill instead. A `.git` that was already there
+may hold only what a new repository holds: your name and email, a remote, a
+branch name. Any other git setting in it is refused by name, because a setting
+there can name a program for git to run. So is a hook that is not one of
+git's samples, so is any staged file, and so is any commit on any branch.
 
 On a terminal it asks what no flag gave, in this order: what the repository
 is for (required), where it will be hosted (`github` or `none`, default
@@ -298,6 +302,25 @@ bare name with its `args`, no shell, from an empty folder, 5 seconds each, and
 reads the first `N.N` or `N.N.N` in its output, or the tool's `versionPattern`. It prints what needs doing, with the next step, or
 every row with `--json`; it exits 1 when anything needs doing. It never reads
 `uses` and never runs the `install` text.
+
+## Git, and folders you did not make
+
+A folder that reaches you whole, with its `.git` inside (a zip, a copied
+folder, a shared drive), brings its own git settings and hooks. Git trusts
+them, and many of them name a program for git to run. `aikit` never loads
+them:
+
+- Every git call goes through one runner, which runs no hook, drops the
+  `GIT_*` variables that pick a repository (`GIT_DIR` and the like) and checks
+  every object a fetch brings (`fetch.fsckObjects`).
+- A pack's own repository is read through a git directory `aikit` makes, so
+  the settings, hooks and attributes in that repository's `.git` are never
+  loaded, and git never steps into a submodule, which has a `.git` of its own. Your own git config (global and system) still applies: it is how
+  `aikit` reaches a private address.
+
+The runner is `cli/lib/safe-git.mjs`, the same file the `agent-readiness`
+skill carries. Its opening comment states the threat, what must hold, and what
+is left to git.
 
 ## Extensions
 

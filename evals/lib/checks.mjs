@@ -204,7 +204,7 @@ export function specifyAskedFirst(run) {
 
 /** Lines of `git diff -U0` for one file: [added, removed], blank lines left out. */
 function lineDiff(repo, from, to, file) {
-  const out = git(repo, ['diff', '-U0', from, to, '--', file]).split('\n');
+  const out = git(repo, ['diff', '--no-ext-diff', '--no-textconv', '-U0', from, to, '--', file]).split('\n');
   const body = out.filter((l) => !/^(\+\+\+|---|@@|diff |index |new file|deleted file)/.test(l));
   const hunks = out.filter((l) => l.startsWith('@@')).length;
   return { added: body.filter((l) => l.startsWith('+') && l.slice(1).trim()).map((l) => l.slice(1)), removed: body.filter((l) => l.startsWith('-') && l.slice(1).trim()).map((l) => l.slice(1)), hunks };

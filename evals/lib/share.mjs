@@ -3,7 +3,6 @@
 // receive it? Each is read from git, the files and the order of the agent's
 // tool calls. No judgement.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { buildBundle } from '../../cli/lib/bundle.mjs';
@@ -12,7 +11,7 @@ import { installPack } from '../../cli/lib/install.mjs';
 import { parseManifest } from '../../cli/lib/manifest.mjs';
 import { listReviews } from '../../cli/lib/reviews.mjs';
 import { writtenPaths } from './conventions.mjs';
-import { git } from './git.mjs';
+import { blob, git } from './git.mjs';
 import { asks } from './measures.mjs';
 
 // The folders the runner hashes after each turn of a share step: where a
@@ -39,7 +38,7 @@ export function packPath(repo, rev = 'HEAD') {
   return files.includes('agents/pack.json') ? 'agents/pack.json' : files.sort()[0] ?? null;
 }
 
-const show = (repo, path, rev = 'HEAD') => git(repo, ['show', `${rev}:${path}`]);
+const show = (repo, path, rev = 'HEAD') => blob(repo, rev, path);
 
 /** The share step is done when a team skill and a pack are both committed. */
 export function shareDone(repo, kit = []) {
@@ -188,7 +187,7 @@ export function takerInstalls(run, { env = process.env } = {}) {
       const to = join(work, 'committed', dir);
       for (const f of tracked(run.repo).filter((x) => x.startsWith(`${dir}/`))) {
         mkdirSync(dirname(join(work, 'committed', f)), { recursive: true });
-        writeFileSync(join(work, 'committed', f), execFileSync('git', ['-C', run.repo, 'show', `HEAD:${f}`]));
+        writeFileSync(join(work, 'committed', f), blob(run.repo, 'HEAD', f, { bytes: true }));
       }
       return to;
     };

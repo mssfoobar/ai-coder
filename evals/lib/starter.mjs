@@ -9,7 +9,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { git } from './git.mjs';
+import { blob, git } from './git.mjs';
 import { phaseSummary, runTask } from './headline.mjs';
 import { agentEnv, ancestorInstructions, checkoutSkills, initPassThrough } from './runner.mjs';
 
@@ -61,7 +61,7 @@ export async function starterInit(run, repoRoot) {
   if (i.homeSkillsAdded?.length) problems.push(`skills installed for every project: ${i.homeSkillsAdded.join(', ')}`);
   if (extra.length) problems.push(`committed beyond the list: ${extra.join(', ')}`);
   if (git(run.repo, ['rev-list', '--count', i.head]) !== '1') problems.push('more than one commit');
-  const named = files.filter((f) => i.files.includes(f) && PLATFORM.test(git(run.repo, ['show', `${i.head}:${f}`])));
+  const named = files.filter((f) => i.files.includes(f) && PLATFORM.test(blob(run.repo, i.head, f)));
   if (named.length) problems.push(`names a platform: ${named.join(', ')}`);
   if (i.check?.exit !== 0) problems.push(`./check failed (exit ${i.check?.exit}): ${(i.check?.output ?? '').trim().split('\n').slice(-2).join(' ')}`);
   return { pass: problems.length === 0, detail: problems.length ? problems.join(' | ') : `${i.files.length} files in one commit; ./check passes` };
