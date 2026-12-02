@@ -63,7 +63,7 @@ test('each picture says in words what it shows: a title, a full description and 
       'change-flow': ['specification', 'say yes', 'CI', 'merges'],
       'share-flow': ['pack', 'merge commit', 'installs', 'nothing is written'],
       'reads-when': ['root', 'folder', 'skill', 'never loaded'],
-      'init-flow': ['AGENTS.md', './check', 'settings', 'templates', 'skills', 'asks', 'branch', 'test first', 'merge'],
+      'init-flow': ['AGENTS.md', './check', 'settings', 'templates', 'skills', 'touches what others depend on', 'specification', 'branch', 'test first', 'merge'],
     }[e.id];
     for (const word of words) {
       assert.ok(e.desc.includes(word), `${e.id}: the description does not mention "${word}"`);
@@ -159,7 +159,7 @@ test('the pictures name the kit\'s files and command as the skills do', () => {
 
 test('the new-repository picture shows what init writes, then how the agent works, and the words beside it give the counts', () => {
   const [flow] = explainers('new.html');
-  assert.deepEqual(flow.lanes, ['What aikit init writes', 'Then, for each change']);
+  assert.deepEqual(flow.lanes, ['What aikit init writes', 'Then AGENTS.md asks the agent to']);
   const html = read(join(build, 'new.html'));
   const section = text(html.slice(html.indexOf('id="measured"'), html.indexOf('id="next"')));
   const task = JSON.parse(readFileSync(join(repository, 'evals/results', EVAL_SETS.starterTask, 'starter-task/summary.json'), 'utf8'));

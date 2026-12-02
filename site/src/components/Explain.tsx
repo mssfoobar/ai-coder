@@ -410,7 +410,7 @@ export function ReadsWhen() {
   );
 }
 
-/** What aikit init writes, and how the agent then works on each change. */
+/** What aikit init writes, and what its AGENTS.md then asks of the agent on each change. */
 export function InitFlow() {
   // The size limit comes from the check script itself, through kit-facts.
   const limit = facts.init.sizeLimit;
@@ -420,24 +420,29 @@ export function InitFlow() {
       caption={
         <>
           <p>
-            The first three boxes are files in the repository's first commit. The rest is how the agent works once
-            they're there, because <code>AGENTS.md</code> asks it to. Asking first and the review aren't graded in
-            this test; the other pages report them.
+            The first three boxes are files in the repository's first commit. The rest is what <code>AGENTS.md</code>{' '}
+            asks the agent to do on each change, and the list below says how often it did.
+          </p>
+          <p>
+            Two steps have no numbers on this page. How often the agent asked first is on{' '}
+            <a href="/set-up#ask-first">Set up</a>, and none of our test runs grades the review yet.
           </p>
         </>
       }>
       <Flow
         id="init-flow"
-        title="What aikit init writes, and what the agent then does"
-        desc={`aikit init writes three kinds of file in one commit: the rules for the agent (AGENTS.md, CLAUDE.md and .claude/settings.json, which keeps .env files out of the agent's reach), one check command, ./check, which refuses any file over ${limit} and which CI runs, and the pull-request and work-item templates with the kit's skills and OpenSpec. Then, for each change, the agent asks before it touches what others depend on, works on a branch, writes the test first, adds the test to ./check and runs it before it commits, and a person merges after someone who didn't write the change reviews it.`}
+        title="What aikit init writes, and what the agent is asked to do"
+        desc={`aikit init writes three kinds of file in one commit: the rules for the agent (AGENTS.md, CLAUDE.md and .claude/settings.json, which keeps .env files out of the agent's reach), one check command, ./check, which refuses any file over ${limit} and which CI runs, and the pull-request and work-item templates with the kit's skills and OpenSpec. Then, on each change, AGENTS.md asks the agent to do this: if the change touches what others depend on, it asks first, with a specification, and writes no code until a person approves it; either way it works on a branch, writes the test first, and adds the test to ./check and runs it before every commit; and a person merges after someone who didn't write the change reviews it.`}
+        skip={{ from: 'touch', to: 'branch', label: 'No', down: 'Yes' }}
         steps={[
           { id: 'rules', kind: 'out', set: true, lane: 'What aikit init writes', name: ['Rules for the agent'], sub: ['AGENTS.md, CLAUDE.md and', '.claude/settings.json'] },
           { id: 'check', kind: 'out', set: true, name: ['One check command'], sub: [`./check: no file over ${limit};`, 'CI runs it on GitHub'] },
           { id: 'kit', kind: 'out', set: true, name: ['Templates and skills'], sub: ['pull request and work item;', "the kit's skills and OpenSpec"] },
-          { id: 'asks', kind: 'step', lane: 'Then, for each change', name: ['The agent asks first'], sub: ['before it touches what others', 'depend on'] },
-          { id: 'branch', kind: 'step', name: ['It works on a branch'], sub: ['never straight onto main'] },
-          { id: 'test', kind: 'step', name: ['It writes the test first'], sub: ['a test that fails without', 'the change'] },
-          { id: 'run', kind: 'step', name: ['It runs ./check'], sub: ['with its tests added, before', 'every commit'] },
+          { id: 'touch', kind: 'ask', lane: 'Then AGENTS.md asks the agent to', name: ['Does it touch what', 'others depend on?'] },
+          { id: 'spec', kind: 'step', name: ['Ask first, with a', 'specification'], sub: ['and write no code until a', 'person approves it'] },
+          { id: 'branch', kind: 'step', name: ['Work on a branch'], sub: ['not straight onto main'] },
+          { id: 'test', kind: 'step', name: ['Write the test first'], sub: ['a test that fails without', 'the change'] },
+          { id: 'run', kind: 'step', name: ['Add it to ./check, run it'], sub: ['before every commit'] },
           { id: 'merge', kind: 'you', name: ['A person merges'], sub: ["after a review by someone who", "didn't write the change"] },
         ]}
       />
