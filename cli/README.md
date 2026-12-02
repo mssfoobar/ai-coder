@@ -122,8 +122,9 @@ language, framework or platform chosen. The folder must be new or empty (a
 `.git` with no commit is fine); for a repository that already exists, assess
 it with the `agent-readiness` skill instead. A `.git` that was already there
 may hold only what a new repository holds: your name and email, a remote, a
-branch. Any other git setting in it is refused by name, because a setting
-there can name a program for git to run.
+branch name. Any other git setting in it is refused by name, because a setting
+there can name a program for git to run. So is a hook that is not one of
+git's samples, and so is any commit on any branch.
 
 On a terminal it asks what no flag gave, in this order: what the repository
 is for (required), where it will be hosted (`github` or `none`, default
@@ -314,7 +315,7 @@ them:
   every object a fetch brings (`fetch.fsckObjects`).
 - A pack's own repository is read through a git directory `aikit` makes, so
   the settings, hooks and attributes in that repository's `.git` are never
-  loaded. Your own git config (global and system) still applies: it is how
+  loaded, and git never steps into a submodule, which has a `.git` of its own. Your own git config (global and system) still applies: it is how
   `aikit` reaches a private address.
 
 The runner is `cli/lib/safe-git.mjs`, the same file the `agent-readiness`

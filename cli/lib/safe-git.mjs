@@ -44,7 +44,10 @@
 // What is left. git still parses the folder's objects and index, as it does
 // for any clone. A fetch from a local folder runs `git upload-pack` there,
 // which git itself documents as safe against the served repository's config
-// and hooks (git-upload-pack(1), SECURITY).
+// and hooks (git-upload-pack(1), SECURITY). That step leans on git 2.45.1 or
+// later, where upload-pack fetches no missing object on demand; nothing here
+// checks the git version. Reading a folder does not lean on it: there every
+// transport is refused by name, which every git honours.
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -97,15 +100,15 @@ function noHooks() {
 
 /**
  * Settings given on the command line, which win over every config file: no
- * hook, no file-system monitor, no `ext` transport, no submodule recursion, no
- * signature check when a commit is shown, no pager, and every fetched object
- * checked.
+ * hook, no file-system monitor, no `ext` transport, no step into a submodule
+ * (which is a repository of its own, with its own config), no signature check
+ * when a commit is shown, no pager, and every fetched object checked.
  */
 export const guardArgs = () => [
   '--no-pager',
   ...[
     `core.hooksPath=${noHooks()}`, 'core.fsmonitor=false', 'core.untrackedCache=false', 'core.pager=cat',
-    'protocol.ext.allow=never', 'submodule.recurse=false', 'status.submoduleSummary=false',
+    'protocol.ext.allow=never', 'submodule.recurse=false', 'status.submoduleSummary=false', 'diff.ignoreSubmodules=all',
     'log.showSignature=false', 'fetch.fsckObjects=true',
   ].flatMap((pair) => ['-c', pair]),
 ];

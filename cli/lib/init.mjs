@@ -157,10 +157,16 @@ export function initRepo({ dir, purpose, owner, forge = 'github', openspec = tru
   // beyond a plain new repository's settings is refused, by name.
   if (before?.includes('.git')) {
     const odd = unknownLocalConfig(full, { env });
-    if (odd.length) throw new Error(`${join(full, '.git')} has git settings that ${NAME} init does not take from a .git it did not make: ${odd.join(', ')}. Remove them, or remove the .git folder and let ${NAME} init make a new one`);
-  }
-  if (before?.includes('.git') && git(['rev-parse', '--verify', '-q', 'HEAD'], { allowFail: true }).status === 0) {
-    throw new Error(`${full} is a repository that already has commits. ${assess}`);
+    const renew = `remove the .git folder and let ${NAME} init make a new one`;
+    if (odd.length) throw new Error(`${join(full, '.git')} has git settings that ${NAME} init does not take from a .git it did not make: ${odd.join(', ')}. Remove them, or ${renew}`);
+    // Its hooks would run on the developer's first commit after init. Only the samples git ships are left alone.
+    const hooksDir = join(resolve(full, git(['rev-parse', '--git-common-dir']).stdout), 'hooks');
+    const hooks = (contents(hooksDir) ?? []).filter((name) => !name.endsWith('.sample'));
+    if (hooks.length) throw new Error(`${hooksDir} has hooks that ${NAME} init does not take from a .git it did not make: ${hooks.sort().join(', ')}. Remove them, or ${renew}`);
+    // Any branch or tag, not only the one HEAD names: init's commit must be the repository's first.
+    if (git(['rev-parse', '--verify', '-q', 'HEAD'], { allowFail: true }).status === 0 || git(['for-each-ref', '--count=1']).stdout !== '') {
+      throw new Error(`${full} is a repository that already has commits. ${assess}`);
+    }
   }
 
   // Undo on failure: everything init added before the commit.

@@ -66,6 +66,24 @@ test('resolving a pack runs no filter driver, and still sees a real change', LIM
   assert.equal(p.ran(), false);
 });
 
+test('resolving a pack does not step into a submodule, whose own config names a filter', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const p = plant(t);
+  const inner = sourceRepo(t, { '.gitattributes': 'f.txt filter=planted\n', 'f.txt': 'x\n' }, 'inner-');
+  git(fx.app.dir, '-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', inner.url, 'skills/app-skill/mod');
+  git(fx.app.dir, 'add', '-A');
+  git(fx.app.dir, 'commit', '-q', '-m', 'a submodule in the skill folder');
+  const mod = join(fx.app.dir, 'skills/app-skill/mod');
+  git(mod, 'config', 'filter.planted.clean', p.program);
+  utimesSync(join(mod, 'f.txt'), new Date(Date.now() + 60_000), new Date(Date.now() + 60_000));
+  plain(fx.app.dir, 'status', '--porcelain');
+  assert.equal(p.ran(), true, 'control: plain git status runs the submodule\'s filter');
+  p.reset();
+  utimesSync(join(mod, 'f.txt'), new Date(Date.now() + 120_000), new Date(Date.now() + 120_000));
+  assert.ok(resolvePack(fx.appFile, { work: scratch(t, 'work-') }).skills.some((s) => s.name === 'app-skill'));
+  assert.equal(p.ran(), false, 'the submodule\'s filter must not run');
+});
+
 test('resolving a pack honours the pack repository\'s own ignore file for untracked files', LIMIT, (t) => {
   const fx = packRepos(t);
   writeFileSync(join(fx.app.dir, 'skills/app-skill/notes.tmp'), 'x');
@@ -99,6 +117,30 @@ test('init refuses a .git it did not make whose config names a program, and runs
     assert.deepEqual(readdirSync(dir), ['.git'], `${name}: nothing is written`);
     assert.equal(p.ran(), false, `${name}: nothing ran`);
   }
+});
+
+test('init refuses a .git it did not make that holds a hook, or a commit on any branch', LIMIT, (t) => {
+  const p = plant(t);
+  const packFile = join(scratch(t, 'pack-'), 'pack.json');
+  writeFileSync(packFile, json({ version: 2, name: 'kit', registry: 'https://github.com/acme/kit.git', skills: [] }));
+  const run = (dir) => initRepo({ dir, purpose: 'p', packFile, scanner: FAKE_SCANNER, openspec: false, env: { ...GIT_ENV, FAKE_SCANNER_MODE: 'clean' } });
+
+  const hooked = scratch(t, 'hooked-');
+  git(hooked, 'init', '-q');
+  mkdirSync(join(hooked, '.git', 'hooks'), { recursive: true });
+  writeFileSync(join(hooked, '.git', 'hooks', 'pre-commit.sample'), '#!/bin/sh\n');
+  writeFileSync(join(hooked, '.git', 'hooks', 'post-commit'), readFileSync(p.program));
+  chmodSync(join(hooked, '.git', 'hooks', 'post-commit'), 0o755);
+  assert.throws(() => run(hooked), /hooks has hooks that aikit init does not take from a \.git it did not make: post-commit\./);
+  assert.deepEqual(readdirSync(hooked), ['.git']);
+
+  // A commit on main, with HEAD pointed at a branch that has none.
+  const history = scratch(t, 'history-');
+  git(history, 'init', '-q', '-b', 'main');
+  git(history, 'commit', '-q', '--allow-empty', '-m', 'someone else\'s commit');
+  git(history, 'symbolic-ref', 'HEAD', 'refs/heads/unborn');
+  assert.throws(() => run(history), /already has commits/);
+  assert.equal(p.ran(), false);
 });
 
 test('a caller\'s GIT_DIR does not redirect a fetch or a resolve into another repository', LIMIT, (t) => {

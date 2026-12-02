@@ -41,7 +41,7 @@ function pinToHead(entry, file) {
       if (!commit) throw new Error(`the repository at ${root} has no commit yet`);
       const tree = repo.git(['-C', root, 'ls-tree', '-d', '--name-only', commit, '--', entry.path], { allowFail: true });
       if (tree.status !== 0 || tree.stdout !== entry.path) throw new Error(`${entry.name}: ${entry.path} is not a committed folder at HEAD (${short(commit)}); commit it first`);
-      const changed = repo.git(['-C', root, 'status', '--porcelain', '--untracked-files=all', '--ignored=no', '--', entry.path]).stdout;
+      const changed = repo.git(['-C', root, 'status', '--porcelain', '--untracked-files=all', '--ignored=no', '--ignore-submodules=all', '--', entry.path]).stdout;
       if (changed) throw new Error(`${entry.name}: ${entry.path} differs from HEAD (${short(commit)}); commit or undo these first:\n${changed}`);
       return { source: `file://${root}`, commit };
     });

@@ -1,6 +1,11 @@
 // A folder that arrives whole, with its `.git`, controls that `.git`. Each test
 // plants one way for `.git/config` to name a program, checks with plain git
 // that the plant works, and then reads the folder: nothing may run.
+//
+// The signature and promisor tests failed on the reader before this runner.
+// The monitor, hook and diff-driver tests did not: that reader already switched
+// the monitor off and ran no command that reaches a hook or a diff driver. They
+// are here so the reader cannot start to.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -203,6 +208,9 @@ test('git for the kit\'s own repositories runs no hook and checks what it fetche
   mkdirSync(join(p.repo, '.git', 'hooks'), { recursive: true });
   writeFileSync(hook, readFileSync(p.program));
   chmodSync(hook, 0o755);
+  plain(p.repo, 'update-ref', 'refs/heads/control', 'HEAD');
+  assert.equal(p.ran(), true, 'control: plain git update-ref runs the hook');
+  p.reset();
   git(['update-ref', 'refs/heads/other', 'HEAD'], { dir: p.repo, env: ENV });
   assert.equal(p.ran(), false, 'no hook runs');
   assert.equal(git(['config', '--get', 'fetch.fsckObjects'], { dir: p.repo, env: ENV }).stdout, 'true');
