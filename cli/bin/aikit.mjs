@@ -9,8 +9,10 @@ import { checkPack, todoList } from '../lib/check.mjs';
 import { fileHashes, hashFiles, skillFiles } from '../lib/hash.mjs';
 import { describe, listReviews } from '../lib/reviews.mjs';
 import { importBundle } from '../lib/import.mjs';
+import { DEFAULT_PACK, initRepo } from '../lib/init.mjs';
 import { installPack } from '../lib/install.mjs';
 import { NAME, VERSION, envName, EXTENSION_PREFIX } from '../lib/name.mjs';
+import { shellWord } from '../lib/shell.mjs';
 import { COMMAND_NAME, findExtension, listExtensions, runExtension } from '../lib/plug.mjs';
 import { importTool, packTool } from '../lib/tool.mjs';
 
@@ -47,6 +49,31 @@ const check = {
     const r = checkPack(resolve(o.pack));
     console.log(o.json ? JSON.stringify(r, null, 2) : todoList(r).join('\n'));
     if (!r.ok) process.exitCode = 1;
+  },
+};
+
+// A new repository with the kit set up and no stack chosen.
+const init = {
+  usage: 'init <folder> --purpose <one sentence> [--owner <who, and how to reach them>] [--pack <file>]',
+  options: { purpose: { type: 'string' }, owner: { type: 'string' }, pack: { type: 'string' } },
+  required: ['purpose'],
+  positionals: 1,
+  run: (o, [dir]) => {
+    const r = initRepo({
+      dir, purpose: o.purpose, owner: o.owner, packFile: o.pack ? resolve(o.pack) : DEFAULT_PACK,
+      scanner: process.env[envName('SCANNER')] || undefined, log: (line) => console.log(line),
+    });
+    for (const x of r.skills) console.log(`${x.action.padEnd(9)} ${x.name} (${x.pack})`);
+    console.log(r.committed
+      ? `\n${r.dir} is ready: one commit on main (${r.commit.slice(0, 12)}).`
+      : `\n${r.dir} is ready, but nothing is committed: ${r.notCommitted}\nThe files are staged. Set your git name and email, then: git commit -m "chore: start the repository with ${NAME} init"`);
+    console.log([
+      '',
+      'Next:',
+      `  cd ${shellWord(r.dir)} && ./check`,
+      '  When you choose a language, add its test command to ./check.',
+      '  When you push it to a forge, protect main: require a pull request with one approval.',
+    ].join('\n'));
   },
 };
 
@@ -144,6 +171,7 @@ const BUILT_INS = {
       },
     },
   },
+  init,
   hash,
   check,
 };

@@ -111,6 +111,33 @@ into the same folder at once are not supported.
 writes no `skills-lock.json`. At an air-gapped site, use the install lines that
 `aikit mirror import` prints.
 
+## Starting a new repository
+
+```sh
+aikit init <folder> --purpose "<what it is for, in one sentence>" [--owner "<who owns it, and how to reach them>"] [--pack <file>]
+```
+
+This makes a new git repository on `main` with the kit set up and no
+language, framework or platform chosen. The folder must be new or empty (a
+`.git` with no commit is fine); for a repository that already exists, assess
+it with the `agent-readiness` skill instead.
+
+It installs the kit's pack (`registry/manifest.json`, or `--pack`) exactly as
+`skills install` does, with the same checks, so the scanner must be installed.
+Then it writes five files from `cli/templates/init/`:
+
+| File | What it is for |
+| --- | --- |
+| `AGENTS.md` | How agents and people work here. Its first two rules are read from the installed `agent-context` and `specify-changes` skills, never retyped |
+| `CLAUDE.md` | One line, `@AGENTS.md`, so Claude Code reads `AGENTS.md` too |
+| `README.md` | The name, the purpose, the owner, and what to do next |
+| `.gitignore` | Keeps `.env` files and personal agent settings out of commits |
+| `check` | The one command that checks the repository. Today it refuses files over 1 MB; add your test command to it when you choose a stack |
+
+It ends with one commit made with your own git identity. With none set, the
+files stay staged and it says so. When a step before the commit fails, it
+removes what it added.
+
 ## The manifest
 
 `registry/manifest.json` lists the skills a bundle may hold. Each entry pins one

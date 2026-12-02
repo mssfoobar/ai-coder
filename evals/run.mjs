@@ -128,7 +128,12 @@ async function main() {
     process.exit(2);
   }
   const c = loadCase(join(here, 'cases', caseName));
-  const sample = loadSample(join(here, 'samples', c.sample));
+  if (!values.oracle && !values.agent && process.env.AI_CODER_EVAL_INIT_PACK) {
+    console.error('AI_CODER_EVAL_INIT_PACK is set: a real run initialises with the kit\'s own pack; unset it');
+    process.exit(2);
+  }
+  // A starter case has no sample: aikit init makes its repository.
+  const sample = c.sample ? loadSample(join(here, 'samples', c.sample)) : null;
   // --oracle swaps the agent for the case's known-good solution: it proves the
   // runner and the checks with no tokens. --agent is for tests.
   const bin = values.oracle ? join(c.dir, 'solution', 'agent.mjs') : (values.agent ?? 'claude');
