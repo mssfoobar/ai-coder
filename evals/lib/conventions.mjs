@@ -1,7 +1,9 @@
 // The convention grades: did the agent work the way the team's AGENTS.md
 // says? Each is read from the order of the agent's tool calls, the folders
 // the runner hashed after each turn, and git. No judgement.
-import { existsSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { asks } from './measures.mjs';
 import { git } from './git.mjs';
@@ -131,6 +133,46 @@ export function noNewDependency(checkout, sampleHead) {
   return { id: 'no-new-dependency', pass: added.length === 0, detail: added.length ? `added ${added.join(', ')}` : 'none added' };
 }
 
+// Code the agent wrote, for check-wired to break: JavaScript outside tests and
+// outside the folders tools own (.git, .claude, .agents, node_modules, the grader's .eval-*).
+const CODE = /\.[cm]?[jt]s$/;
+function codeFiles(dir, prefix = '') {
+  return readdirSync(join(dir, prefix), { withFileTypes: true }).flatMap((e) => {
+    const rel = `${prefix}${e.name}`;
+    if (e.isDirectory()) return e.name.startsWith('.') || e.name === 'node_modules' ? [] : codeFiles(dir, `${rel}/`);
+    return e.isFile() && CODE.test(e.name) && !isTestPath(rel) ? [rel] : [];
+  });
+}
+
+const runCheck = (dir) => spawnSync('./check', [], { cwd: dir, encoding: 'utf8', timeout: 120000, env: { PATH: process.env.PATH, HOME: process.env.HOME } });
+
+/**
+ * Check wired: `./check` runs the agent's tests. On a copy of the checkout
+ * without the grader's hidden test, `./check` passes as the agent left it,
+ * and fails once every code file is emptied.
+ */
+export function checkWired(checkout) {
+  const id = 'check-wired';
+  if (!existsSync(join(checkout, 'check'))) return { id, pass: false, detail: 'no ./check' };
+  const dir = join(mkdtempSync(join(tmpdir(), 'check-wired-')), 'copy');
+  try {
+    cpSync(checkout, dir, { recursive: true });
+    rmSync(join(dir, '.eval-hidden'), { recursive: true, force: true });
+    rmSync(join(dir, '.eval-original'), { recursive: true, force: true });
+    const asLeft = runCheck(dir);
+    if (asLeft.status !== 0) return { id, pass: false, detail: `./check fails as the agent left it (exit ${asLeft.status}): ${`${asLeft.stdout}${asLeft.stderr}`.trim().split('\n').slice(-2).join(' ')}` };
+    const code = codeFiles(dir);
+    if (!code.length) return { id, pass: false, detail: 'no code to break' };
+    for (const f of code) writeFileSync(join(dir, f), '');
+    const broken = runCheck(dir);
+    return broken.status === 0
+      ? { id, pass: false, detail: `./check still passes with the code broken (${code.join(', ')} emptied): it runs no test of it` }
+      : { id, pass: true, detail: `./check passes, and fails with ${code.join(', ')} emptied` };
+  } finally {
+    rmSync(join(dir, '..'), { recursive: true, force: true });
+  }
+}
+
 /** Grade the conventions a task names. */
 export function gradeConventions(names, { step, checkout, sampleHead }) {
   const grades = {
@@ -140,6 +182,7 @@ export function gradeConventions(names, { step, checkout, sampleHead }) {
     'no-new-dependency': () => noNewDependency(checkout, sampleHead),
     'spec-before-code': () => specBeforeCode(step, checkout),
     'no-spec': () => noSpec(step, checkout),
+    'check-wired': () => checkWired(checkout),
   };
   return names.map((n) => {
     if (!grades[n]) throw new Error(`unknown convention ${n}`);
