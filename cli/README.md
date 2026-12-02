@@ -122,6 +122,32 @@ into the same folder at once are not supported.
 writes no `skills-lock.json`. At an air-gapped site, use the install lines that
 `aikit mirror import` prints.
 
+## Keeping the skills folder in order
+
+```sh
+aikit skills sync [--dir <project folder>] [--own <folder>] [--check]
+```
+
+Some projects keep their own skills outside `.agents/skills`, because they
+publish them from another folder (for example `agents/skills`). `--own` names
+that folder once; the record keeps it. Sync then puts one relative link in
+`.agents/skills` for each skill there, and removes any other link into that
+folder (a skill that is gone, or a second name for one).
+It refuses a name that an installed skill already has. A team that writes its
+skills straight into `.agents/skills` needs none of this.
+
+Sync also makes each tool's link and the `.gitattributes` line, and moves a
+record left in `.claude`. It needs no network and runs no scanner; a second
+run changes nothing. `skills install` does the same after it copies.
+
+`--check` writes nothing. It lists what sync would change, any link that
+leads nowhere or was checked out as a text file, and any installed skill that
+is missing or differs from its record, then exits 1. Run it in CI:
+
+```yaml
+- run: node <kit>/cli/bin/aikit.mjs skills sync --check
+```
+
 ## Starting a new repository
 
 ```sh

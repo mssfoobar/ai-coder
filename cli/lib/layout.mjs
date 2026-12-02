@@ -105,6 +105,16 @@ export function writeLink(link) {
   symlinkSync(link.target, link.at, 'dir');
 }
 
+/** True when the project's .gitattributes holds ATTRIBUTES_LINE. */
+export function attributesHas(dir) {
+  try {
+    return readFileSync(join(resolve(dir), '.gitattributes'), 'utf8').split(/\r?\n/).some((l) => l.trim() === ATTRIBUTES_LINE);
+  } catch (error) {
+    if (error.code === 'ENOENT') return false;
+    throw error;
+  }
+}
+
 /** Add ATTRIBUTES_LINE to the project's .gitattributes. True when it was added. */
 export function ensureAttributes(dir) {
   const file = join(resolve(dir), '.gitattributes');
