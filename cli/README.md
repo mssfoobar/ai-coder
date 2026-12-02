@@ -307,8 +307,8 @@ every row with `--json`; it exits 1 when anything needs doing. It never reads
 
 A folder that reaches you whole, with its `.git` inside (a zip, a copied
 folder, a shared drive), brings its own git settings and hooks. Git trusts
-them, and many of them name a program for git to run. `aikit` runs nothing
-they name:
+them, and many of them name a program for git to run. `aikit` is built to
+run nothing they name:
 
 - Every git call goes through one runner, which runs no hook, drops the
   `GIT_*` variables that pick a repository (`GIT_DIR` and the like) and checks
@@ -320,6 +320,11 @@ they name:
   find where things are and to copy a few settings that describe the disk;
   they run nothing it names. Your own git config (global and system) still
   applies: it is how `aikit` reaches a private address.
+- Installing or bundling a skill from that repository then fetches its commit
+  from the folder, which runs `git upload-pack` there. Upload-pack reads that
+  repository's `.git/config` and `.git/info/attributes`. Git documents
+  upload-pack as safe against the repository it serves, from git 2.45.1.
+  `aikit` does not check your git version.
 
 The runner is `cli/lib/safe-git.mjs`, the same file the `agent-readiness`
 skill carries. Its opening comment states the threat, what must hold, and what
