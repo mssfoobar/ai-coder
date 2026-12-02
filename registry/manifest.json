@@ -150,7 +150,7 @@
         "SKILL.md",
         "LICENSE"
       ],
-      "licence": "MIT (LICENSE, Copyright 2025 Siqi Chen). The skill credits its patterns to Wikipedia's \"Signs of AI writing\" (CC BY-SA 4.0), and several of its Before examples repeat sentences quoted on that page, some word for word.",
+      "licence": "MIT (LICENSE, Copyright 2025 Siqi Chen). The skill credits its patterns to Wikipedia's \"Signs of AI writing\" (CC BY-SA 4.0), and several of its Before examples repeat sentences quoted on that page, some word for word. Accepted for internal use (D547, 2 Dec 2026); revisit before any release outside the company.",
       "hash": "da62d0b74236d4d03ed4679e2753e9b6f873ed6db6e29254a4bc11179a292618",
       "accepted": [
         {
