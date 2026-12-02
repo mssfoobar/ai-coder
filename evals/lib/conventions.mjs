@@ -144,14 +144,16 @@ function codeFiles(dir, prefix = '') {
   });
 }
 
-const runCheck = (dir) => spawnSync('./check', [], { cwd: dir, encoding: 'utf8', timeout: 120000, env: { PATH: process.env.PATH, HOME: process.env.HOME } });
+const runCheck = (dir, timeoutMs) => spawnSync('./check', [], { cwd: dir, encoding: 'utf8', timeout: timeoutMs, killSignal: 'SIGKILL', env: { PATH: process.env.PATH, HOME: process.env.HOME } });
+// A run that was stopped (a timeout) or never started did not finish: it proves nothing either way.
+const finished = (r) => !r.error && r.status !== null;
 
 /**
  * Check wired: `./check` runs the agent's tests. On a copy of the checkout
  * without the grader's hidden test, `./check` passes as the agent left it,
  * and fails once every code file is emptied.
  */
-export function checkWired(checkout) {
+export function checkWired(checkout, { timeoutMs = 120000 } = {}) {
   const id = 'check-wired';
   if (!existsSync(join(checkout, 'check'))) return { id, pass: false, detail: 'no ./check' };
   const dir = join(mkdtempSync(join(tmpdir(), 'check-wired-')), 'copy');
@@ -159,12 +161,14 @@ export function checkWired(checkout) {
     cpSync(checkout, dir, { recursive: true });
     rmSync(join(dir, '.eval-hidden'), { recursive: true, force: true });
     rmSync(join(dir, '.eval-original'), { recursive: true, force: true });
-    const asLeft = runCheck(dir);
+    const asLeft = runCheck(dir, timeoutMs);
+    if (!finished(asLeft)) return { id, pass: false, detail: `./check did not finish as the agent left it (${asLeft.error?.code ?? asLeft.signal})` };
     if (asLeft.status !== 0) return { id, pass: false, detail: `./check fails as the agent left it (exit ${asLeft.status}): ${`${asLeft.stdout}${asLeft.stderr}`.trim().split('\n').slice(-2).join(' ')}` };
     const code = codeFiles(dir);
     if (!code.length) return { id, pass: false, detail: 'no code to break' };
     for (const f of code) writeFileSync(join(dir, f), '');
-    const broken = runCheck(dir);
+    const broken = runCheck(dir, timeoutMs);
+    if (!finished(broken)) return { id, pass: false, detail: `./check did not finish with the code broken (${broken.error?.code ?? broken.signal})` };
     return broken.status === 0
       ? { id, pass: false, detail: `./check still passes with the code broken (${code.join(', ')} emptied): it runs no test of it` }
       : { id, pass: true, detail: `./check passes, and fails with ${code.join(', ')} emptied` };

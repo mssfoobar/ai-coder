@@ -82,6 +82,7 @@ export async function runTask(task, { from, work, sampleHead, allowed, bin, mode
   const loaded = step.turns[0]?.init?.skills ?? [];
   return {
     id: task.id, kind: task.kind, isolated: true, finished, ...grade, pass: finished && grade.pass, effort: effortOf([step]),
+    model: step.turns[0]?.init?.model ?? null, claudeCode: step.turns[0]?.init?.version ?? null,
     ...(own.length ? { teamSkills: own.map((n) => ({ name: n, loaded: loaded.includes(n), used: skillsUsed(step).includes(n) })) } : {}),
   };
 }

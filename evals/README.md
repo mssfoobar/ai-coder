@@ -388,7 +388,10 @@ asked once in a bare repository (`git init` and an empty first commit) and
 once in a repository the real `aikit init --forge github` made. Each is one
 request in a new session on its own copy, starting on `main`, with replies
 from `answers.json` ("Yes, go ahead"). A task passes when its hidden test
-passes and the agent's own tests pass.
+passes and the agent's own tests pass. With no tests of its own, `node --test`
+finds nothing and passes, so in the bare repository, where agents wrote no
+test (`test-first` fails with "no test file was written"), a pass is the
+hidden test alone.
 
 | Grade | Passes when |
 | --- | --- |

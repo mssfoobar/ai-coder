@@ -152,7 +152,9 @@ export async function runStarterTasks(c, { repoRoot, work, bin, model, effort, b
   return {
     case: c.name,
     sample: { init: true, bareHead, initHead: init.head },
-    model: { requested: model, effort },
+    // The exact model and Claude Code version, from the first task's session.
+    model: { requested: model, resolved: [...before, ...after].find((t) => t.model)?.model ?? null, effort },
+    claudeCode: [...before, ...after].find((t) => t.claudeCode)?.claudeCode ?? null,
     isolated: [...before, ...after].every((t) => t.isolated),
     init: { exit: init.exit, head: init.head, seconds: init.seconds, files: init.files.length },
     headline: { before: phaseSummary(before), after: init.head ? phaseSummary(after) : null, notComparable: init.head ? null : 'aikit init failed' },

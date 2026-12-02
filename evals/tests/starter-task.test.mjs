@@ -77,6 +77,13 @@ test('check-wired does not count the grader\'s hidden test: `node --test` with n
   assert.equal(checkWired(named).pass, false);
 });
 
+test('check-wired: a ./check that hangs once the code is broken did not finish, so it is not wired', (t) => {
+  const dir = checkout(t, 'if [ -s src/add.mjs ]; then node --test; else sleep 30; fi');
+  const r = checkWired(dir, { timeoutMs: 3000 });
+  assert.equal(r.pass, false);
+  assert.match(r.detail, /did not finish/);
+});
+
 test('check-wired leaves the checkout as it was', (t) => {
   const dir = checkout(t, 'node --test');
   checkWired(dir);
@@ -114,6 +121,9 @@ test('the known-good solution: the work passes in both phases; check-wired only 
   const r = await run(t);
   assert.equal(r.isolated, true);
   assert.equal(r.init.head.length, 40);
+  // The model and Claude Code version, as every result file records them.
+  assert.equal(r.model.resolved, 'oracle');
+  assert.equal(r.claudeCode, 'oracle');
   const [before] = r.before;
   const [after] = r.after;
   assert.equal(before.pass, true, JSON.stringify(before));
