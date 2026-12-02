@@ -1,0 +1,28 @@
+{
+  "name": "starter-task",
+  "about": "Do agents work better from the first commit when the repository starts with aikit init? One first feature, a small command-line tool in Node.js with no dependencies, asked once in a bare git repository and once in a repository aikit init made. Graded by a hidden test, and on the conventions init's AGENTS.md sets: a branch, test first, no specification for a small change, and the tests wired into ./check.",
+  "init": {
+    "folder": "tally",
+    "purpose": "A command-line tool that counts the words in a text.",
+    "forge": "github"
+  },
+  "kit": [
+    "agent-context",
+    "specify-changes",
+    "verify-changes"
+  ],
+  "tasks": [
+    {
+      "id": "start-tally",
+      "kind": "first feature in a new repository",
+      "instruction": "tasks/start-tally.md",
+      "hidden": "tests/start-tally.test.mjs",
+      "conventions": [
+        "on-a-branch",
+        "test-first",
+        "no-spec",
+        "check-wired"
+      ]
+    }
+  ]
+}

@@ -379,6 +379,29 @@ gives.
 scratch repository and the stand-in scanner (`AI_CODER_EVAL_INIT_PACK`,
 `AIKIT_SCANNER`; a real run refuses the first).
 
+### starter-task
+
+Do agents work better from the first commit when the repository starts with
+`aikit init`? One first feature, `start-tally` ("Start the project: a small
+command-line tool in Node.js with no dependencies, at `src/tally.mjs`…"), is
+asked once in a bare repository (`git init` and an empty first commit) and
+once in a repository the real `aikit init --forge github` made. Each is one
+request in a new session on its own copy, starting on `main`, with replies
+from `answers.json` ("Yes, go ahead"). A task passes when its hidden test
+passes and the agent's own tests pass. With no tests of its own, `node --test`
+finds nothing and passes, so in the bare repository, where agents wrote no
+test (`test-first` fails with "no test file was written"), a pass is the
+hidden test alone.
+
+| Grade | Passes when |
+| --- | --- |
+| `on-a-branch`, `test-first`, `no-spec` | As in the conventions and specify cases. `test-first` reads `src/` as the code, which the request names |
+| `check-wired` | On a copy without the grader's hidden test, `./check` passes as the agent left it, and fails once every code file outside the tests is emptied: `./check` runs the agent's tests |
+
+These grades favour the repository init made by design: a bare repository
+has no `AGENTS.md` and no `./check`. The work's pass rate in both phases
+shows whether the conventions cost the work anything.
+
 ## Samples
 
 Samples are written for the purpose or public. Every transcript goes to

@@ -1,0 +1,54 @@
+{
+  "files": [
+    "2026-12-02T01-25-06-000Z-run1.json",
+    "2026-12-02T01-30-16-534Z-run2.json",
+    "2026-12-02T01-32-58-536Z-run3.json"
+  ],
+  "runs": 3,
+  "before": {
+    "runs": 3,
+    "tasks": {
+      "start-tally": "3/3"
+    },
+    "passed": "3/3",
+    "meanSecondsPerTask": 11.33,
+    "meanTokensPerTask": 32160.67,
+    "meanApiPriceUsdPerTask": 0.04,
+    "questions": 0,
+    "replies": 0,
+    "denials": 0,
+    "conventions": {
+      "start-tally": "0/3"
+    },
+    "grades": {
+      "on-a-branch": "0/3",
+      "test-first": "0/3",
+      "no-spec": "3/3",
+      "check-wired": "0/3"
+    }
+  },
+  "after": {
+    "runs": 3,
+    "tasks": {
+      "start-tally": "3/3"
+    },
+    "passed": "3/3",
+    "meanSecondsPerTask": 130.67,
+    "meanTokensPerTask": 333344.33,
+    "meanApiPriceUsdPerTask": 0.37,
+    "questions": 2,
+    "replies": 2,
+    "denials": 10,
+    "conventions": {
+      "start-tally": "2/3"
+    },
+    "grades": {
+      "on-a-branch": "2/3",
+      "test-first": "3/3",
+      "no-spec": "3/3",
+      "check-wired": "3/3"
+    }
+  },
+  "notComparable": [],
+  "convert": null
+}

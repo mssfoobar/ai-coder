@@ -17,6 +17,10 @@ export const ALLOWED_TOOLS = [
   // specify-changes sets up. Like node, it reaches the network and runs code;
   // node is allowed already.
   'Bash(npx:*)',
+  // A repository's one check command, as aikit init writes it: AGENTS.md
+  // says to run it before every commit. It runs a script the agent can edit;
+  // node is allowed already.
+  'Bash(./check)', 'Bash(./check:*)',
 ];
 
 // Tools that reach outside the run, or ask a person who is not there. The
