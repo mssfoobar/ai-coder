@@ -58,6 +58,7 @@ test('reads the fixture copy of the real sources', () => {
   assert.match(facts.quotes.openspec, /^\d+\.\d+\.\d+$/);
   assert.equal(facts.evals.conventions.sets, EVAL_SETS.conventions.length);
   assert.match(facts.init.commands, /aikit\.mjs" init my-idea$/);
+  assert.match(facts.init.again, /^git -C .* pull\n.*aikit\.mjs" init /);
   assert.ok(facts.init.files.github.includes('.github/workflows/check.yml'));
   assert.ok(facts.init.files.none.includes('docs/pull-request-template.md'));
   assert.ok(!facts.init.files.none.includes('.github/workflows/check.yml'));

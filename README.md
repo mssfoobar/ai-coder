@@ -74,6 +74,14 @@ gh repo clone mssfoobar/ai-coder "$kit" -- --depth 1
 node "$kit/cli/bin/aikit.mjs" init my-idea
 ```
 
+`my-idea` is the new folder's name. To start another repository later,
+update the kit and run it again from the same clone:
+
+```sh
+git -C "$HOME/ai-coder" pull
+node "$HOME/ai-coder/cli/bin/aikit.mjs" init another-idea
+```
+
 It asks what the repository is for, where it will be hosted (GitHub or
 none) and who owns it, then writes the files and makes one commit. See
 [`cli/README.md`](cli/README.md#starting-a-new-repository) for the files and

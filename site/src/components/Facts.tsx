@@ -118,7 +118,7 @@ export function InstallBlock({ skills: names }: { skills?: SkillName[] }) {
 // ---------- aikit init ----------
 
 /** The commands that start a new repository, from the root README's "Start a new repository". */
-export const InitBlock = () => <CodeBlock language="sh">{init.commands}</CodeBlock>;
+export const InitBlock = ({ again }: { again?: boolean }) => <CodeBlock language="sh">{again ? init.again : init.commands}</CodeBlock>;
 
 /** The scanner aikit checks every skill with, by name and pinned version: "SkillSpector 2.13.7". */
 export const ScannerName = () => <>{`SkillSpector ${init.scanner.version}`}</>;
@@ -408,7 +408,15 @@ export function StarterRuns() {
 }
 
 /** Said only while some run after aikit init still committed on main, as the cited set shows. */
-export function StillOnMain({ children }: { children: React.ReactNode }) {
+export function StillOnMain() {
   const [branched, total] = evals.starterTask.onBranch.after;
-  return branched < total ? <>{children}</> : null;
+  const left = total - branched;
+  if (left === 0) return null;
+  return <>{` In the other ${left === 1 ? 'run' : `${left} runs`} it still committed straight onto `}<code>main</code>, which is why <code>main</code> needs protecting on the forge.</>;
+}
+
+/** How many start-here items the starter case's key holds as still to do: "two". */
+export function StarterToDo() {
+  const n = Object.values(evals.starter.key).filter((v) => v === 'FAIL').length;
+  return <>{['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'][n] ?? String(n)}</>;
 }

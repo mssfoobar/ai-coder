@@ -5,7 +5,7 @@ sidebar_label: New repository
 ---
 
 import Note from '@site/src/components/Note';
-import { DayZero, InitBlock, InitFiles, Runs, ScannerInstall, ScannerName, ScannerPipWhere, StartHereCount, StarterRuns, StarterTime, StillOnMain } from '@site/src/components/Facts';
+import { DayZero, InitBlock, InitFiles, Runs, ScannerInstall, ScannerName, ScannerPipWhere, StartHereCount, StarterRuns, StarterTime, StarterToDo, StillOnMain } from '@site/src/components/Facts';
 
 # Start a new repository
 
@@ -44,8 +44,10 @@ from the folder where you keep your projects:
 
 <InitBlock />
 
-`my-idea` is the name of the new folder, so use your project's. To start another one later,
-pull the kit's latest changes into the same folder and run only the last line.
+`my-idea` is the name of the new folder, so use your project's. To start another one later, update
+the kit and run it again from the same copy:
+
+<InitBlock again />
 
 It asks what no flag has answered:
 
@@ -80,8 +82,8 @@ We ran `aikit init` in an empty folder and then [assessed](/assess) the result. 
 
 <DayZero />
 
-Every graded item came out as the table says in <Runs of="starter.claims" /> runs. The two left to
-do are honest: a repository with no stack has nothing to test and nothing to start, and the first
+Every graded item came out as the table says in <Runs of="starter.claims" /> runs. The <StarterToDo /> left
+to do are honest: a repository with no stack has nothing to test and nothing to start, and the first
 test command you add to `./check` deals with the CI item as well.
 
 ## What changes for the agent {#measured}
@@ -98,9 +100,7 @@ test the agent never saw graded the tool.
   them into.
 - After `aikit init` it wrote the test first in <Runs of="starterTask.testFirst.after" />, worked on a
   branch in <Runs of="starterTask.onBranch.after" />, and added its tests to `./check` in{' '}
-  <Runs of="starterTask.checkWired.after" />, so a broken change now fails the check.<StillOnMain> In the
-  other runs it still committed straight onto `main`, which is why `main` needs protecting on the
-  forge.</StillOnMain>
+  <Runs of="starterTask.checkWired.after" />, so a broken change now fails the check.<StillOnMain />
 
 The cost is time. A task took <StarterTime phase="before" /> in the bare repository and{' '}
 <StarterTime phase="after" /> after `aikit init`, because the agent ran its checks and reviewed its
@@ -112,7 +112,7 @@ own work before it stopped. This is one sample request, one model and <StarterRu
    runs it from then on.
 2. Say in the README how to install and start the project.
 3. When you push to GitHub, decide who may merge into `main`. The review item passes once `main`
-   needs an approval before a merge, and the CI item once it needs the check to pass.
+   needs an approval before a merge.
 
 Then [assess the repository](/assess) and work through its to-do list, as any team would.
 

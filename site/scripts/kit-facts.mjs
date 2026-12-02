@@ -125,13 +125,13 @@ export function installFacts(root) {
   return { commands: block.replace(/\n$/, '') };
 }
 
-/** The commands in the first sh block under a heading of the root README. */
-function readmeBlock(root, heading) {
+/** The commands in an sh block (the first, or the `nth`) under a heading of the root README. */
+function readmeBlock(root, heading, nth = 0) {
   const text = readSource(root, 'README.md');
   const at = new RegExp(`^## ${heading}\\s*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(text)?.[1];
   if (at === undefined) throw new FactError(`kit-facts: README.md has no "## ${heading}" heading`);
-  const block = /^```sh\n([\s\S]*?)^```/m.exec(at)?.[1];
-  if (!block) throw new FactError(`kit-facts: README.md has no \`\`\`sh block under "## ${heading}"`);
+  const block = [...at.matchAll(/^```sh\n([\s\S]*?)^```/gm)][nth]?.[1];
+  if (!block) throw new FactError(`kit-facts: README.md has no \`\`\`sh block${nth ? ` number ${nth + 1}` : ''} under "## ${heading}"`);
   return block.replace(/\n$/, '');
 }
 
@@ -153,6 +153,7 @@ export function initFacts(root) {
   if (!(bytes > 0) || bytes % 1048576 !== 0) throw new FactError('kit-facts: cli/templates/init/check.tmpl no longer sets limit= to a whole number of MB');
   return {
     commands: readmeBlock(root, 'Start a new repository'),
+    again: readmeBlock(root, 'Start a new repository', 1),
     sizeLimit: `${bytes / 1048576} MB`,
     files: Object.fromEntries(init.FORGES.map((f) => [f, init.initFiles(f)])),
     scanner: { tool: SCANNER.tool, version: SCANNER.version, install: SCANNER.install },
