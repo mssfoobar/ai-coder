@@ -55,13 +55,18 @@ function takeFiles(repo, entry, workDir) {
     if (!isInsidePath(file) || file.split('/').some(isGitName)) throw new Error(`${entry.name}: listed file ${JSON.stringify(file)} must be a path inside the repository, outside any .git folder`);
     const refuse = (what) => new Error(`${entry.name}: listed file ${file} ${what} at ${entry.commit}`);
     // Read as latin1, one character per byte, so the path compares byte for byte.
-    const records = runGitBytes(['-C', repo, 'ls-tree', '-z', '--full-tree', entry.commit, '--', file], { env }).toString('latin1').split('\0').filter(Boolean);
+    // On macOS git recomposes a path argument unless told not to; the listed
+    // spelling is the one to look up.
+    const records = runGitBytes(['-C', repo, '-c', 'core.precomposeUnicode=false', 'ls-tree', '-z', '--full-tree', entry.commit, '--', file], { env }).toString('latin1').split('\0').filter(Boolean);
     const tab = records.length === 1 ? records[0].indexOf('\t') : -1;
     if (tab === -1 || records[0].slice(tab + 1) !== Buffer.from(file, 'utf8').toString('latin1')) throw refuse('does not exist');
     const [mode, , object] = records[0].slice(0, tab).split(' ');
     if (mode === '120000') throw refuse('is a symbolic link');
     if (mode === '160000') throw refuse('is a submodule');
     if (mode !== '100644' && mode !== '100755') throw refuse('is not a regular file');
+    // A tree may name a tag where a blob belongs, and `cat-file blob` would
+    // follow the tag to its target.
+    if (runGit(['-C', repo, 'cat-file', '-t', object], { env, allowFail: true }).stdout !== 'blob') throw refuse('is not a regular file');
     const to = join(dir, file);
     try {
       mkdirSync(dirname(to), { recursive: true });

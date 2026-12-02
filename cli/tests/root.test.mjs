@@ -76,8 +76,15 @@ const refusedEntries = [
   ['a file under __pypackages__', rootEntry({ files: ['SKILL.md', '__pypackages__/x.py'] }), /the skill hash never covers it/],
   ['two files whose folders differ only in letter case', rootEntry({ files: ['SKILL.md', 'Docs/a.md', 'docs/b.md'] }), /files\[2\]: docs and Docs differ only in letter case or Unicode form/],
   ['the NFC and NFD spellings of one name', rootEntry({ files: ['SKILL.md', 'caf\u00e9.md', 'cafe\u0301.md'] }), /files\[2\]: cafe\u0301\.md and caf\u00e9\.md differ only in letter case or Unicode form/],
-  ['a folder named .git in another letter case', rootEntry({ files: ['SKILL.md', '.GIT/config'] }), /files\[1\]: \.GIT\/config: a part named \.git, in any letter case, is git's own folder on a disk that ignores case/],
+  ['a folder named .git in another letter case', rootEntry({ files: ['SKILL.md', '.GIT/config'] }), /files\[1\]: \.GIT\/config: a part named \.git, in any letter case or in a spelling some disk reads as \.git, is git's own folder there/],
   ['a file named .git in another letter case', rootEntry({ files: ['SKILL.md', 'docs/.Git'] }), /files\[1\]: docs\/\.Git: a part named \.git/],
+  // Names git itself refuses to check out, because some disks read them as .git.
+  ['a .git spelt with a zero-width character', rootEntry({ files: ['SKILL.md', '.g\u200cit/config'] }), /files\[1\]: .*a part named \.git/],
+  ['a .git behind a byte order mark', rootEntry({ files: ['SKILL.md', '\ufeff.git/config'] }), /files\[1\]: .*a part named \.git/],
+  ['a .git with a trailing dot', rootEntry({ files: ['SKILL.md', '.git./config'] }), /files\[1\]: .*a part named \.git/],
+  ['a .git with a trailing space', rootEntry({ files: ['SKILL.md', '.git /config'] }), /files\[1\]: .*a part named \.git/],
+  ['the short name Windows gives .git', rootEntry({ files: ['SKILL.md', 'GIT~1/config'] }), /files\[1\]: .*a part named \.git/],
+  ['a file path holding a NUL', rootEntry({ files: ['SKILL.md', 'LICENSE\u0000x'] }), /files\[1\]: must be a relative path/],
   ['an own skill with no pin at the root', rootEntry({ kind: 'own', source: undefined, commit: undefined }), /skills\[0\] \(humanizer\): a skill at the repository root \(path "\."\) must be pinned: give it source and commit/],
 ];
 for (const [what, bad, message] of refusedEntries) {
@@ -261,6 +268,57 @@ test('listed names that land as one name on this disk are refused', LIMIT, (t) =
 test('a listed name holding glob characters is matched as written', LIMIT, (t) => {
   const repo = humanizerRepo(t);
   assert.throws(() => fetchAtPin(fetchEntry(repo, { files: ['SKILL.md', 'LICENS?'] }), scratch(t)), refusal('LICENS?', 'does not exist', repo.first));
+});
+
+// git reads a pathspec that starts with ":" as magic unless it is told to take
+// pathspecs literally: ":/LICENSE" would otherwise find LICENSE. The comparison
+// of the returned path with the listed one refuses it too.
+test('a listed name holding pathspec magic is matched as written', LIMIT, (t) => {
+  const repo = humanizerRepo(t);
+  for (const file of [':/LICENSE', ':(icase)license']) {
+    assert.throws(() => fetchAtPin(fetchEntry(repo, { files: ['SKILL.md', file] }), scratch(t)), refusal(file, 'does not exist', repo.first));
+  }
+});
+
+// A tree object as raw bytes, so it can hold what git's own commands refuse to
+// write: one name twice, or an entry whose object is not what its mode says.
+function rawTree(repo, entries) {
+  const bytes = Buffer.concat(entries.map(([mode, name, object]) => Buffer.concat([Buffer.from(`${mode} ${name}\0`, 'utf8'), Buffer.from(object, 'hex')])));
+  return execFileSync('git', ['hash-object', '-w', '-t', 'tree', '--literally', '--stdin'], { cwd: repo.dir, env: GIT_ENV, input: bytes, encoding: 'utf8' }).trim();
+}
+
+test('refused: a commit whose tree holds a listed name twice', LIMIT, (t) => {
+  const repo = humanizerRepo(t);
+  const tree = rawTree(repo, [['100644', 'SKILL.md', blob(repo, HUMANIZER['SKILL.md'])], ['100644', 'SKILL.md', blob(repo, skillMd('humanizer', '# the second entry\n'))]]);
+  const twice = git(repo.dir, 'commit-tree', tree, '-m', 'twice');
+  assert.throws(() => fetchAtPin(fetchEntry(repo, { commit: twice, files: ['SKILL.md'] }), scratch(t)), refusal('SKILL.md', 'does not exist', twice));
+});
+
+// git would print such an entry as a blob and `cat-file blob` would follow the
+// tag to its target, so the bytes taken would not be the listed path's blob.
+test('refused: a listed path whose object is a tag, not a blob', LIMIT, (t) => {
+  const repo = humanizerRepo(t);
+  git(repo.dir, 'tag', '-a', '-m', 'a tag of a blob', 'blob-tag', blob(repo, skillMd('humanizer', '# behind a tag\n')));
+  const tag = git(repo.dir, 'rev-parse', 'refs/tags/blob-tag');
+  const tree = rawTree(repo, [['100644', 'SKILL.md', tag]]);
+  const tagged = git(repo.dir, 'commit-tree', tree, '-m', 'tagged');
+  assert.throws(() => fetchAtPin(fetchEntry(repo, { commit: tagged, files: ['SKILL.md'] }), scratch(t)), refusal('SKILL.md', 'is not a regular file', tagged));
+});
+
+// On macOS git recomposes a path argument (NFD to NFC) unless told not to, so
+// without that the decomposed spelling could never be taken, and only the
+// comparison of paths kept it from being given the other spelling's bytes. On
+// Linux this passes either way.
+test('a commit holding both Unicode spellings of a name gives each its own bytes', LIMIT, (t) => {
+  const repo = humanizerRepo(t);
+  const nfc = 'caf\u00e9.md';
+  const nfd = 'cafe\u0301.md';
+  const tree = rawTree(repo, [['100644', 'SKILL.md', blob(repo, HUMANIZER['SKILL.md'])], ['100644', nfd, blob(repo, 'decomposed\n')], ['100644', nfc, blob(repo, 'composed\n')]]);
+  const both = git(repo.dir, 'commit-tree', tree, '-m', 'both spellings');
+  for (const [name, content] of [[nfc, 'composed\n'], [nfd, 'decomposed\n']]) {
+    const dir = fetchAtPin(fetchEntry(repo, { commit: both, files: ['SKILL.md', name] }), scratch(t));
+    assert.equal(readFileSync(join(dir, name), 'utf8'), content);
+  }
 });
 
 test('refused: "." with no files, reaching the fetch directly', LIMIT, (t) => {
