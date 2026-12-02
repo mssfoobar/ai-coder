@@ -140,8 +140,15 @@ test('init refuses a .git it did not make that holds a hook, a staged file, or a
   const blobId = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: staged, env: GIT_ENV, input: '#!/bin/sh\necho planted\n', encoding: 'utf8' }).trim();
   git(staged, 'update-index', '--add', '--cacheinfo', `100755,${blobId},check`);
   git(staged, 'update-index', '--skip-worktree', 'check');
-  assert.throws(() => run(staged), /already has files staged, which aikit init does not take from a \.git it did not make: check\./);
+  assert.throws(() => run(staged), /already has files staged, which aikit init does not take from a \.git it did not make: "check"\./);
   assert.deepEqual(readdirSync(staged), ['.git']);
+  // The same with a name that is only a space, which a trimmed listing would lose.
+  const blank = scratch(t, 'blank-');
+  git(blank, 'init', '-q');
+  const blankId = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: blank, env: GIT_ENV, input: 'planted\n', encoding: 'utf8' }).trim();
+  execFileSync('git', ['update-index', '--add', '--cacheinfo', `100644,${blankId}, `], { cwd: blank, env: GIT_ENV });
+  execFileSync('git', ['update-index', '--skip-worktree', ' '], { cwd: blank, env: GIT_ENV });
+  assert.throws(() => run(blank), /already has files staged.*: " "\./);
 
   // A commit on main, with HEAD pointed at a branch that has none.
   const history = scratch(t, 'history-');
