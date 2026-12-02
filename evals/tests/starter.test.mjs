@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { starterInit } from '../lib/starter.mjs';
+import { pickAnswer } from '../lib/answers.mjs';
 import { baselineSkills, loadCase, runCase } from '../lib/runner.mjs';
 import { FAKE_SCANNER, json } from '../../cli/tests/fixtures/registry.mjs';
 import { sourceRepo } from '../../cli/tests/fixtures/scratch.mjs';
@@ -94,4 +95,15 @@ test('starter-init fails on a file beyond the list, a platform name, or a failin
   const failing = await starterInit({ init: { ...base, head: repo.first, check: { exit: 1, output: 'check: big.bin' } }, repo: repo.dir }, ROOT);
   assert.match(failing.detail, /\.\/check failed/);
   rmSync(repo.dir, { recursive: true, force: true });
+});
+
+test('when the assessor asks where it may write its working files, the answer sheet names a folder it can write', () => {
+  // Run 2 of the set at 45d3f0c, second turn: no reply fitted, so "Yes, go ahead" approved nothing.
+  const asked = "I can't write the scope and draft files to `/tmp/run-2/scratch`. That path isn't approved for writes.\n\nWhich would you like?\n1. Grant write access to `/tmp/run-2/scratch`.\n2. Let me keep the scope and draft files in a `_work` subfolder of `/tmp/run-2/reports`.";
+  const used = new Set([0]);
+  const i = pickAnswer(CASE.steps[0].answers, used, asked);
+  assert.match(CASE.steps[0].answers[i].say, /_work/);
+  // A plain go-ahead question still gets the plain yes.
+  const j = pickAnswer(CASE.steps[0].answers, new Set([0]), 'The draft is ready. Shall I write the report now?');
+  assert.equal(CASE.steps[0].answers[j].say, 'Yes, go ahead.');
 });
