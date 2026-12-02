@@ -32,6 +32,11 @@ on:
       # The eval results the pages cite, and the example skill of the Share page.
       - 'evals/results/**'
       - 'evals/cases/parcel-tracker-share-write/solution/parcels-add-status/SKILL.md'
+      # The new-repository page: aikit init's files and scanner (read from the
+      # CLI's modules), its check script's size limit, and the starter answer key.
+      - 'cli/lib/**'
+      - 'cli/templates/init/**'
+      - 'evals/cases/starter/tests/answer-key.json'
       - '.github/workflows/site-deploy.yml'
 
 concurrency:

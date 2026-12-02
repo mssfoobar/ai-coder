@@ -290,6 +290,8 @@ export function evalFacts(root) {
   const keyPath = 'evals/cases/starter/tests/answer-key.json';
   const starterKey = json(keyPath).assess;
   if (!starterKey || typeof starterKey !== 'object') throw new FactError(`kit-facts: ${keyPath} has no "assess" verdicts`);
+  const known = new Set(JSON.parse(readSource(root, 'agents/skills/agent-readiness/references/criteria.json')).criteria.map((c) => c.id));
+  for (const id of Object.keys(starterKey)) if (!known.has(id)) throw new FactError(`kit-facts: ${keyPath} names "${id}", which is not a criterion`);
   const specify = summary(EVAL_SETS.specify, 'parcel-tracker-specify');
   const share = summary(EVAL_SETS.share, 'parcel-tracker-share');
   const runs = (kit, name) => {

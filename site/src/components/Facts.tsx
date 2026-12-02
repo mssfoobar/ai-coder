@@ -165,18 +165,18 @@ export function InitFiles({ forge }: { forge: keyof typeof init.files }) {
   const missing = files.filter((f) => !initRoles[f]);
   if (missing.length) throw new Error(`InitFiles: no words for ${missing.join(', ')}`);
   return (
-    <table className="facts-table init-files">
-      <thead>
-        <tr>
-          <th scope="col">File</th>
-          <th scope="col">What it's for</th>
+    <table className="facts-table init-files" role="table">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">File</th>
+          <th scope="col" role="columnheader">What it's for</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody role="rowgroup">
         {files.map((f) => (
-          <tr key={f}>
-            <td><code>{f.split('/').map((part, i, all) => (i < all.length - 1 ? <React.Fragment key={i}>{part}/<wbr /></React.Fragment> : part))}</code></td>
-            <td>{inline(initRoles[f])}</td>
+          <tr key={f} role="row">
+            <td role="cell"><code>{f.split('/').map((part, i, all) => (i < all.length - 1 ? <React.Fragment key={i}>{part}/<wbr /></React.Fragment> : part))}</code></td>
+            <td role="cell">{inline(initRoles[f])}</td>
           </tr>
         ))}
       </tbody>
@@ -374,20 +374,20 @@ export function DayZero() {
   // The report's own words; an item the key leaves out is one our test does not hold the report to.
   const state = (id: string) => (key[id] === 'PASS' ? 'Done' : key[id] === 'FAIL' ? 'To do' : 'Not graded');
   return (
-    <table className="facts-table day-zero">
-      <thead>
-        <tr>
-          <th scope="col">Start-here item</th>
-          <th scope="col">In the report</th>
-          <th scope="col">Why</th>
+    <table className="facts-table day-zero" role="table">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">Start-here item</th>
+          <th scope="col" role="columnheader">In the report</th>
+          <th scope="col" role="columnheader">Why</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody role="rowgroup">
         {criteria.startHere.map((c) => (
-          <tr key={c.id}>
-            <td>{c.title}</td>
-            <td>{state(c.id)}</td>
-            <td>{inline(dayZeroWhy[c.id])}</td>
+          <tr key={c.id} role="row">
+            <td role="cell">{c.title}</td>
+            <td role="cell">{state(c.id)}</td>
+            <td role="cell">{inline(dayZeroWhy[c.id])}</td>
           </tr>
         ))}
       </tbody>
@@ -415,8 +415,9 @@ export function StillOnMain() {
   return <>{` In the other ${left === 1 ? 'run' : `${left} runs`} it still committed straight onto `}<code>main</code>, which is why <code>main</code> needs protecting on the forge.</>;
 }
 
-/** How many start-here items the starter case's key holds as still to do: "two". */
+/** How many start-here items the starter case's key holds as still to do: "two". Other keyed items do not count. */
 export function StarterToDo() {
-  const n = Object.values(evals.starter.key).filter((v) => v === 'FAIL').length;
+  const key: Record<string, string> = evals.starter.key;
+  const n = criteria.startHere.filter((c) => key[c.id] === 'FAIL').length;
   return <>{['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'][n] ?? String(n)}</>;
 }

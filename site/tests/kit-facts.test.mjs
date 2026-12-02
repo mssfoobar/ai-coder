@@ -67,6 +67,11 @@ test('reads the fixture copy of the real sources', () => {
 
 for (const [what, change, message] of [
   ['a renamed "## Start a new repository" heading', ['README.md', (t) => t.replace('## Start a new repository', '## New repositories')], /README\.md has no "## Start a new repository" heading/],
+  ['an init module that no longer exports its file lists', ['cli/lib/init.mjs', () => 'export const nothing = 1;\n'], /cli\/lib\/init\.mjs no longer exports initFiles and FORGES/],
+  ['a check script whose size limit is not whole MB', ['cli/templates/init/check.tmpl', (t) => t.replace(/^limit=\d+$/m, 'limit=1000000')], /check\.tmpl no longer sets limit= to a whole number of MB/],
+  ['no second sh block under "## Start a new repository"', ['README.md', (t) => t.replace('```sh\ngit -C', '```text\ngit -C')], /no ```sh block number 2 under "## Start a new repository"/],
+  ['a starter answer key with no assess verdicts', ['evals/cases/starter/tests/answer-key.json', () => '{}\n'], /answer-key\.json has no "assess" verdicts/],
+  ['a starter answer key that names no real criterion', ['evals/cases/starter/tests/answer-key.json', (t) => t.replace('"agents_md"', '"agent_md"')], /answer-key\.json names "agent_md", which is not a criterion/],
   ['a renamed "## Install" heading', ['README.md', (t) => t.replace('## Install', '## Installing')], /README\.md has no "## Install" heading/],
   ['an install section with no sh block', ['README.md', (t) => t.replace(/(## Install[\s\S]*?)```sh/, '$1```text')], /no ```sh block under "## Install"/],
   ['a start-here item that is not a criterion', ['agents/skills/agent-readiness/references/criteria.json', (t) => t.replace('"agents_md",', '"no_such_criterion",')], /start-here item "no_such_criterion"/],

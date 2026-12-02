@@ -67,3 +67,15 @@ test('Start here leads on to Assess; the new-repository page goes back to Start 
   assert.deepEqual(onward('new.html'), { back: '/', next: '/assess' });
   assert.deepEqual(onward('assess.html'), { back: '/', next: '/set-up' });
 });
+
+test('the new-repository page\'s two tables keep their headers and roles, which a phone layout would otherwise drop', () => {
+  const html = read(join(build, 'new.html'));
+  const tables = [...html.matchAll(/<table\b[^>]*class="[^"]*\b(init-files|day-zero)\b[^"]*"[^>]*>([\s\S]*?)<\/table>/g)];
+  assert.deepEqual(tables.map((m) => m[1]).sort(), ['day-zero', 'init-files']);
+  for (const [whole, name, body] of tables) {
+    assert.match(whole, /role="table"/, name);
+    assert.match(body, /<thead role="rowgroup">/, name);
+    assert.match(body, /role="columnheader"/, name);
+    assert.match(body, /role="cell"/, name);
+  }
+});

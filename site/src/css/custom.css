@@ -455,7 +455,8 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--code-edge); }
 .markdown .day-zero td:nth-child(2) { white-space: nowrap; font-weight: 700; }
 @media (max-width: 640px) {
   .markdown table.init-files, .markdown table.init-files tbody, .markdown table.day-zero, .markdown table.day-zero tbody { display: block; }
-  .markdown .init-files thead, .markdown .day-zero thead { display: none; }
+  /* The headers stay for screen readers, hidden only from sight; the roles in Facts.tsx keep the table's meaning. */
+  .markdown .init-files thead, .markdown .day-zero thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
   .markdown .init-files tr, .markdown .day-zero tr { display: block; padding: 0.7rem 0; border-bottom: 1px solid var(--rule); }
   .markdown .init-files td, .markdown .day-zero td { display: block; width: auto; padding: 0; border: 0; }
   .markdown .init-files td + td, .markdown .day-zero td + td { margin-top: 0.3rem; }
