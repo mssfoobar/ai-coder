@@ -1,7 +1,7 @@
 // The manifest loader: every rule it enforces, with a refused case for each.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkSkillName, loadManifest, parseManifest } from '../lib/manifest.mjs';
@@ -23,7 +23,15 @@ test('a valid manifest loads', () => {
 
 test('the real registry/manifest.json loads', () => {
   const m = loadManifest(join(ROOT, 'registry', 'manifest.json'));
-  assert.deepEqual(m.skills.map((s) => s.kind), ['own', 'own', 'own', 'own', 'outside', 'outside', 'outside', 'outside']);
+  assert.deepEqual(m.skills.map((s) => s.kind), ['own', 'own', 'own', 'own', 'own', 'outside', 'outside', 'outside', 'outside']);
+});
+
+test('every skill of the kit\'s own is in the registry, so one install brings the whole kit', () => {
+  const m = loadManifest(join(ROOT, 'registry', 'manifest.json'));
+  const own = readdirSync(join(ROOT, 'agents', 'skills'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+  const listed = m.skills.filter((s) => s.kind === 'own').map((s) => s.name).sort();
+  assert.deepEqual(listed, own);
+  for (const s of m.skills.filter((x) => x.kind === 'own')) assert.equal(s.path, `agents/skills/${s.name}`, s.name);
 });
 
 const refused = [
