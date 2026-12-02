@@ -13,11 +13,10 @@ import { blob, git } from './git.mjs';
 import { phaseSummary, runTask } from './headline.mjs';
 import { agentEnv, ancestorInstructions, checkoutSkills, initPassThrough } from './runner.mjs';
 
-/** What init may commit for a forge: its own files, the install record, installed skills and OpenSpec's set-up. */
+/** What init may commit for a forge: its own files, what the pack's install adds, and OpenSpec's set-up. */
 export async function initFiles(repoRoot, forge = 'github') {
   const init = await import(join(repoRoot, 'cli', 'lib', 'init.mjs'));
-  const { RECORD } = await import(join(repoRoot, 'cli', 'lib', 'install.mjs'));
-  return { files: init.initFiles(forge), record: `.claude/${RECORD}`, openspec: init.OPENSPEC_PATHS };
+  return { files: init.initFiles(forge), install: init.INSTALL_PATHS, openspec: init.OPENSPEC_PATHS };
 }
 
 // Text no file init writes may hold: AGIL Ops Hub is one platform, and init is for any team.
@@ -52,11 +51,11 @@ export async function starterInit(run, repoRoot) {
   const i = run.init;
   if (!i) return { pass: false, detail: 'init did not run' };
   if (i.exit !== 0 || !i.head) return { pass: false, detail: `aikit init failed (exit ${i.exit}): ${i.output.trim().split('\n').slice(-3).join(' ')}` };
-  const { files, record, openspec } = await initFiles(repoRoot, i.forge ?? 'github');
+  const { files, install, openspec } = await initFiles(repoRoot, i.forge ?? 'github');
   const problems = [];
   const missing = files.filter((f) => !i.files.includes(f));
   if (missing.length) problems.push(`not committed: ${missing.join(', ')}`);
-  const extra = i.files.filter((f) => !files.includes(f) && f !== record && !f.startsWith('.claude/skills/') && !openspec.some((p) => p.test(f)));
+  const extra = i.files.filter((f) => !files.includes(f) && !install.some((p) => p.test(f)) && !openspec.some((p) => p.test(f)));
   if (!i.files.includes('openspec/config.yaml')) problems.push('openspec/config.yaml is not committed');
   if (i.homeSkillsAdded?.length) problems.push(`skills installed for every project: ${i.homeSkillsAdded.join(', ')}`);
   if (extra.length) problems.push(`committed beyond the list: ${extra.join(', ')}`);

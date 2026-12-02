@@ -90,14 +90,25 @@ One failure stops the install before anything is written. The scanner must be
 installed, as for `skills bundle`. A skill whose pack records no `hash` is
 installed on its commit pin and the checks above.
 
-The scope picks the folder: `project` (the default) is `<dir>/.claude/skills`,
+The scope picks the folder: `project` (the default) is `<dir>/.agents/skills`,
 where `--dir` defaults to the current folder; `user` is `~/.claude/skills`, or
 `$CLAUDE_CONFIG_DIR/skills` when that is set. Each skill is copied as its own
 folder, holding exactly the files its hash covers. `--skill` installs only the
 named skills and the skills they require.
 
-`.claude/aikit-skills.json` records each installed skill's hash, pin and
-pack, updated as each skill is put in place. A second run with the same pack
+In a project, `.agents/skills` is the one folder every agent tool reads. Codex,
+Antigravity, Cursor, Gemini CLI, Copilot and most others read it already.
+Claude Code does not, so the install also makes one link,
+`.claude/skills -> ../.agents/skills`, and refuses to run when something else
+is at `.claude/skills`. It adds `.agents/skills/** -text` to `.gitattributes`,
+so git never changes the line endings of an installed file. Commit the folder,
+the link and the record: a fresh clone or worktree then has every skill with
+no install step. On Windows, git checks the link out as a link only with
+Developer Mode on and `git config core.symlinks true`.
+
+`.agents/aikit-skills.json` records each installed skill's hash, pin and
+pack, updated as each skill is put in place. A record left in the old place,
+`.claude/aikit-skills.json`, is read and moved there. A second run with the same pack
 changes nothing. With a new pin, a folder is replaced only when `aikit`
 installed it from the same source and path, nobody has changed it since, and
 it holds nothing the skill hash leaves out (a link, `.git`, `__pycache__`,
