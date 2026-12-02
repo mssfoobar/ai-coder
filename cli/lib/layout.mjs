@@ -77,7 +77,7 @@ export function planLink(link) {
     return { refuse: `${link.path} is a text file holding "${link.target}": git checked the link out as a file. Turn on links (on Windows, Developer Mode and \`git config core.symlinks true\`), then \`git checkout -- ${link.path}\`` };
   }
   if (s.isDirectory()) {
-    return { refuse: `${link.path} is a folder, not a link to ${posix(SHARED)}: this project keeps its skills in the old place. Move each folder in it into ${posix(SHARED)}, delete its links into ${posix(SHARED)} (OpenSpec makes one per skill; the skill is already there), remove the folder, and run again` };
+    return { refuse: `${link.path} is a folder, not a link to ${posix(SHARED)}: this project keeps its skills in the old place. Run \`${NAME} adopt\` to move what it holds into ${posix(SHARED)}` };
   }
   return { refuse: `${link.path} is a file, not a link to ${posix(SHARED)}; move it away first` };
 }

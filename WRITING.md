@@ -135,9 +135,10 @@ The pairs show a direction and are not a pattern to copy. If you are unsure
 about a passage, read it as the person it is for.
 
 When you finish a page or a document, run the `humanizer` skill over what you
-wrote. The skill is the file `.claude/skills/humanizer/SKILL.md`, installed
-from the kit's registry; if your tool does not load skills from that folder,
-read the file and follow it. `WRITING.md` is for writing the draft, and the
+wrote. The skill is the file `.agents/skills/humanizer/SKILL.md`, installed
+from the kit's registry (Claude Code reads it through the `.claude/skills`
+link); if your tool does not load skills from that folder, read the file and
+follow it. `WRITING.md` is for writing the draft, and the
 skill is a check afterwards: it finds and rewrites marks of machine writing
 that the pairs do not cover, such as stock words like "pivotal" and a contrast
 with something nobody claimed. Where the text is vague it may add a specific

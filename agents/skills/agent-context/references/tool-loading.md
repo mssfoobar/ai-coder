@@ -106,3 +106,40 @@ What this means for the files you write:
 - After changing the files, ask a developer on each tool the team uses to start
   a session and confirm the instructions loaded. It is the only check that
   covers their machine's parent folders and local files.
+
+## Where tools look for project skills
+
+Read from each tool's own documentation on 2026-12-02; Claude Code and Codex
+were also run. `.agents/skills` is the folder most tools share, and the open
+Agent Skills guide for tool makers recommends every tool scan it.
+
+| Tool | Project folders it reads | Reads `.agents/skills`? |
+| --- | --- | --- |
+| Claude Code | `.claude/skills` only, one level deep (plus plugins) | No |
+| Codex CLI | `.agents/skills`, from the start folder up to the repository root | Yes |
+| Antigravity | `.agents/skills` (default), `.agent/skills` (older) | Yes |
+| Gemini CLI | `.gemini/skills`, `.agents/skills` (wins a clash) | Yes |
+| Cursor | `.cursor/skills`, `.agents/skills`, `.claude/skills`, `.codex/skills` | Yes |
+| GitHub Copilot | `.github/skills`, `.claude/skills`, `.agents/skills` | Yes |
+| OpenCode | `.opencode/skills`, `.claude/skills`, `.agents/skills` | Yes |
+| Amp | `.agents/skills`, then `.claude/skills` | Yes |
+| Goose | `.agents/skills`, `.goose/skills`, `.claude/skills` | Yes |
+| Kiro | `.kiro/skills`, `.agents/skills` (CLI 3.7.1 on) | Yes |
+| Devin Desktop | `.devin/skills`, `.agents/skills`, `.windsurf/skills` | Yes |
+| Cline | `.cline/skills`, `.clinerules/skills`, `.claude/skills` | Not listed |
+
+So keep a repository's skills in `.agents/skills`, and give Claude Code one
+link to the whole folder: `.claude/skills -> ../.agents/skills`. Claude Code
+finds nothing through a link to a folder of skill folders, or in a folder one
+level further down, so a skill kept elsewhere needs its own link inside
+`.agents/skills`. The kit's `aikit skills install` and `aikit skills sync`
+write these links.
+
+Sources: <https://code.claude.com/docs/en/skills>,
+<https://learn.chatgpt.com/docs/build-skills>,
+<https://agentskills.io/client-implementation/adding-skills-support>,
+<https://antigravity.google/docs/skills>, <https://geminicli.com/docs/cli/skills/>,
+<https://docs.github.com/en/copilot/concepts/agents/about-agent-skills>,
+<https://opencode.ai/docs/skills/>, <https://ampcode.com/docs/customize/skills>,
+<https://kiro.dev/docs/skills/>, <https://docs.devin.ai/desktop/cascade/skills>,
+<https://docs.cline.bot/features/skills>.

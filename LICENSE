@@ -13,7 +13,7 @@ copy of it, to anyone outside ST Engineering.
 
 Skills from other sources keep their own licences, which travel with them,
 whether a bundle carries them or they are installed in this repository under
-.claude/skills/.
+.agents/skills/.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,

@@ -428,11 +428,11 @@ test('where links cannot be made (Windows without Developer Mode), the install r
   assert.deepEqual(readdirSync(project), []);
 });
 
-test('the old-layout refusal says to delete the links into .agents/skills rather than move them', LIMIT, (t) => {
+test('the old-layout refusal names aikit adopt, which moves the folder', LIMIT, (t) => {
   const fx = packRepos(t);
   const project = scratch(t, 'project-');
   mkdirSync(join(project, '.claude', 'skills', 'humanizer'), { recursive: true });
-  assert.throws(() => install(fx.appFile, { scope: 'project', dir: project }), /Move each folder in it into \.agents\/skills, delete its links into \.agents\/skills/);
+  assert.throws(() => install(fx.appFile, { scope: 'project', dir: project }), /Run `aikit adopt` to move what it holds into \.agents\/skills/);
 });
 
 test('a link to the shared folder spelled with a trailing slash is the same link', LIMIT, (t) => {

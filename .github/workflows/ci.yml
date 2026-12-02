@@ -28,6 +28,10 @@ jobs:
           node-version: 22
       - name: Run every skill's tests
         run: node scripts/run-tests.mjs
+      # The shared skills folder: each own skill's link, Claude Code's link,
+      # and the installed humanizer as its record says.
+      - name: Check the skills layout
+        run: node cli/bin/aikit.mjs skills sync --check
 
   # The air-gap test (cli/tests/airgap.e2e.test.mjs) as two jobs: this one has the
   # network and builds the bundle from registry/manifest.json with the real
