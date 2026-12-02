@@ -21,7 +21,7 @@
         {
           "rule": "LP3",
           "file": "SKILL.md",
-          "reason": "No allowed-tools, as in all the kit's skills. The scripts make no network calls; they run git and read the home path only to redact it. The agent uses gh when a forge is declared, and runs project commands, installs or network calls only in a verification scope the developer picks (none by default).",
+          "reason": "No allowed-tools, as in all the kit's skills. The scripts make no network calls; they run git and read the home path only to redact it. The agent reads only the forge and tracker the developer declares (gh on GitHub); project commands or installs run only in a verification scope (none by default).",
           "fileHash": "5afb07d00e0c6b50b22b94b0b050b1badae150d9495fe949f7f4efb7bf0bd935"
         },
         {
@@ -155,7 +155,7 @@
         {
           "file": "scripts/lib/safe-git.mjs",
           "code": "static_parse_limit",
-          "reason": "The one place the skill starts git; parse limit (SkillSpector#1165). No shell, network or eval. Cleans git's environment; no hooks or file-system monitor. To read a repository it refuses every transport and uses an empty git directory it makes in the temp folder and removes; no other writes.",
+          "reason": "The one place the skill starts git; parse limit (SkillSpector#1165). No shell or eval; clean environment, no hooks or fsmonitor. Reading a folder: no transport; only rev-parse and config touch its .git, the rest uses a temp git dir made and removed. Its git() runner, for the CLI, is not called here.",
           "fileHash": "89cbd63dd83d3c166f6d4fa8a126e2786e31046dc366f267b045b9a6977f9d3c"
         },
         {
@@ -185,7 +185,7 @@
         {
           "file": "scripts/lib/tree.mjs",
           "code": "static_parse_limit",
-          "reason": "Reads tracked files and git data; parse limit (SkillSpector#1165). Starts no process: every git call goes through safe-git.mjs, so the assessed repository's own .git/config, hooks and attributes are never loaded. Reads files with a size limit; no writes, network or eval.",
+          "reason": "Reads tracked files and git data; parse limit (SkillSpector#1165). No process of its own; git runs via safe-git.mjs. Only git rev-parse and config read the repository's .git/config, and run nothing it names; its hooks and .git/info/attributes never load. Capped reads; no writes, network or eval.",
           "fileHash": "0865633a96acd21b829f70cb61d68949b151c83a87a20f456aeda1fd6670330f"
         },
         {
