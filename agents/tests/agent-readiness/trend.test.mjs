@@ -6,9 +6,9 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { TABLE, checkTable, compareReports, finishReport, gitTree, renderHtml, renderMarkdown } from '../scripts/readiness.mjs';
-import { tableSha256 } from '../scripts/lib/table.mjs';
-import { bridgeFor, tablesOf } from '../scripts/lib/trend.mjs';
+import { TABLE, checkTable, compareReports, finishReport, gitTree, renderHtml, renderMarkdown } from '../../skills/agent-readiness/scripts/readiness.mjs';
+import { tableSha256 } from '../../skills/agent-readiness/scripts/lib/table.mjs';
+import { bridgeFor, tablesOf } from '../../skills/agent-readiness/scripts/lib/trend.mjs';
 import { FORGE, REPO_FILES, asFinished, commit, committedRepo, complete, crit, elementsOf, find, pass, reportFor, scenario, textOf } from './helpers.mjs';
 
 const OTHER_HASH = 'f'.repeat(64);

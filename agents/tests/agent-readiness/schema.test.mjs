@@ -9,8 +9,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TABLE, finishReport } from '../scripts/readiness.mjs';
-import { SCHEMA_KEYWORDS, keywordsOf, loadSchema, schemaErrors } from '../scripts/lib/schema.mjs';
+import { TABLE, finishReport } from '../../skills/agent-readiness/scripts/readiness.mjs';
+import { SCHEMA_KEYWORDS, keywordsOf, loadSchema, schemaErrors } from '../../skills/agent-readiness/scripts/lib/schema.mjs';
 import { REPO_FILES, committedRepo, crit, find, pass, reportFor, scenario, skip } from './helpers.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -80,7 +80,7 @@ test('the schema describes one score: no alignment property, score or bridge axi
   assert.equal('alignment' in SCHEMA.properties, false);
   assert.deepEqual(Object.keys(SCHEMA.properties.scores.properties), ['general']);
   assert.equal(SCHEMA.properties.scores.additionalProperties, false);
-  assert.equal(/alignment|portal|schema 3\./i.test(readFileSync(join(HERE, '..', 'references', 'report.schema.json'), 'utf8')), false, 'and names none of them in a description');
+  assert.equal(/alignment|portal|schema 3\./i.test(readFileSync(join(HERE, '..', '..', 'skills', 'agent-readiness', 'references', 'report.schema.json'), 'utf8')), false, 'and names none of them in a description');
 });
 
 test('a draft without the optional lists is finished with them, and conforms', (t) => {
@@ -187,7 +187,7 @@ test('the checker rejects what the schema rules out', (t) => {
 });
 
 test('every test INVARIANTS.md cites exists in the file it names', () => {
-  const text = readFileSync(join(HERE, '..', 'INVARIANTS.md'), 'utf8');
+  const text = readFileSync(join(HERE, '..', '..', 'skills', 'agent-readiness', 'INVARIANTS.md'), 'utf8');
   const cited = [...text.matchAll(/`([a-z-]+\.test\.mjs)`: ([^|`]+)/g)].flatMap((m) => [...m[2].matchAll(/\*([^*]+)\*/g)].map((n) => [m[1], n[1]]));
   assert.ok(cited.length >= 20, `parsed ${cited.length} citations`);
   const missing = cited.filter(([file, name]) => {

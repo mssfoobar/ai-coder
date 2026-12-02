@@ -60,7 +60,11 @@ test('the install commands for other skills: one copy line each, a tests line on
   const skills = { 'agent-readiness': { tests: true }, 'with-tests': { tests: true }, 'no-tests': { tests: false } };
   const lines = installCommandsFor(commands, skills, ['with-tests', 'no-tests']).split('\n');
   assert.deepEqual(lines.filter((l) => l.startsWith('cp -R ')), ['cp -R "$kit/agents/skills/with-tests" .claude/skills/', 'cp -R "$kit/agents/skills/no-tests" .claude/skills/']);
-  assert.deepEqual(lines.filter((l) => l.startsWith('rm -rf ')), ['rm -rf .claude/skills/with-tests/tests']);
+  // The README removes no tests now (the assessment's live outside it), so no copy gets a tests line...
+  assert.deepEqual(lines.filter((l) => l.startsWith('rm -rf ')), []);
+  // ...but a README that does gets one only for a skill with a tests folder.
+  const withClean = commands.replace('cp -R "$kit/agents/skills/agent-readiness" .claude/skills/', 'cp -R "$kit/agents/skills/agent-readiness" .claude/skills/\nrm -rf .claude/skills/agent-readiness/tests');
+  assert.deepEqual(installCommandsFor(withClean, skills, ['with-tests', 'no-tests']).split('\n').filter((l) => l.startsWith('rm -rf ')), ['rm -rf .claude/skills/with-tests/tests']);
   // Every other line is the README's own, in its order.
   const others = (list) => list.filter((l) => !l.startsWith('cp -R ') && !l.startsWith('rm -rf '));
   assert.deepEqual(others(lines), others(commands.split('\n')));
@@ -71,8 +75,7 @@ test('the install commands for other skills: one copy line each, a tests line on
 test('the install commands stop the build when the README changes shape, or a skill is not the kit\'s', () => {
   const commands = /## Install[\s\S]*?```sh\n([\s\S]*?)```/.exec(readme)[1].trim();
   const skills = { 'agent-context': { tests: false } };
-  assert.throws(() => installCommandsFor(commands.replace('.claude/skills/\n', '.agents/skills/\n'), skills, ['agent-context']), /no longer holds the lines/);
-  assert.throws(() => installCommandsFor(commands.replace(/\nrm -rf [^\n]*/, ''), skills, ['agent-context']), /no longer holds the lines/);
+  assert.throws(() => installCommandsFor(commands.replace('" .claude/skills/', '" .agents/skills/'), skills, ['agent-context']), /no longer holds the line/);
   assert.throws(() => installCommandsFor(`${commands}\nls .claude/skills/agent-readiness`, skills, ['agent-context']), /another line that names agent-readiness/);
   assert.throws(() => installCommandsFor(commands, skills, ['no-such-skill']), /"no-such-skill" is not a skill of the kit/);
   // A name every object answers to is not a skill either.

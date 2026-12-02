@@ -3,10 +3,10 @@
 // The to-do list keeps such a pass open, naming each missing part.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { TABLE, checkTable, renderHtml, renderMarkdown, scoreReport } from '../scripts/readiness.mjs';
-import { renderCriteria } from '../scripts/lib/criteria-md.mjs';
-import { schemaErrors } from '../scripts/lib/schema.mjs';
-import { START_HERE_PROPOSED, STATE_WORD, stateOf, todoList, todoSummary } from '../scripts/lib/todo.mjs';
+import { TABLE, checkTable, renderHtml, renderMarkdown, scoreReport } from '../../skills/agent-readiness/scripts/readiness.mjs';
+import { renderCriteria } from '../../skills/agent-readiness/scripts/lib/criteria-md.mjs';
+import { schemaErrors } from '../../skills/agent-readiness/scripts/lib/schema.mjs';
+import { START_HERE_PROPOSED, STATE_WORD, stateOf, todoList, todoSummary } from '../../skills/agent-readiness/scripts/lib/todo.mjs';
 import { asFinished, assertValid, complete, crit, decode, errorsOf, fail, find, rescore, textOf } from './helpers.mjs';
 
 const P2 = 'secrets_kept_out.p2';

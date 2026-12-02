@@ -42,7 +42,7 @@ export function markdownText(value) {
   // `\\` is doubled first so the escapes added after it survive.
   // The escapes are asserted by 'markdown escaping neutralises every table-breaking
   // character' and 'ampersand and lone carriage return are escaped in table
-  // cells' in tests/readiness.test.mjs.
+  // cells' in the kit's agents/tests/agent-readiness/readiness.test.mjs.
   return escapeMarkdown(redactSecrets(String(value ?? '')));
 }
 

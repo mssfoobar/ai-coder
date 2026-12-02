@@ -4,8 +4,8 @@
 // computed from the verdicts and the proposals alone.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TABLE, checkTable } from '../scripts/readiness.mjs';
-import { STATE_WORD, stateOf, todoList, todoSummary } from '../scripts/lib/todo.mjs';
+import { TABLE, checkTable } from '../../skills/agent-readiness/scripts/readiness.mjs';
+import { STATE_WORD, stateOf, todoList, todoSummary } from '../../skills/agent-readiness/scripts/lib/todo.mjs';
 import { AUDIT, complete, crit, fail, find, miniTable, rescore, skip, verdictsFor } from './helpers.mjs';
 
 /** A small table: rows of [id, scope, skipKind, group], with a start-here list. */

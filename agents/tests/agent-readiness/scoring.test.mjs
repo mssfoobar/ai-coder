@@ -4,8 +4,8 @@
 // passing. Each test is named after its spec scenario.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TABLE, checkTable, renderHtml, renderMarkdown, validateReport } from '../scripts/readiness.mjs';
-import { levelFor, meanRate } from '../scripts/lib/score.mjs';
+import { TABLE, checkTable, renderHtml, renderMarkdown, validateReport } from '../../skills/agent-readiness/scripts/readiness.mjs';
+import { levelFor, meanRate } from '../../skills/agent-readiness/scripts/lib/score.mjs';
 import { asFinished, complete, crit, elementsOf, fail, find, miniTable, pageOf, rescore, scenario, scoreOf, skip, textOf } from './helpers.mjs';
 
 const exact = (rate) => (rate ? `${rate.num}/${rate.den}` : null);

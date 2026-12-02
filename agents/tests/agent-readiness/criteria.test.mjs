@@ -7,12 +7,12 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TABLE } from '../scripts/readiness.mjs';
+import { TABLE } from '../../skills/agent-readiness/scripts/readiness.mjs';
 import { scenario } from './helpers.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const COMMAND = join(HERE, '..', 'scripts', 'readiness.mjs');
-const CHANGELOG = JSON.parse(readFileSync(join(HERE, '..', 'references', 'criteria-changelog.json'), 'utf8'));
+const COMMAND = join(HERE, '..', '..', 'skills', 'agent-readiness', 'scripts', 'readiness.mjs');
+const CHANGELOG = JSON.parse(readFileSync(join(HERE, '..', '..', 'skills', 'agent-readiness', 'references', 'criteria-changelog.json'), 'utf8'));
 
 const run = (args, cwd = HERE) => spawnSync(process.execPath, [COMMAND, 'criteria', ...args], { cwd, encoding: 'utf8' });
 

@@ -8,9 +8,9 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { TABLE, TABLE_SHA256, finishReport, gitTree, renderHtml, renderMarkdown, scoreReport } from '../scripts/readiness.mjs';
-import { skillInfo } from '../scripts/lib/provenance.mjs';
-import { main } from '../scripts/lib/cli.mjs';
+import { TABLE, TABLE_SHA256, finishReport, gitTree, renderHtml, renderMarkdown, scoreReport } from '../../skills/agent-readiness/scripts/readiness.mjs';
+import { skillInfo } from '../../skills/agent-readiness/scripts/lib/provenance.mjs';
+import { main } from '../../skills/agent-readiness/scripts/lib/cli.mjs';
 import { REPORT_ID, commit, committedRepo, crit, elementAt, elementsOf, fail, find, pass, reachable, reportFor, scenario, skip, textOf } from './helpers.mjs';
 
 const { mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync, mkdirSync } = nodeFs;
@@ -520,7 +520,7 @@ test('an output directory reached through a link into the repository is caught',
   assert.equal(result.ok, false, 'the output named through a link, the repository through its own path');
 });
 
-const SKILL = fileURLToPath(new URL('..', import.meta.url));
+const SKILL = fileURLToPath(new URL('../../skills/agent-readiness/', import.meta.url));
 
 test('the helper imports from a stdin script, where argv[1] is "-"', () => {
   const entry = pathToFileURL(join(SKILL, 'scripts', 'readiness.mjs')).href;

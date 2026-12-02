@@ -10,8 +10,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { finishReport } from '../scripts/readiness.mjs';
-import { statesCount } from '../scripts/lib/proposals.mjs';
+import { finishReport } from '../../skills/agent-readiness/scripts/readiness.mjs';
+import { statesCount } from '../../skills/agent-readiness/scripts/lib/proposals.mjs';
 import { complete, crit, decode, elementAt, elementsOf, errorsOf, fail, find, rescore, scenario, skip, textOf } from './helpers.mjs';
 
 const DECLARED_SYSTEMS = new Set(['forge', 'tracker']);

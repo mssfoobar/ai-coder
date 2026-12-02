@@ -25,7 +25,7 @@ import {
   scopeTree,
   selectApplications,
   validateReport,
-} from '../scripts/readiness.mjs';
+} from '../../skills/agent-readiness/scripts/readiness.mjs';
 import {
   AUDIT,
   BASE,
@@ -66,7 +66,7 @@ scenario('Excluded paths are ignored', () => {
 // ── Scorer independent of improver ──────────────────────────────────────────
 
 scenario('Rule stated where the assessor reads it', () => {
-  const skill = readFileSync(join(HERE, '..', 'SKILL.md'), 'utf8');
+  const skill = readFileSync(join(HERE, '..', '..', 'skills', 'agent-readiness', 'SKILL.md'), 'utf8');
   const start = skill.indexOf('\n## Scorer independence\n');
   assert.ok(start >= 0, 'SKILL.md has a "## Scorer independence" section');
   const rest = skill.slice(start + 1);
@@ -80,7 +80,7 @@ scenario('Rule stated where the assessor reads it', () => {
     ['nothing checks this', /nothing checks this/i],
   ]) assert.match(text, pattern, `SKILL.md states that ${what}`);
   // The skill ships to other repositories: the section names the installed skill and cites no path outside it.
-  const skillDir = join(HERE, '..');
+  const skillDir = join(HERE, '..', '..', 'skills', 'agent-readiness');
   for (const [, span] of raw.matchAll(/`([^`]+)`/g)) {
     if (!/[/.]/.test(span) || span.startsWith('<installed skill>')) continue;
     assert.ok(existsSync(join(skillDir, span)), `the section cites ${span}, which the installed skill does not ship`);
@@ -108,7 +108,7 @@ test('the bundled start-here list is the seven agreed criteria, in order, confir
 });
 
 test('no id or wording in the bundled table names the organisation it was forked from', () => {
-  const text = readFileSync(join(HERE, '..', 'references', 'criteria.json'), 'utf8');
+  const text = readFileSync(join(HERE, '..', '..', 'skills', 'agent-readiness', 'references', 'criteria.json'), 'utf8');
   for (const word of ['aoh', 'Ops Hub', 'agilopshub', 'mssfoobar']) {
     assert.ok(!text.toLowerCase().includes(word.toLowerCase()), `criteria.json contains ${word}`);
   }
@@ -164,7 +164,7 @@ test('table 1.1 gives parts to the seven merged criteria with several parts, and
 scenario('SKILL.md cites nothing it does not ship', () => {
   // The skill ships to repositories that have none of its home repository's
   // evaluation tooling, assessment documents or workflows.
-  const skill = readFileSync(join(HERE, '..', 'SKILL.md'), 'utf8');
+  const skill = readFileSync(join(HERE, '..', '..', 'skills', 'agent-readiness', 'SKILL.md'), 'utf8');
   for (const path of ['scripts/agentic-readiness-eval/', 'docs/agentic-readiness/', '.github/']) assert.ok(!skill.includes(path), `SKILL.md names ${path}`);
 });
 
@@ -989,7 +989,7 @@ test('the documented flow validates with every application selected', () => {
 // ── nothing of the skill it was forked from ─────────────────────────────────
 
 test('no script or reference names the organisation, product or skill this one was forked from', () => {
-  const skill = join(HERE, '..');
+  const skill = join(HERE, '..', '..', 'skills', 'agent-readiness');
   const scripts = readdirSync(join(skill, 'scripts'), { recursive: true }).map((f) => join('scripts', String(f))).filter((f) => /\.(mjs|js|json|md|css|html)$/.test(f));
   const files = [...scripts, 'references/criteria.json', 'references/report.schema.json', 'references/report-format.md'];
   assert.ok(scripts.length >= 20 && scripts.includes(join('scripts', 'readiness.mjs')) && scripts.includes(join('scripts', 'lib', 'html.mjs')), `fixture: the helper's files are read (${scripts.length})`);
@@ -1002,9 +1002,9 @@ test('no script or reference names the organisation, product or skill this one w
 });
 
 test('the helper has no publish command, alignment axis, compiled page or page model left', () => {
-  const lib = readdirSync(join(HERE, '..', 'scripts', 'lib'));
+  const lib = readdirSync(join(HERE, '..', '..', 'skills', 'agent-readiness', 'scripts', 'lib'));
   for (const gone of ['publish.mjs', 'alignment.mjs', 'report-model.mjs']) assert.ok(!lib.includes(gone), `scripts/lib/${gone}`);
-  assert.ok(!existsSync(join(HERE, '..', 'scripts', 'report-bundle')), 'scripts/report-bundle');
-  assert.deepEqual(readdirSync(join(HERE, '..', 'scripts')).sort(), ['lib', 'readiness.mjs']);
+  assert.ok(!existsSync(join(HERE, '..', '..', 'skills', 'agent-readiness', 'scripts', 'report-bundle')), 'scripts/report-bundle');
+  assert.deepEqual(readdirSync(join(HERE, '..', '..', 'skills', 'agent-readiness', 'scripts')).sort(), ['lib', 'readiness.mjs']);
   assert.deepEqual(lib.filter((f) => !f.endsWith('.mjs')), [], 'only modules: no stylesheet, script bundle or font beside them');
 });
