@@ -50,10 +50,14 @@ export function PageMark() {
 
 export function Rail() {
   const here = useHere();
+  const pathname = useLocation().pathname.replace(/\/$/, '') || '/';
   return (
     <nav className="rail" aria-label="The method">
       <Link className="rail-top" to="/">
         Start here
+      </Link>
+      <Link className="rail-side" to="/new" aria-current={pathname === '/new' ? 'page' : undefined}>
+        Start a new repository
       </Link>
       <Stairs here={here} />
       <ol className="route">

@@ -123,8 +123,21 @@ export const InitBlock = () => <CodeBlock language="sh">{init.commands}</CodeBlo
 /** The scanner aikit checks every skill with, by name and pinned version: "SkillSpector 2.13.7". */
 export const ScannerName = () => <>{`SkillSpector ${init.scanner.version}`}</>;
 
-/** The command that installs the scanner at its pinned version, as cli/lib/scan.mjs gives it. */
-export const ScannerInstall = () => <CodeBlock language="sh">{init.scanner.install.split(' (or')[0]}</CodeBlock>;
+// cli/lib/scan.mjs gives two ways to install the scanner: with uv, or with pip in a Python
+// virtual environment. The page shows both; a change to that sentence's shape stops the build.
+const scannerWays = /^(uv tool install .+?) \(or, in (.+?): (pip install \S+)\)$/.exec(init.scanner.install);
+if (!scannerWays) throw new Error(`ScannerInstall: cli/lib/scan.mjs's install line changed shape: ${init.scanner.install}`);
+
+/** The commands that install the scanner at its pinned version, as cli/lib/scan.mjs gives them. */
+export function ScannerInstall({ way }: { way: 'uv' | 'pip' }) {
+  return <CodeBlock language="sh">{way === 'uv' ? scannerWays[1] : scannerWays[3]}</CodeBlock>;
+}
+
+/** Where pip's way works: "a Python 3.12/3.13 virtual environment". */
+export const ScannerPipWhere = () => <>{scannerWays[2]}</>;
+
+/** The size init's ./check refuses: "1 MB". */
+export const SizeLimit = () => <>{init.sizeLimit}</>;
 
 // What each file init writes is for, in the page's words. The file names come from the CLI; a
 // file with no words here stops the build, so a new file cannot appear on the page unexplained.
@@ -133,14 +146,14 @@ const initRoles: Record<string, string> = {
   'CLAUDE.md': 'One line, `@AGENTS.md`, so that Claude Code reads `AGENTS.md` too.',
   'README.md': 'The name, what the repository is for, who owns it, and what to do once you choose a stack.',
   '.gitignore': 'Keeps `.env` files and your personal agent settings out of commits.',
-  check: 'The one command that checks the repository. Today it refuses any file over 1 MB, and it has a marked place for your test command.',
+  check: `The one command that checks the repository. Today it refuses any file over ${init.sizeLimit}, and it has a marked place for your test command.`,
   '.claude/settings.json': 'Claude Code may not read `.env` files, and it asks you before `git push`.',
   '.github/pull_request_template.md': 'What changed, why, how it was checked, and what wasn\'t.',
   'docs/pull-request-template.md': 'What changed, why, how it was checked, and what wasn\'t.',
   '.github/ISSUE_TEMPLATE/work-item.md': 'Who asked, the outcome, and how you\'ll know it\'s done.',
   'docs/work-item-template.md': 'Who asked, the outcome, and how you\'ll know it\'s done.',
   '.github/workflows/check.yml': 'Runs `./check` on every pull request and on `main`.',
-  '.github/dependabot.yml': 'Keeps the action that file uses current.',
+  '.github/dependabot.yml': 'Keeps the action in `check.yml` current.',
 };
 
 // `code` in a description, as the pages write it.
@@ -349,8 +362,8 @@ const dayZeroWhy: Record<string, string> = {
   agent_sandboxing: '`.claude/settings.json` limits what the agent may read and push.',
   tests_runnable: 'There is nothing to test yet.',
   one_command_setup: 'There is nothing to set up or start yet.',
-  ci_checks_on_change: 'CI runs `./check`, but there are no tests in it yet.',
-  independent_review: 'It needs a rule on your forge: a required approval on `main`.',
+  ci_checks_on_change: 'CI runs `./check`, but there are no tests in it yet, so our test doesn\'t hold the report to an answer.',
+  independent_review: 'It depends on a rule on your forge, which the assessment reads only if you let it, so our test doesn\'t hold the report to an answer.',
 };
 
 /** The start-here items, each with what an assessment of a fresh aikit init repository says. */
@@ -358,13 +371,14 @@ export function DayZero() {
   const key: Record<string, string> = evals.starter.key;
   const missing = criteria.startHere.filter((c) => !dayZeroWhy[c.id]);
   if (missing.length) throw new Error(`DayZero: no words for ${missing.map((c) => c.id).join(', ')}`);
-  const state = (id: string) => (key[id] === 'PASS' ? 'Passes' : key[id] === 'FAIL' ? 'Fails' : 'Open');
+  // The report's own words; an item the key leaves out is one our test does not hold the report to.
+  const state = (id: string) => (key[id] === 'PASS' ? 'Done' : key[id] === 'FAIL' ? 'To do' : 'Not graded');
   return (
     <table className="facts-table day-zero">
       <thead>
         <tr>
           <th scope="col">Start-here item</th>
-          <th scope="col">Day 0</th>
+          <th scope="col">In the report</th>
           <th scope="col">Why</th>
         </tr>
       </thead>
@@ -381,8 +395,20 @@ export function DayZero() {
   );
 }
 
-/** The mean time per task in a phase of the starter task case: "about 11 seconds", "about 2 minutes". */
+/** The mean time per task in a phase of the starter task case: "about 17 seconds", "about 96 seconds", "about 3 minutes". */
 export function StarterTime({ phase }: { phase: 'before' | 'after' }) {
   const s = evals.starterTask.seconds[phase];
-  return <>{s < 90 ? `about ${Math.round(s)} seconds` : `about ${Math.round(s / 60)} minutes`}</>;
+  return <>{s < 120 ? `about ${Math.round(s)} seconds` : `about ${Math.round(s / 60)} minutes`}</>;
+}
+
+/** How many runs the starter task case's cited set holds: "three". */
+export function StarterRuns() {
+  const [, total] = evals.starterTask.work.after;
+  return <>{['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][total] ?? String(total)}</>;
+}
+
+/** Said only while some run after aikit init still committed on main, as the cited set shows. */
+export function StillOnMain({ children }: { children: React.ReactNode }) {
+  const [branched, total] = evals.starterTask.onBranch.after;
+  return branched < total ? <>{children}</> : null;
 }

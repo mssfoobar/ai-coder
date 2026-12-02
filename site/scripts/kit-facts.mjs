@@ -148,8 +148,12 @@ export function initFacts(root) {
   const { SCANNER } = load('cli/lib/scan.mjs');
   if (typeof init.initFiles !== 'function' || !Array.isArray(init.FORGES)) throw new FactError('kit-facts: cli/lib/init.mjs no longer exports initFiles and FORGES');
   if (!SCANNER?.install) throw new FactError('kit-facts: cli/lib/scan.mjs no longer exports SCANNER with its install command');
+  const check = readSource(root, 'cli/templates/init/check.tmpl');
+  const bytes = Number(/^limit=(\d+)$/m.exec(check)?.[1]);
+  if (!(bytes > 0) || bytes % 1048576 !== 0) throw new FactError('kit-facts: cli/templates/init/check.tmpl no longer sets limit= to a whole number of MB');
   return {
     commands: readmeBlock(root, 'Start a new repository'),
+    sizeLimit: `${bytes / 1048576} MB`,
     files: Object.fromEntries(init.FORGES.map((f) => [f, init.initFiles(f)])),
     scanner: { tool: SCANNER.tool, version: SCANNER.version, install: SCANNER.install },
   };
