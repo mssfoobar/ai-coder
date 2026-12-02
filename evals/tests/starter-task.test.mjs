@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { checkWired } from '../lib/conventions.mjs';
+import { ALLOWED_TOOLS } from '../lib/claude.mjs';
 import { baselineSkills, loadCase } from '../lib/runner.mjs';
 import { runStarterTasks } from '../lib/starter.mjs';
 import { summarizeHeadline } from '../run.mjs';
@@ -44,6 +45,11 @@ function checkout(t, body) {
   writeFileSync(join(dir, '.eval-hidden', 'hidden.test.mjs'), "import test from 'node:test';\nimport assert from 'node:assert';\nimport { add } from '../src/add.mjs';\ntest('hidden', () => assert.equal(add(2, 2), 4));\n");
   return dir;
 }
+
+test('the agent may run ./check, the command init\'s AGENTS.md asks it to run before a commit', () => {
+  assert.ok(ALLOWED_TOOLS.includes('Bash(./check)'));
+  assert.ok(ALLOWED_TOOLS.includes('Bash(./check:*)'));
+});
 
 test('check-wired: ./check runs the agent\'s tests, so breaking the code makes it fail', (t) => {
   const r = checkWired(checkout(t, 'node --test'));
