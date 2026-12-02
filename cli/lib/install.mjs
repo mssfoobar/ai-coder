@@ -28,7 +28,7 @@ import { skillFiles, skillHash } from './hash.mjs';
 import { foldedTwins, selectSkills } from './manifest.mjs';
 import { resolvePack } from './resolve.mjs';
 import { NAME } from './name.mjs';
-import { DEFAULT_TOOLS, ensureAttributes, OLD_RECORD_DIR, planLink, RECORD_DIR, SHARED, toolLink, writeLink } from './layout.mjs';
+import { DEFAULT_TOOLS, ensureAttributes, linkedPathProblem, OLD_RECORD_DIR, planLink, RECORD_DIR, SHARED, toolLink, writeLink } from './layout.mjs';
 
 export const SCOPES = ['project', 'user'];
 export const RECORD = `${NAME}-skills.json`;
@@ -188,6 +188,9 @@ export function installPack({ packFile, scope = 'project', dir, home, skills = [
   // The old record is read only when the new one is not there yet.
   const moving = paths.oldRecord !== null && !exists(recordFile) && exists(paths.oldRecord);
   const record = readRecord(moving ? paths.oldRecord : recordFile);
+  // A link where the layout writes would send the writes outside the project.
+  const linked = paths.root === null ? null : linkedPathProblem(paths.root);
+  if (linked) throw new Error(`nothing was installed: ${linked}`);
   // Each tool's link, checked before anything is fetched or written.
   const links = paths.root === null ? [] : DEFAULT_TOOLS.map((tool) => ({ ...toolLink(paths.root, tool) })).map((l) => ({ ...l, ...planLink(l) }));
   const badLink = links.filter((l) => l.refuse);

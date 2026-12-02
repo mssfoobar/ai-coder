@@ -405,3 +405,17 @@ test('user scope keeps Claude Code\'s own folder and writes no link or .gitattri
   assert.ok(lstatSync(join(home, '.claude', 'skills')).isDirectory());
   assert.deepEqual(readdirSync(home), ['.claude']);
 });
+
+test('a link at .agents, .agents/skills, .claude or .gitattributes is refused, so nothing is written outside the project', LIMIT, (t) => {
+  const fx = packRepos(t);
+  for (const [what, path, dirLink] of [['.agents', '.agents', true], ['.agents/skills', '.agents/skills', true], ['.claude', '.claude', true], ['.gitattributes', '.gitattributes', false]]) {
+    const project = scratch(t, 'project-');
+    const outside = scratch(t, 'outside-');
+    mkdirSync(dirname(join(project, path)), { recursive: true });
+    if (dirLink) symlinkSync(outside, join(project, path));
+    else { writeFileSync(join(outside, 'attrs'), 'mine\n'); symlinkSync(join(outside, 'attrs'), join(project, path)); }
+    assert.throws(() => install(fx.appFile, { scope: 'project', dir: project }), new RegExp(`${path.replace('.', '\\.')} is a link`), what);
+    assert.deepEqual(readdirSync(outside).filter((f) => f !== 'attrs'), [], what);
+    if (!dirLink) assert.equal(readFileSync(join(outside, 'attrs'), 'utf8'), 'mine\n');
+  }
+});

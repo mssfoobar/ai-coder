@@ -9,7 +9,7 @@
 // Most tools (Codex, Antigravity, Cursor, Gemini CLI, Copilot and others)
 // read `.agents/skills` already and need nothing. TOOLS lists the ones that do
 // not; supporting another is one row.
-import { lstatSync, mkdirSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, readlinkSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { NAME } from './name.mjs';
 
@@ -37,6 +37,19 @@ function stat(at) {
     if (error.code === 'ENOENT') return null;
     throw error;
   }
+}
+
+/**
+ * Paths the layout writes through that must not be links: a link there would
+ * send the kit's writes outside the project. Returns a reason, or null.
+ */
+export function linkedPathProblem(dir) {
+  const root = resolve(dir);
+  const paths = [RECORD_DIR, SHARED, '.gitattributes', ...new Set(Object.values(TOOLS).map((p) => dirname(p)))];
+  for (const p of paths) {
+    if (stat(join(root, p))?.isSymbolicLink()) return `${posix(p)} is a link; ${NAME} writes there only when it is a plain ${p === '.gitattributes' ? 'file' : 'folder'} inside the project`;
+  }
+  return null;
 }
 
 /** The link a tool needs: where it goes, and what it points at (relative, with `/`). */
@@ -78,6 +91,7 @@ export function writeLink(link) {
 /** Add ATTRIBUTES_LINE to the project's .gitattributes. True when it was added. */
 export function ensureAttributes(dir) {
   const file = join(resolve(dir), '.gitattributes');
+  if (stat(file)?.isSymbolicLink()) throw new Error(`.gitattributes is a link; ${NAME} writes there only when it is a plain file`);
   let text = '';
   try {
     text = readFileSync(file, 'utf8');
@@ -86,6 +100,14 @@ export function ensureAttributes(dir) {
   }
   if (text.split(/\r?\n/).some((l) => l.trim() === ATTRIBUTES_LINE)) return false;
   const sep = text && !text.endsWith('\n') ? '\n' : '';
-  writeFileSync(file, `${text}${sep}# Installed skills are copied byte for byte; ${NAME}'s record hashes those bytes.\n${ATTRIBUTES_LINE}\n`);
+  // A new file, then a rename: never written through a link.
+  const part = `${file}.${process.pid}.part`;
+  try {
+    writeFileSync(part, `${text}${sep}# Installed skills are copied byte for byte; ${NAME}'s record hashes those bytes.\n${ATTRIBUTES_LINE}\n`, { flag: 'wx' });
+    renameSync(part, file);
+  } catch (error) {
+    rmSync(part, { force: true });
+    throw error;
+  }
   return true;
 }
