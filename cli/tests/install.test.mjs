@@ -419,3 +419,27 @@ test('a link at .agents, .agents/skills, .claude or .gitattributes is refused, s
     if (!dirLink) assert.equal(readFileSync(join(outside, 'attrs'), 'utf8'), 'mine\n');
   }
 });
+
+test('where links cannot be made (Windows without Developer Mode), the install refuses before writing anything', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const project = scratch(t, 'project-');
+  const symlink = () => { const e = new Error('operation not permitted'); e.code = 'EPERM'; throw e; };
+  assert.throws(() => install(fx.appFile, { scope: 'project', dir: project, hooks: { symlink } }), /nothing was installed: .*cannot make links.*Developer Mode.*core\.symlinks true/s);
+  assert.deepEqual(readdirSync(project), []);
+});
+
+test('the old-layout refusal says to delete the links into .agents/skills rather than move them', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const project = scratch(t, 'project-');
+  mkdirSync(join(project, '.claude', 'skills', 'humanizer'), { recursive: true });
+  assert.throws(() => install(fx.appFile, { scope: 'project', dir: project }), /Move each folder in it into \.agents\/skills, delete its links into \.agents\/skills/);
+});
+
+test('a link to the shared folder spelled with a trailing slash is the same link', LIMIT, (t) => {
+  const fx = packRepos(t);
+  const project = scratch(t, 'project-');
+  mkdirSync(join(project, '.claude'));
+  symlinkSync('../.agents/skills/', join(project, '.claude', 'skills'));
+  const r = install(fx.appFile, { scope: 'project', dir: project });
+  assert.equal(r.links[0].action, 'unchanged');
+});

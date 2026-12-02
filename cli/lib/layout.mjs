@@ -10,7 +10,7 @@
 // read `.agents/skills` already and need nothing. TOOLS lists the ones that do
 // not; supporting another is one row.
 import { lstatSync, mkdirSync, readFileSync, readlinkSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, posix as posixPath, relative, resolve } from 'node:path';
 import { NAME } from './name.mjs';
 
 export const SHARED = join('.agents', 'skills');
@@ -70,17 +70,34 @@ export function planLink(link) {
   if (!s) return { action: 'linked' };
   if (s.isSymbolicLink()) {
     const now = posix(readlinkSync(link.at));
-    if (now === link.target) return { action: 'unchanged' };
+    if (posixPath.normalize(now).replace(/\/+$/, '') === link.target) return { action: 'unchanged' };
     return { refuse: `${link.path} points at ${now}, not ${link.target}; ${link.tool} must read the shared folder ${posix(SHARED)}` };
   }
   if (s.isFile() && readFileSync(link.at, 'utf8').trim() === link.target) {
     return { refuse: `${link.path} is a text file holding "${link.target}": git checked the link out as a file. Turn on links (on Windows, Developer Mode and \`git config core.symlinks true\`), then \`git checkout -- ${link.path}\`` };
   }
   if (s.isDirectory()) {
-    return { refuse: `${link.path} is a folder, not a link to ${posix(SHARED)}: this project keeps its skills in the old place. Move what it holds into ${posix(SHARED)}, remove the folder, and run again` };
+    return { refuse: `${link.path} is a folder, not a link to ${posix(SHARED)}: this project keeps its skills in the old place. Move each folder in it into ${posix(SHARED)}, delete its links into ${posix(SHARED)} (OpenSpec makes one per skill; the skill is already there), remove the folder, and run again` };
   }
   return { refuse: `${link.path} is a file, not a link to ${posix(SHARED)}; move it away first` };
 }
+
+/**
+ * Whether this machine lets the user make a link, tried in `work` (a scratch
+ * folder outside the project). On Windows it needs Developer Mode.
+ */
+export function canLink(work, symlink = symlinkSync) {
+  const at = join(work, 'link-probe');
+  try {
+    symlink('.', at, 'dir');
+  } catch {
+    return false;
+  }
+  rmSync(at, { force: true });
+  return true;
+}
+
+export const NO_LINKS = `this machine cannot make links, and each tool that does not read ${posix(SHARED)} needs one. On Windows, turn on Developer Mode and run \`git config core.symlinks true\`, then run again`;
 
 /** Make the link planned by planLink. */
 export function writeLink(link) {

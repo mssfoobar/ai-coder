@@ -28,7 +28,7 @@ import { skillFiles, skillHash } from './hash.mjs';
 import { foldedTwins, selectSkills } from './manifest.mjs';
 import { resolvePack } from './resolve.mjs';
 import { NAME } from './name.mjs';
-import { DEFAULT_TOOLS, ensureAttributes, linkedPathProblem, OLD_RECORD_DIR, planLink, RECORD_DIR, SHARED, toolLink, writeLink } from './layout.mjs';
+import { canLink, DEFAULT_TOOLS, ensureAttributes, linkedPathProblem, NO_LINKS, OLD_RECORD_DIR, planLink, RECORD_DIR, SHARED, toolLink, writeLink } from './layout.mjs';
 
 export const SCOPES = ['project', 'user'];
 export const RECORD = `${NAME}-skills.json`;
@@ -186,17 +186,18 @@ export function installPack({ packFile, scope = 'project', dir, home, skills = [
   const paths = installPaths({ scope, dir, home, env });
   const { target, record: recordFile } = paths;
   // The old record is read only when the new one is not there yet.
-  const moving = paths.oldRecord !== null && !exists(recordFile) && exists(paths.oldRecord);
-  const record = readRecord(moving ? paths.oldRecord : recordFile);
   // A link where the layout writes would send the writes outside the project.
   const linked = paths.root === null ? null : linkedPathProblem(paths.root);
   if (linked) throw new Error(`nothing was installed: ${linked}`);
+  const moving = paths.oldRecord !== null && !exists(recordFile) && exists(paths.oldRecord);
+  const record = readRecord(moving ? paths.oldRecord : recordFile);
   // Each tool's link, checked before anything is fetched or written.
   const links = paths.root === null ? [] : DEFAULT_TOOLS.map((tool) => ({ ...toolLink(paths.root, tool) })).map((l) => ({ ...l, ...planLink(l) }));
   const badLink = links.filter((l) => l.refuse);
   if (badLink.length) throw new Error(`nothing was installed: ${badLink.map((l) => l.refuse).join('; ')}`);
   const work = realpathSync(mkdtempSync(join(tmpdir(), `${NAME}-install-`)));
   try {
+    if (links.some((l) => l.action === 'linked') && !canLink(work, hooks.symlink)) throw new Error(`nothing was installed: ${NO_LINKS}`);
     const resolved = resolvePack(packFile, { work });
     const chosen = selectSkills({ skills: resolved.skills }, skills);
     const checked = chosen.map((entry) => {
@@ -256,8 +257,9 @@ export function installPack({ packFile, scope = 'project', dir, home, skills = [
       }
       remember(p);
     }
-    for (const l of links) if (l.action === 'linked') writeLink(l);
+    // The line that guards the installed bytes comes before the links.
     if (paths.root !== null) ensureAttributes(paths.root);
+    for (const l of links) if (l.action === 'linked') writeLink(l);
     return {
       target, record: recordFile,
       results: planned.map((p) => ({ name: p.entry.name, pack: p.entry.pack, hash: p.hash, action: p.action })),
