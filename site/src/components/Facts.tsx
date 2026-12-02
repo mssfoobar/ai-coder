@@ -7,7 +7,7 @@ import { installCommandsFor } from '../data/install';
 import { startHereByStage } from '../data/stages';
 import Note from './Note';
 
-const { criteria, skills, install, quotes, evals } = facts;
+const { criteria, skills, install, init, quotes, evals } = facts;
 const titleOf = (id: string) => criteria.startHere.find((c) => c.id === id)?.title ?? id;
 
 export const CriteriaCount = () => <>{criteria.count}</>;
@@ -113,6 +113,62 @@ type SkillName = keyof typeof skills;
 /** The install commands: exactly as the README gives them, or the same commands for the skills named. */
 export function InstallBlock({ skills: names }: { skills?: SkillName[] }) {
   return <CodeBlock language="sh">{names ? installCommandsFor(install.commands, skills, names) : install.commands}</CodeBlock>;
+}
+
+// ---------- aikit init ----------
+
+/** The commands that start a new repository, from the root README's "Start a new repository". */
+export const InitBlock = () => <CodeBlock language="sh">{init.commands}</CodeBlock>;
+
+/** The scanner aikit checks every skill with, by name and pinned version: "SkillSpector 2.13.7". */
+export const ScannerName = () => <>{`SkillSpector ${init.scanner.version}`}</>;
+
+/** The command that installs the scanner at its pinned version, as cli/lib/scan.mjs gives it. */
+export const ScannerInstall = () => <CodeBlock language="sh">{init.scanner.install.split(' (or')[0]}</CodeBlock>;
+
+// What each file init writes is for, in the page's words. The file names come from the CLI; a
+// file with no words here stops the build, so a new file cannot appear on the page unexplained.
+const initRoles: Record<string, string> = {
+  'AGENTS.md': 'How agents and people work here: what the repository is for, then the kit\'s rules. Ask first, write a specification before a risky change, work on a branch, run `./check` before a commit, write the test first, and have someone else review before a person merges.',
+  'CLAUDE.md': 'One line, `@AGENTS.md`, so that Claude Code reads `AGENTS.md` too.',
+  'README.md': 'The name, what the repository is for, who owns it, and what to do once you choose a stack.',
+  '.gitignore': 'Keeps `.env` files and your personal agent settings out of commits.',
+  check: 'The one command that checks the repository. Today it refuses any file over 1 MB, and it has a marked place for your test command.',
+  '.claude/settings.json': 'Claude Code may not read `.env` files, and it asks you before `git push`.',
+  '.github/pull_request_template.md': 'What changed, why, how it was checked, and what wasn\'t.',
+  'docs/pull-request-template.md': 'What changed, why, how it was checked, and what wasn\'t.',
+  '.github/ISSUE_TEMPLATE/work-item.md': 'Who asked, the outcome, and how you\'ll know it\'s done.',
+  'docs/work-item-template.md': 'Who asked, the outcome, and how you\'ll know it\'s done.',
+  '.github/workflows/check.yml': 'Runs `./check` on every pull request and on `main`.',
+  '.github/dependabot.yml': 'Keeps the action that file uses current.',
+};
+
+// `code` in a description, as the pages write it.
+const inline = (text: string) => text.split('`').map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part));
+
+/** The files aikit init writes for a forge, each with what it is for. */
+export function InitFiles({ forge }: { forge: keyof typeof init.files }) {
+  const files = init.files[forge];
+  const missing = files.filter((f) => !initRoles[f]);
+  if (missing.length) throw new Error(`InitFiles: no words for ${missing.join(', ')}`);
+  return (
+    <table className="facts-table init-files">
+      <thead>
+        <tr>
+          <th scope="col">File</th>
+          <th scope="col">What it's for</th>
+        </tr>
+      </thead>
+      <tbody>
+        {files.map((f) => (
+          <tr key={f}>
+            <td><code>{f}</code></td>
+            <td>{inline(initRoles[f])}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
 }
 
 /**
@@ -281,4 +337,52 @@ export function EvalTable() {
       ))}
     </table>
   );
+}
+
+// ---------- A new repository, measured ----------
+
+// What each start-here item says on day 0 and why, in the page's words. Whether it passes comes
+// from the starter case's answer key; the two items the key leaves out are open for a reason.
+const dayZeroWhy: Record<string, string> = {
+  agents_md: '`AGENTS.md` names `./check` and how work is done here.',
+  secrets_kept_out: '`.gitignore` keeps `.env` files out of commits.',
+  agent_sandboxing: '`.claude/settings.json` limits what the agent may read and push.',
+  tests_runnable: 'There is nothing to test yet.',
+  one_command_setup: 'There is nothing to set up or start yet.',
+  ci_checks_on_change: 'CI runs `./check`, but there are no tests in it yet.',
+  independent_review: 'It needs a rule on your forge: a required approval on `main`.',
+};
+
+/** The start-here items, each with what an assessment of a fresh aikit init repository says. */
+export function DayZero() {
+  const key: Record<string, string> = evals.starter.key;
+  const missing = criteria.startHere.filter((c) => !dayZeroWhy[c.id]);
+  if (missing.length) throw new Error(`DayZero: no words for ${missing.map((c) => c.id).join(', ')}`);
+  const state = (id: string) => (key[id] === 'PASS' ? 'Passes' : key[id] === 'FAIL' ? 'Fails' : 'Open');
+  return (
+    <table className="facts-table day-zero">
+      <thead>
+        <tr>
+          <th scope="col">Start-here item</th>
+          <th scope="col">Day 0</th>
+          <th scope="col">Why</th>
+        </tr>
+      </thead>
+      <tbody>
+        {criteria.startHere.map((c) => (
+          <tr key={c.id}>
+            <td>{c.title}</td>
+            <td>{state(c.id)}</td>
+            <td>{inline(dayZeroWhy[c.id])}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** The mean time per task in a phase of the starter task case: "about 11 seconds", "about 2 minutes". */
+export function StarterTime({ phase }: { phase: 'before' | 'after' }) {
+  const s = evals.starterTask.seconds[phase];
+  return <>{s < 90 ? `about ${Math.round(s)} seconds` : `about ${Math.round(s / 60)} minutes`}</>;
 }

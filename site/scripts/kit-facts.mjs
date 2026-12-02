@@ -7,6 +7,7 @@
 //
 // It stops with a message naming the file or heading when a source is missing or changed shape.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -124,6 +125,36 @@ export function installFacts(root) {
   return { commands: block.replace(/\n$/, '') };
 }
 
+/** The commands in the first sh block under a heading of the root README. */
+function readmeBlock(root, heading) {
+  const text = readSource(root, 'README.md');
+  const at = new RegExp(`^## ${heading}\\s*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(text)?.[1];
+  if (at === undefined) throw new FactError(`kit-facts: README.md has no "## ${heading}" heading`);
+  const block = /^```sh\n([\s\S]*?)^```/m.exec(at)?.[1];
+  if (!block) throw new FactError(`kit-facts: README.md has no \`\`\`sh block under "## ${heading}"`);
+  return block.replace(/\n$/, '');
+}
+
+/**
+ * aikit init: the commands that run it (from the root README), the files it writes for each
+ * forge and the scanner it needs, read from the CLI's own modules so a page cannot drift.
+ */
+export function initFacts(root) {
+  const load = (path) => {
+    if (!existsSync(join(root, path))) throw new FactError(`kit-facts: ${path} is missing (looked in ${root})`);
+    return createRequire(import.meta.url)(join(root, path));
+  };
+  const init = load('cli/lib/init.mjs');
+  const { SCANNER } = load('cli/lib/scan.mjs');
+  if (typeof init.initFiles !== 'function' || !Array.isArray(init.FORGES)) throw new FactError('kit-facts: cli/lib/init.mjs no longer exports initFiles and FORGES');
+  if (!SCANNER?.install) throw new FactError('kit-facts: cli/lib/scan.mjs no longer exports SCANNER with its install command');
+  return {
+    commands: readmeBlock(root, 'Start a new repository'),
+    files: Object.fromEntries(init.FORGES.map((f) => [f, init.initFiles(f)])),
+    scanner: { tool: SCANNER.tool, version: SCANNER.version, install: SCANNER.install },
+  };
+}
+
 /**
  * The quoted paragraph that follows a marker in a file, as one line. Stops when the marker is
  * missing, or when no quoted line follows it within four lines.
@@ -187,6 +218,10 @@ export const EVAL_SETS = {
   askRepeats: 'b1868ca',
   specify: 'b21aa04',
   share: 'a4b8bfb',
+  // aikit init, then an assessment of what it made.
+  starter: 'STARTER_SET',
+  // One first feature, in a bare repository and after aikit init.
+  starterTask: 'STARTER_TASK_SET',
 };
 
 /** "2/3" as [2, 3]. */
@@ -244,6 +279,12 @@ export function evalFacts(root) {
     throw new FactError(`kit-facts: ${repeatsPath} has no repeats with an "ask" result`);
   }
 
+  const starter = summary(EVAL_SETS.starter, 'starter');
+  const starterTask = summary(EVAL_SETS.starterTask, 'starter-task');
+  // The starter case's answer key: the start-here verdicts it holds the assessment to.
+  const keyPath = 'evals/cases/starter/tests/answer-key.json';
+  const starterKey = json(keyPath).assess;
+  if (!starterKey || typeof starterKey !== 'object') throw new FactError(`kit-facts: ${keyPath} has no "assess" verdicts`);
   const specify = summary(EVAL_SETS.specify, 'parcel-tracker-specify');
   const share = summary(EVAL_SETS.share, 'parcel-tracker-share');
   const runs = (kit, name) => {
@@ -263,6 +304,8 @@ export function evalFacts(root) {
     [EVAL_SETS.contextEarlier, 'parcel-tracker-context'],
     [EVAL_SETS.specify, 'parcel-tracker-specify'],
     [EVAL_SETS.share, 'parcel-tracker-share'],
+    [EVAL_SETS.starter, 'starter'],
+    [EVAL_SETS.starterTask, 'starter-task'],
   ]) {
     for (const { path, data } of runs(kit, name)) {
       const { model } = data;
@@ -315,6 +358,18 @@ export function evalFacts(root) {
       askedFirst: check({ path: specify.path, data: specify.data.convert ?? {} }, 'specify-asked-first'),
       tokensMorePct: morePct(number(specify, 'before', 'meanTokensPerTask'), number(specify, 'after', 'meanTokensPerTask')),
     },
+    starter: {
+      key: starterKey,
+      claims: check(starter, 'starter-claims'),
+      init: check(starter, 'starter-init'),
+    },
+    starterTask: {
+      work: passed([starterTask]),
+      testFirst: both([starterTask], 'grades', 'test-first'),
+      onBranch: both([starterTask], 'grades', 'on-a-branch'),
+      checkWired: both([starterTask], 'grades', 'check-wired'),
+      seconds: { before: number(starterTask, 'before', 'meanSecondsPerTask'), after: number(starterTask, 'after', 'meanSecondsPerTask') },
+    },
     share: {
       task: both([share], 'tasks', 'add-held'),
       used: tally(share.data.after?.teamSkills?.used, `${share.path} after.teamSkills.used`),
@@ -329,6 +384,7 @@ export function kitFacts(root) {
     criteria: criteriaFacts(root),
     skills: skillFacts(root),
     install: installFacts(root),
+    init: initFacts(root),
     quotes: quoteFacts(root),
     evals: evalFacts(root),
   };

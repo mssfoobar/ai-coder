@@ -21,6 +21,8 @@ const evalFolders = [
   `${EVAL_SETS.askRepeats}/cancel-status-repeats`,
   `${EVAL_SETS.specify}/parcel-tracker-specify`,
   `${EVAL_SETS.share}/parcel-tracker-share`,
+  `${EVAL_SETS.starter}/starter`,
+  `${EVAL_SETS.starterTask}/starter-task`,
 ].map((folder) => `evals/results/${folder}`);
 const exampleSkill = 'evals/cases/parcel-tracker-share-write/solution/parcels-add-status/SKILL.md';
 const conventionsSummary = `evals/results/${EVAL_SETS.conventions[0]}/parcel-tracker-conventions/summary.json`;
@@ -33,8 +35,12 @@ beforeEach(() => {
   }
   for (const folder of evalFolders) cpSync(join(repository, folder), join(root, folder), { recursive: true });
   cpSync(join(repository, exampleSkill), join(root, exampleSkill), { recursive: true });
+  const starterKey = 'evals/cases/starter/tests/answer-key.json';
+  cpSync(join(repository, starterKey), join(root, starterKey));
   const table = 'agents/skills/agent-readiness/references/criteria.json';
   cpSync(join(repository, table), join(root, table));
+  // aikit init's file lists and the scanner it needs come from the CLI's own modules.
+  for (const dir of ['cli/lib', 'cli/templates']) cpSync(join(repository, dir), join(root, dir), { recursive: true });
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
@@ -51,9 +57,15 @@ test('reads the fixture copy of the real sources', () => {
   assert.match(facts.quotes.specifyLine, /^Before changing a public contract/);
   assert.match(facts.quotes.openspec, /^\d+\.\d+\.\d+$/);
   assert.equal(facts.evals.conventions.sets, EVAL_SETS.conventions.length);
+  assert.match(facts.init.commands, /aikit\.mjs" init my-idea$/);
+  assert.ok(facts.init.files.github.includes('.github/workflows/check.yml'));
+  assert.ok(facts.init.files.none.includes('docs/pull-request-template.md'));
+  assert.ok(!facts.init.files.none.includes('.github/workflows/check.yml'));
+  assert.match(facts.init.scanner.install, /skillspector==\d/);
 });
 
 for (const [what, change, message] of [
+  ['a renamed "## Start a new repository" heading', ['README.md', (t) => t.replace('## Start a new repository', '## New repositories')], /README\.md has no "## Start a new repository" heading/],
   ['a renamed "## Install" heading', ['README.md', (t) => t.replace('## Install', '## Installing')], /README\.md has no "## Install" heading/],
   ['an install section with no sh block', ['README.md', (t) => t.replace(/(## Install[\s\S]*?)```sh/, '$1```text')], /no ```sh block under "## Install"/],
   ['a start-here item that is not a criterion', ['agents/skills/agent-readiness/references/criteria.json', (t) => t.replace('"agents_md",', '"no_such_criterion",')], /start-here item "no_such_criterion"/],

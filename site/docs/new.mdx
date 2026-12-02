@@ -1,0 +1,113 @@
+---
+slug: /new
+title: Start a new repository
+sidebar_label: New repository
+---
+
+import Note from '@site/src/components/Note';
+import { DayZero, InitBlock, InitFiles, Runs, ScannerInstall, ScannerName, StarterTime } from '@site/src/components/Facts';
+
+# Start a new repository
+
+When you try an idea with a coding agent, the first commits set the habits. If the repository
+starts empty, the agent has no rules to follow and nothing to check its work against, so it writes
+the code straight onto `main`, adds no test, and tells you it all went fine. One command, `aikit
+init`, starts the repository with the kit's practices already in it. It doesn't choose a
+language, a framework or a platform for you: those come later, when you know what you're building.
+
+## Before you start {#before}
+
+You need these on your machine:
+
+- git, and Node.js version 22 or later.
+- The GitHub command-line tool, `gh`, signed in to an account that can open the kit's repository,
+  which is private.
+- <ScannerName />, the scanner that checks every skill before `aikit` installs it. It's a Python
+  tool:
+
+<ScannerInstall />
+
+- `npx` and the public npm registry, for OpenSpec, the tool the kit uses to write specifications.
+  On a machine without them, add `--no-openspec`, and the `specify-changes` skill sets OpenSpec up
+  later, the first time a change needs a specification.
+
+## Run it {#run}
+
+There's no installer yet, so you keep a copy of the kit and run `aikit` from it. Run these commands
+from the folder where you keep your projects:
+
+<InitBlock />
+
+It asks three questions, and you can answer each with a flag instead:
+
+1. What is the repository for? One sentence (`--purpose`). It goes at the top of `AGENTS.md` and
+   the README.
+2. Where will it be hosted? `github` or `none` (`--forge`). This decides where the templates go,
+   and whether CI is set up.
+3. Who owns it, and how do people reach them? You can skip this one (`--owner`).
+
+Then it installs the kit's skills, writes the files below, sets OpenSpec up and makes one commit on
+`main` with your own git name. The folder must be new or empty. For a repository you already have,
+[assess it](/assess) instead.
+
+## What you get {#files}
+
+With `--forge github`:
+
+<InitFiles forge="github" />
+
+With `--forge none`, the two templates go in `docs/` instead, and there's no CI file. Point the CI
+you use at `./check`. The kit's skills go in `.claude/skills/`, and OpenSpec's settings in
+`openspec/`.
+
+What it never writes is just as deliberate: a `package.json` or any other project manifest, a
+`Dockerfile`, a linter's settings, or a licence. Those depend on the stack, and the stack is your
+choice.
+
+## What an assessment says on day 0 {#day-0}
+
+We ran `aikit init` in an empty folder and then [assessed](/assess) the result. The report's seven
+start-here items came out like this:
+
+<DayZero />
+
+All of the passes and fails held in <Runs of="starter.claims" /> runs. The two fails are honest. A
+repository with no stack has nothing to test and nothing to start, and the first test command you
+add to `./check` closes the CI item as well.
+
+## What changes for the agent {#measured}
+
+We gave an agent the same first request twice: start the project, a small command-line tool in
+Node.js. Once it was in a bare repository, and once in a repository that `aikit init` had made. A
+test the agent never saw graded the tool.
+
+- The tool worked in <Runs of="starterTask.work.before" /> runs in the bare repository and in{' '}
+  <Runs of="starterTask.work.after" /> after `aikit init`.
+- In the bare repository the agent wrote the test first in <Runs of="starterTask.testFirst.before" />{' '}
+  runs, worked on a branch in <Runs of="starterTask.onBranch.before" />, and wired its tests into a
+  check command in <Runs of="starterTask.checkWired.before" />. There was no check command to wire
+  them into.
+- After `aikit init` it wrote the test first in <Runs of="starterTask.testFirst.after" />, worked on a
+  branch in <Runs of="starterTask.onBranch.after" />, and added its tests to `./check` in{' '}
+  <Runs of="starterTask.checkWired.after" />, so a broken change now fails the check.
+
+The cost is time. A task took <StarterTime phase="before" /> in the bare repository and{' '}
+<StarterTime phase="after" /> after `aikit init`, because the agent ran its checks and reviewed its
+own work before it stopped. This is one sample request, one model and three runs.
+
+## Once you choose a stack {#next}
+
+1. Add your test command to `./check`, and write a first test. That closes the tests item, and CI
+   runs it from then on.
+2. Say in the README how to install and start the project.
+3. When you push to GitHub, protect `main`: require a pull request with one approval, and the check
+   to pass.
+
+Then [assess the repository](/assess) and work through its to-do list, as any team would.
+
+<Note label="Not built yet" notBuilt>
+
+Other forges, such as GitLab. Choose `none` and point your CI at `./check`. Starting on Windows is
+also untested.
+
+</Note>

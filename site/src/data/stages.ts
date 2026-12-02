@@ -93,9 +93,14 @@ export const stateWords: Record<State, string> = {
   'not-built': 'Not built yet',
 };
 
-/** The pages, in reading order, for the back and next links at the end of a page. */
+/**
+ * The pages, in reading order, for the back and next links at the end of a page. A side page
+ * (`aside`) is off the main path: it links back to the page before it and on to the page after,
+ * and the pages around it link past it.
+ */
 export const pages = [
   { path: '/', name: 'Start here' },
+  { path: '/new', name: 'Start a new repository', aside: true },
   { path: '/assess', name: 'Assess your repository', stop: 'assess' },
   { path: '/set-up', name: 'Set your repository up', stop: 'set-up' },
   { path: '/specify', name: 'Specify a risky change', stop: 'specify' },

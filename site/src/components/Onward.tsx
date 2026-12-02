@@ -15,10 +15,13 @@ const Arrow = () => (
 export default function Onward() {
   const { pathname } = useLocation();
   const path = pathname.replace(/\/$/, '') || '/';
-  const at = pages.findIndex((p) => p.path === path);
-  if (at < 0) return null;
-  const back = pages[at - 1];
-  const next = pages[at + 1];
+  const here = pages.find((p) => p.path === path);
+  if (!here) return null;
+  // A side page keeps its neighbours; every other page links past side pages.
+  const way = pages.filter((p) => p === here || !('aside' in p));
+  const at = way.indexOf(here);
+  const back = way[at - 1];
+  const next = way[at + 1];
   const nextStop = next && 'stop' in next ? stops.find((s) => s.id === next.stop) : undefined;
   return (
     <nav className={clsx('onward', !next && 'is-end')} aria-label="Previous and next page">

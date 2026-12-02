@@ -22,6 +22,15 @@ test('the home page opening says to use AI Coder on an existing system and start
   assert.match(words, /If you're starting a new system, start it on AGIL Ops Hub instead\./);
 });
 
+test('a third sentence sends someone trying an idea, with no stack chosen, to the page for a new repository', () => {
+  const words = text(lede());
+  assert.match(words, /If you only want to try an idea and haven't chosen a stack, start an empty repository with the kit already set up\./);
+  const links = [...lede().matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
+    .filter((m) => text(m[2]) === 'start an empty repository with the kit already set up')
+    .map((m) => /href="([^"]*)"/.exec(m[1])?.[1]);
+  assert.deepEqual(links, ['/new']);
+});
+
 test('the opening links "AGIL Ops Hub" to its documentation', () => {
   const links = [...lede().matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
     .filter((m) => text(m[2]) === 'AGIL Ops Hub')
