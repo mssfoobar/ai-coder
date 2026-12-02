@@ -21,7 +21,7 @@ import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { checkEntry, copySkill } from './bundle.mjs';
 import { skillFiles, skillHash } from './hash.mjs';
-import { selectSkills } from './manifest.mjs';
+import { foldedTwins, selectSkills } from './manifest.mjs';
 import { resolvePack } from './resolve.mjs';
 import { NAME } from './name.mjs';
 
@@ -67,19 +67,9 @@ function readRecord(file) {
 export function fileNameProblem(files) {
   const slash = files.find((f) => f.name.includes('\\'));
   if (slash) return `a file name holds a backslash: ${slash.name}`;
-  // Every folder on a path counts too (Docs/a and docs/b), and so does
-  // Unicode normal form: a disk may treat NFC and NFD spellings as one name.
-  const seen = new Map();
-  for (const f of files) {
-    const parts = f.name.split('/');
-    for (let i = 1; i <= parts.length; i += 1) {
-      const spelt = parts.slice(0, i).join('/');
-      const key = spelt.normalize('NFC').toLowerCase();
-      if (seen.has(key) && seen.get(key) !== spelt) return `two file names differ only in letter case or Unicode form: ${seen.get(key)} and ${spelt}`;
-      seen.set(key, spelt);
-    }
-  }
-  return null;
+  // Every folder on a path counts too, and so does Unicode normal form.
+  const twins = foldedTwins(files.map((f) => f.name));
+  return twins ? `two file names differ only in letter case or Unicode form: ${twins[0]} and ${twins[1]}` : null;
 }
 
 // True when the folder holds exactly the files its hash covers: no link, no

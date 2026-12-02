@@ -15,6 +15,13 @@ const EXCLUDED_DIRS = new Set(['.git', '__pycache__', '__pypackages__']);
 
 const excluded = (name, isDirectory) => EXCLUDED_FILES.has(name) || (isDirectory && EXCLUDED_DIRS.has(name));
 
+// True for a relative file path the hash never covers: a `metadata.json` at
+// any depth, or anything under a `.git`, `__pycache__` or `__pypackages__` folder.
+export function neverHashed(path) {
+  const parts = path.split('/');
+  return parts.some((part, i) => excluded(part, i < parts.length - 1));
+}
+
 function realpathOrNull(path) {
   try {
     return realpathSync(path);

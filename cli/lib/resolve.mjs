@@ -7,7 +7,7 @@
 //   strict loader, resolves it the same way and keeps the named skills plus what
 //   they require. Only skills cross: a used pack's `prerequisites` are dropped.
 // - Chains are followed; a pack that comes back into its own chain is a loop.
-// - A name may appear once, unless source, commit and path are equal.
+// - A name may appear once, unless source, commit, path and files are equal.
 import { readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 import { fetchFileAtPin } from './fetch.mjs';
@@ -15,7 +15,9 @@ import { loadManifest, parseManifest, selectSkills } from './manifest.mjs';
 import { runGit } from './git.mjs';
 
 const short = (commit) => commit.slice(0, 12);
-const where = (s) => `${s.source} ${s.commit} ${s.path}`;
+// A skill at its repository's root is pinned by its files too, in any order.
+const filesOf = (s) => (s.files ? [...s.files].sort() : []);
+const where = (s) => `${s.source} ${s.commit} ${s.path}${s.files ? ` files ${filesOf(s).join(', ')}` : ''}`;
 
 // How a pack is known on a chain: by its name, and once fetched by its address
 // and path at any commit. Pinned commits alone could never form a loop; the
@@ -56,7 +58,7 @@ function addSkill(out, skill) {
   const had = out.find((s) => s.name === skill.name);
   if (!had) {
     out.push(skill);
-  } else if (had.source !== skill.source || had.commit !== skill.commit || had.path !== skill.path) {
+  } else if (had.source !== skill.source || had.commit !== skill.commit || had.path !== skill.path || JSON.stringify(filesOf(had)) !== JSON.stringify(filesOf(skill))) {
     throw new Error(`skill "${skill.name}" is reached twice with different pins: from ${had.pack} (${where(had)}) and from ${skill.pack} (${where(skill)})`);
   } else if (JSON.stringify([had.accepted ?? [], had.partial ?? []]) !== JSON.stringify([skill.accepted ?? [], skill.partial ?? []])) {
     // Whichever came first would decide what the scanner may drop or skip.

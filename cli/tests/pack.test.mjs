@@ -58,9 +58,9 @@ test('format 2 loads accepted hits and a version pattern; format 1 refuses both 
   assert.throws(() => parseManifest(tool), /prerequisites\[0\] \(Go\): "versionPattern" needs format version 2/);
 });
 
-test('refused: a format version that is not 1 or 2', () => {
-  assert.throws(() => parseManifest({ ...fullPack(), version: 3 }), /version: must be one of 1, 2/);
-  assert.throws(() => parseManifest({ ...fullPack(), version: '2' }), /version: must be one of 1, 2/);
+test('refused: a format version that is not 1, 2 or 3', () => {
+  assert.throws(() => parseManifest({ ...fullPack(), version: 4 }), /version: must be one of 1, 2, 3/);
+  assert.throws(() => parseManifest({ ...fullPack(), version: '2' }), /version: must be one of 1, 2, 3/);
 });
 
 const badV2 = [

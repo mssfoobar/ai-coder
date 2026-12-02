@@ -163,8 +163,9 @@ skill to a commit:
 | --- | --- |
 | `name` | the skill's name; it must match the `name` in its `SKILL.md` |
 | `kind` | `own` (this pack's team) or `outside` (from another organisation) |
-| `source`, `commit`, `path` | where the skill is: a git address, a full commit id and the folder in that repository. An `own` skill may leave out both `source` and `commit`: it is then the pack's own repository at the commit the pack is read at (for a local file, `HEAD`, and a folder that differs from `HEAD` is refused). |
-| `licence` | the skill's licence. For our own skills it is the `LICENSE` file at the root of this repository: proprietary, for ST Engineering staff only. The bundle carries the licence file it finds beside the skill or at its repository's root. |
+| `source`, `commit`, `path` | where the skill is: a git address, a full commit id and the folder in that repository, or `.` for the repository's root (then `files` is required). An `own` skill may leave out both `source` and `commit`: it is then the pack's own repository at the commit the pack is read at (for a local file, `HEAD`, and a folder that differs from `HEAD` is refused). A skill at the root may not leave them out. |
+| `files` | only with `path` `.`: the files the skill takes from its repository's root, such as `["SKILL.md", "LICENSE"]`. It must list `SKILL.md`. Each is a path inside the repository, listed once; no two may differ only in letter case or Unicode form, in the file's name or a folder's, no part may be `.git` in any letter case or in a spelling some disk reads as `.git`, and none may be a file the skill hash never covers (`metadata.json`, or a file under `.git`, `__pycache__` or `__pypackages__`). Each must be a regular file at the commit, not a link or a submodule. Its bytes come from the commit itself, never a checkout, so a disk that ignores case or a `.gitattributes` conversion cannot change them. Only these files are hashed, scanned, bundled and installed. |
+| `licence` | the skill's licence. For our own skills it is the `LICENSE` file at the root of this repository: proprietary, for ST Engineering staff only. The bundle carries the licence file it finds beside the skill or at its repository's root. A skill at the root has only its listed files, so an `outside` one must list its licence file in `files`. |
 | `hash` | the skill's content hash, as the open skills CLI computes it; `--write-hashes` fills an empty one |
 | `requires` | optional: the names of other skills in the manifest that this skill needs. The bundler pulls them in and puts each skill after the skills it requires. A required skill the manifest does not list, or a chain of `requires` that comes back to where it started, stops the bundle with a message naming the skills. |
 
@@ -183,7 +184,7 @@ the kit's own pack. The loader is strict: a key it does not know is an error.
 
 `version` is the format's version, not the pack's: a pack's own version is the
 commit it is read at. Version 1 is the format as packs first shipped. Version 2
-adds two keys:
+adds three keys:
 
 | Key | What |
 | --- | --- |
@@ -191,9 +192,17 @@ adds two keys:
 | `skills[].partial` | files the scanner could read only in part, each reviewed by a person: `file` (inside the skill folder), `code` (the scanner's reason code, such as `static_parse_limit` or `opaque_content`), `reason` (why the file is safe as written) and `fileHash` (the file's hash as reviewed) |
 | `prerequisites[].versionPattern` | for a tool whose first number is not its own: literal text, then one of `(\d+\.\d+\.\d+)`, `(\d+\.\d+(?:\.\d+)?)` or `(\d+\.\d+)`. Write a backslash before a character a regular expression treats specially. govulncheck prints Go's version first, so `govulncheck@v(\d+\.\d+\.\d+)`. Nothing else is allowed, so a pattern cannot keep `check` busy |
 
-A version 1 file that uses either key is refused, naming the key. Raise the
-format version with any change that a reader of the older format would get
-wrong.
+Version 3 adds one key:
+
+| Key | What |
+| --- | --- |
+| `skills[].files` | the files a skill at its repository's root (`path` `.`) takes. The root of such a repository often holds files that are not the skill, such as a README, plugin manifests, workflows and scripts; without the list, all of them would be hashed, scanned and installed. |
+
+A file of an earlier version that uses a later key is refused, naming the key
+and the version it needs. Each version allows every key of the versions before
+it. A bundle's snapshot is version 3 only when it holds a skill with `files`,
+so any other bundle still imports with an older `aikit`. Raise the format
+version with any change that a reader of the older format would get wrong.
 
 ### A review covers the bytes reviewed
 
@@ -206,7 +215,12 @@ a later change to the file would pass under the old approval.
 To record or refresh a hash, after reading the file:
 
 - `aikit hash <skill folder> --files` prints every file's hash
-  (`fileHashes`, by path in the skill);
+  (`fileHashes`, by path in the skill). It hashes the folder it is given, so on
+  a checkout of a skill at its repository's root it covers the whole root, and
+  the skill's `hash` it prints is not the pack's: take that from
+  `--write-hashes`. Take a root skill's file hashes from `aikit skills reviews`
+  too, because the bundler reads the commit's own bytes and a checkout may have
+  converted them;
 - `aikit skills reviews --pack <file> [--json]` fetches each skill at its pin
   and lists every entry as `ok`, `changed` or `missing`, with the file's current
   hash. It exits 1 while any entry needs a new review.
