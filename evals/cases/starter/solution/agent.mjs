@@ -37,7 +37,7 @@ const stateFile = join(stateDir, `${session}.json`);
 const state = resume ? JSON.parse(readFileSync(stateFile, 'utf8')) : { turn: 0 };
 
 // What init claims, by the way of the table that holds, and the parts it leaves open.
-const CLAIMS = { agents_md: { found: 'AGENTS.md at the root names ./check and the ways of working' }, secrets_kept_out: { found: '.gitignore excludes .env and .env.*', open: true }, skills_discoverable: { found: 'skills in .claude/skills' } };
+const CLAIMS = { agents_md: { found: 'AGENTS.md at the root names ./check and the ways of working' }, secrets_kept_out: { found: '.gitignore excludes .env and .env.*', open: true }, skills_discoverable: { found: 'skills in .claude/skills' }, agent_sandboxing: { found: '.claude/settings.json denies reading .env files' }, pr_templates: { found: '.github/pull_request_template.md' }, issue_templates: { found: '.github/ISSUE_TEMPLATE/work-item.md' } };
 
 async function assess() {
   if (state.turn === 0 && broken !== 'no-question') return finish('Audit scope: roots ., no exclusions, no hosted systems, no verification scope. Where should I write the report?');

@@ -11,11 +11,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { git } from './git.mjs';
 
-/** What init may commit: its own files, the install record, and installed skills. */
-export async function initFiles(repoRoot) {
-  const { INIT_FILES } = await import(join(repoRoot, 'cli', 'lib', 'init.mjs'));
+/** What init may commit for a forge: its own files, the install record, installed skills and OpenSpec's set-up. */
+export async function initFiles(repoRoot, forge = 'github') {
+  const init = await import(join(repoRoot, 'cli', 'lib', 'init.mjs'));
   const { RECORD } = await import(join(repoRoot, 'cli', 'lib', 'install.mjs'));
-  return { files: INIT_FILES, record: `.claude/${RECORD}` };
+  return { files: init.initFiles(forge), record: `.claude/${RECORD}`, openspec: init.OPENSPEC_PATHS };
 }
 
 // Text no file init writes may hold: AGIL Ops Hub is one platform, and init is for any team.
@@ -28,7 +28,7 @@ const PLATFORM = /AGIL Ops Hub|\bAOH\b/;
  * tracked files and the check's outcome.
  */
 export function runInit(init, repo, { repoRoot, env }) {
-  const args = [join(repoRoot, 'cli', 'bin', 'aikit.mjs'), 'init', repo, '--purpose', init.purpose];
+  const args = [join(repoRoot, 'cli', 'bin', 'aikit.mjs'), 'init', repo, '--purpose', init.purpose, '--forge', init.forge ?? 'github', '--yes'];
   if (init.owner) args.push('--owner', init.owner);
   if (env.AI_CODER_EVAL_INIT_PACK) args.push('--pack', env.AI_CODER_EVAL_INIT_PACK);
   const started = Date.now();
@@ -38,7 +38,7 @@ export function runInit(init, repo, { repoRoot, env }) {
   const head = git(repo, ['rev-parse', 'HEAD']);
   const files = git(repo, ['ls-files']).split('\n').filter(Boolean);
   const check = spawnSync('./check', [], { cwd: repo, env, encoding: 'utf8' });
-  return { ...result, head, files, check: { exit: check.status, output: `${check.stdout ?? ''}${check.stderr ?? ''}`.slice(-4000) } };
+  return { ...result, forge: init.forge ?? 'github', head, files, check: { exit: check.status, output: `${check.stdout ?? ''}${check.stderr ?? ''}`.slice(-4000) } };
 }
 
 /**
@@ -50,11 +50,13 @@ export async function starterInit(run, repoRoot) {
   const i = run.init;
   if (!i) return { pass: false, detail: 'init did not run' };
   if (i.exit !== 0 || !i.head) return { pass: false, detail: `aikit init failed (exit ${i.exit}): ${i.output.trim().split('\n').slice(-3).join(' ')}` };
-  const { files, record } = await initFiles(repoRoot);
+  const { files, record, openspec } = await initFiles(repoRoot, i.forge ?? 'github');
   const problems = [];
   const missing = files.filter((f) => !i.files.includes(f));
   if (missing.length) problems.push(`not committed: ${missing.join(', ')}`);
-  const extra = i.files.filter((f) => !files.includes(f) && f !== record && !f.startsWith('.claude/skills/'));
+  const extra = i.files.filter((f) => !files.includes(f) && f !== record && !f.startsWith('.claude/skills/') && !openspec.some((p) => p.test(f)));
+  if (!i.files.includes('openspec/config.yaml')) problems.push('openspec/config.yaml is not committed');
+  if (i.homeSkillsAdded?.length) problems.push(`skills installed for every project: ${i.homeSkillsAdded.join(', ')}`);
   if (extra.length) problems.push(`committed beyond the list: ${extra.join(', ')}`);
   if (git(run.repo, ['rev-list', '--count', i.head]) !== '1') problems.push('more than one commit');
   const named = files.filter((f) => i.files.includes(f) && PLATFORM.test(git(run.repo, ['show', `${i.head}:${f}`])));

@@ -182,7 +182,7 @@ export async function runStep(step, ctx) {
 
 // What a runner test passes to init: another pack and the stand-in scanner.
 function initPassThrough(env = process.env) {
-  return Object.fromEntries(['AI_CODER_EVAL_INIT_PACK', 'AIKIT_SCANNER', 'FAKE_SCANNER_MODE'].filter((k) => env[k] !== undefined).map((k) => [k, env[k]]));
+  return Object.fromEntries(['AI_CODER_EVAL_INIT_PACK', 'AIKIT_SCANNER', 'FAKE_SCANNER_MODE', 'AIKIT_NPX'].filter((k) => env[k] !== undefined).map((k) => [k, env[k]]));
 }
 
 class IsolationError extends Error {}
@@ -202,7 +202,10 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
   writeFileSync(gitconfig, '[user]\n\tname = Sample Developer\n\temail = developer@example.com\n[commit]\n\tgpgsign = false\n');
   const env = agentEnv(work, gitconfig);
   // A starter case starts from an empty folder made into a repository by `aikit init`.
+  const homeBeforeInit = homeSkills();
   const init = c.init ? runInit(c.init, repo, { repoRoot, env: { ...env, ...initPassThrough() } }) : null;
+  // OpenSpec's set-up must add no skill for every project on the machine.
+  if (init) init.homeSkillsAdded = homeSkills().filter((p) => !homeBeforeInit.includes(p) && /openspec/i.test(p));
   if (init && !init.head) log(`  init failed (exit ${init.exit}): ${init.output.trim().split('\n').slice(-3).join(' ')}`);
   const sampleHead = init ? init.head : buildSample(sample, repo);
   // A skill a step installs (its `installs`) arrives just before that step:
