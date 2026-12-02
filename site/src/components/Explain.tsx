@@ -9,6 +9,7 @@
 // line and a sublabel to about 36 (fewer beside a stage's mark); tests/explain.test.mjs checks it.
 import React, { type ReactNode } from 'react';
 import { Runs } from './Facts';
+import facts from '../data/kit-facts.json';
 
 const W = 340; // the drawing's width
 const MAIN = 264; // the main column of boxes
@@ -30,6 +31,8 @@ interface Step {
   lane?: string;
   /** No arrow from this step to the next one in the list. */
   ends?: boolean;
+  /** One of a set, not a sequence: no arrow to the next step, which stands close below. */
+  set?: boolean;
 }
 
 interface Skip {
@@ -49,12 +52,14 @@ const DIAMOND = 104;
 
 function layOut(steps: Step[]): { laid: Laid[]; height: number } {
   let y = 0;
-  const laid = steps.map((step) => {
+  const laid = steps.map((step, i) => {
     if (step.lane) y += 30;
     const h = step.kind === 'ask' ? DIAMOND : PAD * 2 + step.name.length * NAME + (step.sub ? 3 + step.sub.length * SUB : 0);
     const at = { ...step, y, h };
     // After a step that ends the flow, the next one stands a little apart: it is another ending.
-    y += h + GAP + (step.ends ? 18 : 0);
+    // A set's boxes stand close together; the last one keeps the usual gap before a new lane opens.
+    const closes = step.set && steps[i + 1]?.lane;
+    y += h + (step.set && !closes ? 8 : GAP + (step.ends ? 18 : 0));
     return at;
   });
   return { laid, height: y - GAP + 1 };
@@ -136,7 +141,7 @@ function Flow({ id, title, desc, steps, skip }: { id: string; title: string; des
       </defs>
       {/* Lines first, so that a box always sits over a line's end */}
       {laid.slice(0, -1).map((step, i) =>
-        step.ends ? null : (
+        step.ends || step.set ? null : (
           <line key={step.id} className="ex-line" x1={MAIN / 2} y1={step.y + step.h} x2={MAIN / 2} y2={laid[i + 1].y - 1} markerEnd={`url(#${id}-arrow)`} />
         ),
       )}
@@ -401,6 +406,47 @@ export function ReadsWhen() {
           never loaded on their own
         </text>
       </svg>
+    </Explainer>
+  );
+}
+
+/** What aikit init writes, and what its AGENTS.md then asks of the agent on each change. */
+export function InitFlow() {
+  // The size limit comes from the check script itself, through kit-facts.
+  const limit = facts.init.sizeLimit;
+  return (
+    <Explainer
+      marks={['you']}
+      caption={
+        <>
+          <p>
+            The first three boxes are files in the repository's first commit. The rest is what <code>AGENTS.md</code>{' '}
+            asks the agent to do on each change, and the list below says how often it did.
+          </p>
+          <p>
+            Two steps have no numbers on this page. How often the agent asked first is on{' '}
+            <a href="/set-up#ask-first">Set up</a>, and none of our test runs grades the review yet.
+          </p>
+        </>
+      }>
+      <Flow
+        id="init-flow"
+        title="What aikit init writes, and what the agent is asked to do"
+        desc={`aikit init writes three kinds of file in one commit: the rules for the agent (AGENTS.md, CLAUDE.md and .claude/settings.json, which keeps .env files out of the agent's reach), one check command, ./check, which refuses any file over ${limit} and which CI runs, and the pull-request and work-item templates with the kit's skills and OpenSpec. Then, on each change, AGENTS.md asks the agent to do this: if the change touches what others depend on, it writes a specification instead of code and asks, and a person approves it or says what's wrong first; either way it works on a branch, writes the test first, and adds the test to ./check and runs it before every commit; and a person merges after someone who didn't write the change reviews it.`}
+        skip={{ from: 'touch', to: 'branch', label: 'No', down: 'Yes' }}
+        steps={[
+          { id: 'rules', kind: 'out', set: true, lane: 'What aikit init writes', name: ['Rules for the agent'], sub: ['AGENTS.md, CLAUDE.md and', '.claude/settings.json'] },
+          { id: 'check', kind: 'out', set: true, name: ['One check command'], sub: [`./check: no file over ${limit};`, 'CI runs it on GitHub'] },
+          { id: 'kit', kind: 'out', set: true, name: ['Templates and skills'], sub: ['pull request and work item;', "the kit's skills and OpenSpec"] },
+          { id: 'touch', kind: 'ask', lane: 'Then AGENTS.md asks the agent to', name: ['Does it touch what', 'others depend on?'] },
+          { id: 'spec', kind: 'step', name: ['Write a specification'], sub: ['instead of code, and ask'] },
+          { id: 'approve', kind: 'you', name: ['A person approves it'], sub: ["or says what's wrong first"] },
+          { id: 'branch', kind: 'step', name: ['Work on a branch'], sub: ['not straight onto main'] },
+          { id: 'test', kind: 'step', name: ['Write the test first'], sub: ['a test that fails without', 'the change'] },
+          { id: 'run', kind: 'step', name: ['Add it to ./check, run it'], sub: ['before every commit'] },
+          { id: 'merge', kind: 'you', name: ['A person merges'], sub: ["after a review by someone who", "didn't write the change"] },
+        ]}
+      />
     </Explainer>
   );
 }

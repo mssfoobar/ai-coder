@@ -59,6 +59,33 @@ directory outside your repository. Open `readiness.html`.
 Run it again after you fix things. Reports in the same output directory become
 a history, and each new report shows what changed.
 
+## Start a new repository
+
+To try an idea before you have chosen a stack, start an empty repository
+with the kit already set up. `aikit init` makes one, and it chooses no
+language, framework or platform. It needs git, Node.js 22 or later, the
+scanner the kit checks every skill with, and `npx` with the npm registry for
+OpenSpec. Keep the clone: `aikit` runs from it.
+
+```sh
+kit="$HOME/ai-coder"
+gh repo clone mssfoobar/ai-coder "$kit" -- --depth 1
+node "$kit/cli/bin/aikit.mjs" init my-idea
+```
+
+`my-idea` is the new folder's name. To start another repository later,
+update the kit and run it again from the same clone:
+
+```sh
+git -C "$HOME/ai-coder" pull
+node "$HOME/ai-coder/cli/bin/aikit.mjs" init another-idea
+```
+
+It asks what the repository is for, where it will be hosted (GitHub or
+none) and who owns it, then writes the files and makes one commit. See
+[`cli/README.md`](cli/README.md#starting-a-new-repository) for the files and
+the flags.
+
 ## What is in this repository
 
 | Path | What |
@@ -69,7 +96,7 @@ a history, and each new report shows what changed.
 | `agents/skills/verify-changes/` | The verify-changes skill: independent review of a change before it merges, test gaps closed, the changed flow exercised, one report |
 | `agents/skills/specify-changes/` | The specify-changes skill: a risky change written down as a short specification (OpenSpec, pinned) and approved before any code; a small change gets none |
 | `agents/skills/share-skills/` | The share-skills skill: turns a job a team repeats into a skill, tests it in a fresh session and lists it in the team's pack. It writes with Anthropic's `skill-creator`, which `registry/manifest.json` lists as an outside skill |
-| `cli/` | AI Kit (`aikit`): bundles skills and carries them to a site with no internet |
+| `cli/` | AI Kit (`aikit`): starts a new repository with the kit set up, installs packs, and carries skills to a site with no internet |
 | `registry/manifest.json` | The skills a bundle may hold, each pinned to a commit |
 | `AGENTS.md` | How to work in this repository |
 
