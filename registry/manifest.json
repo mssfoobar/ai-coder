@@ -21,7 +21,7 @@
         {
           "rule": "LP3",
           "file": "SKILL.md",
-          "reason": "The skill declares no allowed-tools, as none of the kit's skills do; the agent's own permissions apply. Its scripts make no network calls and read the environment only to drop GIT_* variables before running git. With a declared forge the agent reads pull requests with gh.",
+          "reason": "No allowed-tools, as in all the kit's skills. The scripts make no network calls; they run git and read the home path only to redact it. The agent uses gh when a forge is declared, and runs project commands, installs or network calls only in a verification scope the developer picks (none by default).",
           "fileHash": "6c701e4eed6dd3bd2c7948d00a100d5bf2708537f8ced0337fad7c9418cc1c88"
         },
         {
@@ -71,13 +71,13 @@
         {
           "file": "examples/README.md",
           "code": "static_parse_limit",
-          "reason": "Usage examples for the helper; the scanner stops on a template literal in a JavaScript snippet (NVIDIA/SkillSpector#1165). Read by hand: the snippets run only readiness.mjs draft, report and render, and write a scope and draft to /tmp and reports to an --out folder the user picks.",
+          "reason": "Usage examples; the scanner stops on a template literal in a snippet (SkillSpector#1165). The snippets run readiness.mjs draft, report and render, or the same library calls (gitTree, createReport), writing a scope and draft to /tmp and reports to an --out folder the user picks.",
           "fileHash": "f3e9555bdff4a4d4d542a9359f39a7ce3cb535afa7780b758bec3658c7d0eab6"
         },
         {
           "file": "scripts/lib/cli.mjs",
           "code": "static_parse_limit",
-          "reason": "The draft, report, render and criteria commands; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: no network, child process or eval; reads only the JSON files named on the command line and writes only to the --out path, never over an existing file.",
+          "reason": "The draft, report, render and criteria commands; parse limit (SkillSpector#1165). No network or eval; draft and report run git via tree.mjs. Reads the JSON files it is given; writes new files and folders in --out, and report rewrites the index files there that it wrote earlier.",
           "fileHash": "588f2e781802c1776555b03ce48c0fd24c82b115a19ef1ed032affa88361e043"
         },
         {
@@ -179,7 +179,7 @@
         {
           "file": "scripts/lib/tree.mjs",
           "code": "static_parse_limit",
-          "reason": "Reads the repository's tracked files and git data; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: runs git with fixed arguments, no shell, global config and fsmonitor off; reads only tracked files under 5 MB, never through a link that leaves them. No writes.",
+          "reason": "Reads tracked files and git data; parse limit (SkillSpector#1165). Runs git, fixed arguments, no shell, system and global config off; no writes. Caveat: the repository's own .git/config still applies, so a .git folder from someone else can make git run a command; assess only clones you made.",
           "fileHash": "3113d1947c67807f3d63b372d0ad002c23864e8661d380a9e6b884b0b76361c6"
         },
         {
