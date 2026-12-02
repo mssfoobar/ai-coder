@@ -219,6 +219,10 @@ test('refused: a listed .GIT/config even when a crafted commit holds one', LIMIT
   const top = execFileSync('git', ['mktree'], { cwd: repo.dir, env: GIT_ENV, input: `040000 tree ${inner}\t.GIT\n100644 blob ${blob(repo, HUMANIZER['SKILL.md'])}\tSKILL.md\n`, encoding: 'utf8' }).trim();
   const crafted = git(repo.dir, 'commit-tree', top, '-m', 'crafted');
   assert.match(git(repo.dir, 'ls-tree', '-r', crafted), /\.GIT\/config/);
+  // git's object check refuses the commit as it arrives, whatever is listed.
+  for (const files of [['SKILL.md', '.GIT/config'], ['SKILL.md']]) assert.throws(() => fetchAtPin(fetchEntry(repo, { commit: crafted, files }), scratch(t)), fetchRefusal(crafted, 'hasDotgit'));
+  // With that check switched off in the developer's own config, the listed name is still refused, and only listed files are taken.
+  gitConfig(t, { 'fetch.fsck.hasDotgit': 'ignore' });
   assert.throws(() => fetchAtPin(fetchEntry(repo, { commit: crafted, files: ['SKILL.md', '.GIT/config'] }), scratch(t)), /listed file "\.GIT\/config" must be a path inside the repository, outside any \.git folder/);
   assert.deepEqual(filesIn(fetchAtPin(fetchEntry(repo, { commit: crafted, files: ['SKILL.md'] }), scratch(t))), ['SKILL.md']);
 });
@@ -280,6 +284,21 @@ test('a listed name holding pathspec magic is matched as written', LIMIT, (t) =>
   }
 });
 
+// Fetches check every object (fetch.fsckObjects), so a crafted commit is refused
+// as it arrives. `gitConfig` sets the developer's own git config for one test,
+// to switch one named check off and reach the refusal behind it.
+function fetchRefusal(commit, why) {
+  return new RegExp(`cannot fetch humanizer at ${commit} from .*${why}`, 's');
+}
+function gitConfig(t, settings) {
+  const pairs = Object.entries(settings);
+  const values = { GIT_CONFIG_COUNT: String(pairs.length) };
+  pairs.forEach(([key, value], i) => Object.assign(values, { [`GIT_CONFIG_KEY_${i}`]: key, [`GIT_CONFIG_VALUE_${i}`]: value }));
+  const saved = Object.fromEntries(Object.keys(values).map((k) => [k, process.env[k]]));
+  Object.assign(process.env, values);
+  t.after(() => { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } });
+}
+
 // A tree object as raw bytes, so it can hold what git's own commands refuse to
 // write: one name twice, or an entry whose object is not what its mode says.
 function rawTree(repo, entries) {
@@ -291,6 +310,8 @@ test('refused: a commit whose tree holds a listed name twice', LIMIT, (t) => {
   const repo = humanizerRepo(t);
   const tree = rawTree(repo, [['100644', 'SKILL.md', blob(repo, HUMANIZER['SKILL.md'])], ['100644', 'SKILL.md', blob(repo, skillMd('humanizer', '# the second entry\n'))]]);
   const twice = git(repo.dir, 'commit-tree', tree, '-m', 'twice');
+  assert.throws(() => fetchAtPin(fetchEntry(repo, { commit: twice, files: ['SKILL.md'] }), scratch(t)), fetchRefusal(twice, 'duplicateEntries'));
+  gitConfig(t, { 'fetch.fsck.duplicateEntries': 'ignore' });
   assert.throws(() => fetchAtPin(fetchEntry(repo, { commit: twice, files: ['SKILL.md'] }), scratch(t)), refusal('SKILL.md', 'does not exist', twice));
 });
 
@@ -302,7 +323,9 @@ test('refused: a listed path whose object is a tag, not a blob', LIMIT, (t) => {
   const tag = git(repo.dir, 'rev-parse', 'refs/tags/blob-tag');
   const tree = rawTree(repo, [['100644', 'SKILL.md', tag]]);
   const tagged = git(repo.dir, 'commit-tree', tree, '-m', 'tagged');
-  assert.throws(() => fetchAtPin(fetchEntry(repo, { commit: tagged, files: ['SKILL.md'] }), scratch(t)), refusal('SKILL.md', 'is not a regular file', tagged));
+  // git's object check refuses it as it arrives, and no setting switches that off.
+  // The check in the fetch code stays for a git that lets it through.
+  assert.throws(() => fetchAtPin(fetchEntry(repo, { commit: tagged, files: ['SKILL.md'] }), scratch(t)), fetchRefusal(tagged, 'not a tag'));
 });
 
 // On macOS git recomposes a path argument (NFD to NFC) unless told not to, so

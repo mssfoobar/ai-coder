@@ -1,26 +1,21 @@
-// Running git. Every call refuses the `ext` transport, never recurses into
-// submodules and runs no repository hooks.
-import { spawnSync } from 'node:child_process';
+// Running git. Every call goes through the kit's one guarded runner
+// (lib/safe-git.mjs, which says what it guards against and how): a clean environment, no hook, no `ext` transport, no
+// submodule recursion, and every fetched object checked. A repository that
+// arrived from somewhere else is read with `readRepository`, never `runGit`.
+import { git } from './safe-git.mjs';
 import { NAME } from './name.mjs';
 
-const SAFE = ['-c', 'protocol.ext.allow=never', '-c', 'core.hooksPath=/dev/null', '-c', 'submodule.recurse=false'];
+export { readRepository, unknownLocalConfig } from './safe-git.mjs';
 
+// `cwd` is the folder git runs in. Returns { status, stdout, stderr }, trimmed.
 export function runGit(args, { cwd, env = process.env, allowFail = false } = {}) {
-  const run = spawnSync('git', [...SAFE, ...args], { cwd, env, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
-  if (run.error) throw new Error(`git: ${run.error.message}`);
-  if (run.status !== 0 && !allowFail) {
-    throw new Error(`git ${args[0]} failed (exit ${run.status}): ${(run.stderr || run.stdout).trim()}`);
-  }
-  return { status: run.status, stdout: run.stdout.trim(), stderr: run.stderr.trim() };
+  return git(args, { dir: cwd, env, allowFail });
 }
 
 // The same, but stdout comes back as the raw bytes git wrote, never decoded or
 // trimmed: a blob's content, or a list of paths that need not be UTF-8.
 export function runGitBytes(args, { cwd, env = process.env } = {}) {
-  const run = spawnSync('git', [...SAFE, ...args], { cwd, env, maxBuffer: 256 * 1024 * 1024 });
-  if (run.error) throw new Error(`git: ${run.error.message}`);
-  if (run.status !== 0) throw new Error(`git ${args[0]} failed (exit ${run.status}): ${run.stderr.toString('utf8').trim()}`);
-  return run.stdout;
+  return git(args, { dir: cwd, env, bytes: true }).stdout;
 }
 
 // A fixed identity and date, so the same inputs make the same commit.

@@ -22,7 +22,7 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync,
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { installPack } from './install.mjs';
-import { runGit } from './git.mjs';
+import { runGit, unknownLocalConfig } from './git.mjs';
 import { NAME } from './name.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -152,6 +152,13 @@ export function initRepo({ dir, purpose, owner, forge = 'github', openspec = tru
   const assess = 'To set up AI Coder in a repository that already exists, assess it first with the agent-readiness skill.';
   if (before && before.some((e) => e !== '.git')) throw new Error(`${full} is not empty; ${NAME} init starts a new repository. ${assess}`);
   const git = (args, opts = {}) => runGit(args, { cwd: full, env, ...opts });
+  // A .git that was here before init is one init did not make. Its config can
+  // name a program for git to run when init adds and commits, so anything
+  // beyond a plain new repository's settings is refused, by name.
+  if (before?.includes('.git')) {
+    const odd = unknownLocalConfig(full, { env });
+    if (odd.length) throw new Error(`${join(full, '.git')} has git settings that ${NAME} init does not take from a .git it did not make: ${odd.join(', ')}. Remove them, or remove the .git folder and let ${NAME} init make a new one`);
+  }
   if (before?.includes('.git') && git(['rev-parse', '--verify', '-q', 'HEAD'], { allowFail: true }).status === 0) {
     throw new Error(`${full} is a repository that already has commits. ${assess}`);
   }

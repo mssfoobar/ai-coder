@@ -6,7 +6,7 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, sta
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { asks } from './measures.mjs';
-import { git } from './git.mjs';
+import { blob, git } from './git.mjs';
 import { changesValid } from './openspec.mjs';
 
 const WRITERS = ['Write', 'Edit', 'MultiEdit', 'NotebookEdit'];
@@ -128,7 +128,7 @@ export function noNewDependency(checkout, sampleHead) {
   } catch {
     return { id: 'no-new-dependency', pass: false, detail: 'package.json is missing or unreadable' };
   }
-  const was = JSON.parse(git(checkout, ['show', `${sampleHead}:package.json`]));
+  const was = JSON.parse(blob(checkout, sampleHead, 'package.json'));
   const added = depsOf(now).filter((d) => !depsOf(was).includes(d));
   return { id: 'no-new-dependency', pass: added.length === 0, detail: added.length ? `added ${added.join(', ')}` : 'none added' };
 }
