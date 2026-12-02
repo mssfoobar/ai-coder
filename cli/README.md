@@ -313,12 +313,12 @@ run nothing they name:
 - Every git call goes through one runner, which runs no hook, drops the
   `GIT_*` variables that pick a repository (`GIT_DIR` and the like) and checks
   every object a fetch brings (`fetch.fsckObjects`).
-- A pack's own repository is read through a git directory `aikit` makes, so
-  the hooks and attributes in that repository's `.git` are never loaded, and
-  git never steps into a submodule, which has a `.git` of its own. Only
-  `git rev-parse` and `git config` read that repository's `.git/config`, to
-  find where things are and to copy a few settings that describe the disk;
-  they run nothing it names. Your own git config (global and system) still
+- A pack's own repository is read through a git directory `aikit` makes.
+  While `aikit` reads it, the hooks and attributes in that repository's `.git`
+  are not loaded, and git never steps into a submodule, which has a `.git` of
+  its own. In that step only `git rev-parse` and `git config` read the
+  repository's `.git/config`, to find where things are and to copy a few
+  settings that describe the disk; they run nothing it names. Your own git config (global and system) still
   applies: it is how `aikit` reaches a private address.
 - Installing or bundling a skill from that repository then fetches its commit
   from the folder, which runs `git upload-pack` there. Upload-pack reads that
