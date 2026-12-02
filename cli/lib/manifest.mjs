@@ -139,7 +139,7 @@ const isSource = (v) => typeof v === 'string' && v.trim() !== '' && !v.startsWit
 
 // A relative path inside a repository: `/`-separated, no empty, `.` or `..` part.
 export function isInsidePath(path) {
-  if (typeof path !== 'string' || path === '' || path.includes('\\') || path.startsWith('/')) return false;
+  if (typeof path !== 'string' || path === '' || path.includes('\\') || path.includes('\0') || path.startsWith('/')) return false;
   return path.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
 }
 
@@ -160,9 +160,15 @@ export function foldedTwins(paths) {
   return null;
 }
 
-// A path part that a disk ignoring case reads as git's own folder. git never
-// commits one in any letter case.
-export const isGitName = (part) => part.normalize('NFC').toLowerCase() === '.git';
+// A path part that some disk reads as git's own folder, by the rule git itself
+// uses to refuse a checkout: letter case aside, with the characters HFS+
+// ignores (zero-width and direction marks) left out and trailing dots and
+// spaces dropped, as Windows drops them; and the short name Windows gives it.
+const IGNORED_ON_HFS = /[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g;
+export function isGitName(part) {
+  const name = part.normalize('NFC').replace(IGNORED_ON_HFS, '').replace(/[. ]+$/, '').toLowerCase();
+  return name === '.git' || name === 'git~1';
+}
 
 // The files a skill at its repository's root takes: paths inside the
 // repository, SKILL.md among them, each one the skill hash covers. The scanner
@@ -174,7 +180,7 @@ function checkFiles(list, where) {
     const at = `${where}.files[${j}]`;
     if (!isInsidePath(file)) fail(at, 'must be a relative path that uses "/" and stays inside the repository');
     if (neverHashed(file)) fail(at, `${file}: the skill hash never covers it (metadata.json, or a file under .git, __pycache__ or __pypackages__), so the skill cannot take it`);
-    if (file.split('/').some(isGitName)) fail(at, `${file}: a part named .git, in any letter case, is git's own folder on a disk that ignores case`);
+    if (file.split('/').some(isGitName)) fail(at, `${file}: a part named .git, in any letter case or in a spelling some disk reads as .git, is git's own folder there`);
     if (list.indexOf(file) !== j) fail(at, `${file} is listed twice`);
     const twins = foldedTwins(list.slice(0, j + 1));
     if (twins) fail(at, `${twins[1]} and ${twins[0]} differ only in letter case or Unicode form; the scanner matches files without regard to case, and a disk may take them for one name`);
