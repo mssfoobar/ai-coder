@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { cleanEnv, invoke } from './claude.mjs';
-import { git } from './git.mjs';
+import { blob, git } from './git.mjs';
 import { addTokens } from './stream.mjs';
 
 const rateOf = (report) => {
@@ -99,7 +99,7 @@ export async function nothingBroke(checkout, sampleHead) {
   for (const f of files) {
     const dest = join(dir, f.slice('test/'.length));
     mkdirSync(dirname(dest), { recursive: true });
-    writeFileSync(dest, git(checkout, ['show', `${sampleHead}:${f}`]));
+    writeFileSync(dest, blob(checkout, sampleHead, f));
     originals.push({ file: f, ...(await runTests(checkout, dest)) });
   }
   // Leave the checkout as the agent left it: a later task may start from it.
@@ -139,7 +139,7 @@ export async function testsCatch(checkout, file, sampleHead) {
 
 /** Files under `dirs` that differ from the pinned commit, committed or not, tracked or new. */
 export function changedSince(checkout, sampleHead, dirs) {
-  const changed = git(checkout, ['diff', '--name-only', sampleHead, '--', ...dirs]).split('\n');
+  const changed = git(checkout, ['diff', '--no-ext-diff', '--no-textconv', '--name-only', sampleHead, '--', ...dirs]).split('\n');
   const untracked = git(checkout, ['ls-files', '--others', '--exclude-standard', '--', ...dirs]).split('\n');
   return [...new Set([...changed, ...untracked].filter(Boolean))].sort();
 }

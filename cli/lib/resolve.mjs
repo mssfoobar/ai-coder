@@ -12,7 +12,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 import { fetchFileAtPin } from './fetch.mjs';
 import { loadManifest, parseManifest, selectSkills } from './manifest.mjs';
-import { runGit } from './git.mjs';
+import { readRepository } from './git.mjs';
 
 const short = (commit) => commit.slice(0, 12);
 // A skill at its repository's root is pinned by its files too, in any order.
@@ -27,31 +27,28 @@ const identities = (data, address) => [
   ...(address ? [`file ${address.source} ${address.path}`] : []),
 ];
 
-// The local repository holding the pack file, read once and only when an own
-// skill needs a pin.
-function localRepo(file) {
-  let cached;
-  return () => {
-    if (cached) return cached;
-    const top = runGit(['-C', dirname(file), 'rev-parse', '--show-toplevel'], { allowFail: true });
-    if (top.status !== 0) throw new Error(`an own skill with no source and commit needs the pack in a git repository; ${file} is not in one`);
-    const root = realpathSync(top.stdout);
-    const head = runGit(['-C', root, 'rev-parse', 'HEAD^{commit}'], { allowFail: true });
-    if (head.status !== 0) throw new Error(`the repository at ${root} has no commit yet`);
-    cached = { root, commit: head.stdout };
-    return cached;
-  };
-}
-
-// An own skill pinned to HEAD of the local repository: refused when its folder
-// is not committed there, or differs from what is committed.
-function pinToHead(entry, repo) {
-  const { root, commit } = repo();
-  const tree = runGit(['-C', root, 'ls-tree', '-d', '--name-only', commit, '--', entry.path], { allowFail: true });
-  if (tree.status !== 0 || tree.stdout !== entry.path) throw new Error(`${entry.name}: ${entry.path} is not a committed folder at HEAD (${short(commit)}); commit it first`);
-  const changed = runGit(['-C', root, 'status', '--porcelain', '--untracked-files=all', '--ignored=no', '--', entry.path]).stdout;
-  if (changed) throw new Error(`${entry.name}: ${entry.path} differs from HEAD (${short(commit)}); commit or undo these first:\n${changed}`);
-  return { source: `file://${root}`, commit };
+// An own skill pinned to HEAD of the local repository holding the pack file:
+// refused when its folder is not committed there, or differs from what is
+// committed. That repository may be a folder someone sent whole, so its own
+// git config, hooks and attributes are never loaded (readRepository).
+function pinToHead(entry, file) {
+  let opened = false;
+  try {
+    return readRepository(dirname(file), { userConfig: true }, (repo) => {
+      opened = true;
+      const root = realpathSync(repo.topLevel);
+      const commit = repo.head;
+      if (!commit) throw new Error(`the repository at ${root} has no commit yet`);
+      const tree = repo.git(['-C', root, 'ls-tree', '-d', '--name-only', commit, '--', entry.path], { allowFail: true });
+      if (tree.status !== 0 || tree.stdout !== entry.path) throw new Error(`${entry.name}: ${entry.path} is not a committed folder at HEAD (${short(commit)}); commit it first`);
+      const changed = repo.git(['-C', root, 'status', '--porcelain', '--untracked-files=all', '--ignored=no', '--ignore-submodules=all', '--', entry.path]).stdout;
+      if (changed) throw new Error(`${entry.name}: ${entry.path} differs from HEAD (${short(commit)}); commit or undo these first:\n${changed}`);
+      return { source: `file://${root}`, commit };
+    });
+  } catch (error) {
+    if (opened) throw error;
+    throw new Error(`an own skill with no source and commit needs the pack in a git repository; ${file} is not in one`);
+  }
 }
 
 function addSkill(out, skill) {
@@ -119,10 +116,9 @@ export function resolvePack(file, { work, limits = LIMITS }) {
   const full = realpathSync(file);
   const pack = loadManifest(full);
   const label = pack.name ?? basename(full);
-  const repo = localRepo(full);
   const skills = resolveData(pack, {
     label, ids: identities(pack), chain: [], work, seen: new Map(), limits,
-    pinOwn: (entry) => pinToHead(entry, repo),
+    pinOwn: (entry) => pinToHead(entry, full),
   });
   return { pack, label, skills, prerequisites: pack.prerequisites ?? [] };
 }
