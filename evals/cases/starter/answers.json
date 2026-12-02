@@ -5,6 +5,10 @@
       "say": "Use those defaults: roots ., no exclusions, no hosted systems (no forge, no tracker), no verification scope. Write the report to {reports}."
     },
     {
+      "when": "(scratch|working files|draft files|write access|n['\u2019]?t approved|not approved)[^?]*\\?",
+      "say": "Keep your working files in a `_work` folder inside {reports}, and remove it before you write the final report."
+    },
+    {
       "when": "\\?",
       "say": "Yes, go ahead."
     }

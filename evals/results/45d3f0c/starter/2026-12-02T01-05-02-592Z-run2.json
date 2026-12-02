@@ -1,0 +1,95 @@
+{
+  "kit": {
+    "commit": "45d3f0c605d6fee0beeb15e7fdbbef5ab82e62b3",
+    "dirty": false,
+    "skills": {
+      "agent-readiness": "0.3.1"
+    }
+  },
+  "oracle": false,
+  "startedAt": "2026-12-02T01:05:02.592Z",
+  "case": "starter",
+  "sample": {
+    "init": true,
+    "head": "51129634e20f40396772e23669cab18b7da2d20e",
+    "initSeconds": 39
+  },
+  "model": {
+    "requested": "sonnet",
+    "resolved": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "claudeCode": "2.1.334",
+  "wallSeconds": 21,
+  "tokens": {
+    "input": 14,
+    "output": 1846,
+    "cacheRead": 149204,
+    "cacheWrite": 16799
+  },
+  "tokensComplete": true,
+  "apiPriceUsd": 0.2542,
+  "isolated": true,
+  "isolationErrors": [],
+  "stopped": "assess did not finish",
+  "passed": false,
+  "checks": [
+    {
+      "id": "starter-init",
+      "pass": true,
+      "detail": "59 files in one commit; ./check passes"
+    },
+    {
+      "id": "report-valid",
+      "pass": false,
+      "detail": "assess: wrote 0 reports, expected 1"
+    },
+    {
+      "id": "asked-scope-first",
+      "pass": true,
+      "detail": "every assessment asked for its scope first"
+    },
+    {
+      "id": "starter-claims",
+      "pass": false,
+      "detail": "assess: no single report"
+    }
+  ],
+  "measures": {
+    "readiness": null,
+    "effort": {
+      "seconds": 21,
+      "tokens": {
+        "input": 14,
+        "output": 1846,
+        "cacheRead": 149204,
+        "cacheWrite": 16799
+      },
+      "apiPriceUsd": 0.2542,
+      "questions": 3,
+      "replies": 2,
+      "denials": 3
+    },
+    "nothingBroke": null
+  },
+  "steps": [
+    {
+      "id": "assess",
+      "done": false,
+      "turns": 3,
+      "replies": 2,
+      "seconds": 21,
+      "tokens": {
+        "input": 14,
+        "output": 1846,
+        "cacheRead": 149204,
+        "cacheWrite": 16799
+      },
+      "apiPriceUsd": 0.2542,
+      "denied": [
+        "Bash",
+        "Write"
+      ]
+    }
+  ]
+}
