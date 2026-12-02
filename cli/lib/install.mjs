@@ -1,5 +1,5 @@
-// `aikit skills install --pack`: put a pack's skills where Claude Code reads
-// them, after the same checks a bundle makes.
+// `aikit skills install --pack`: put a pack's skills where agents read them,
+// after the same checks a bundle makes.
 //
 // 1. Resolve the pack (its own skills and those it `uses`).
 // 2. Check every skill: fetched at its pin, its hash as the pack records it,
@@ -8,14 +8,18 @@
 // 3. Plan: a skill folder already there is left alone when its content is the
 //    same, replaced when aikit installed it and nobody has changed it since,
 //    and otherwise refused (unless --replace). A link or a file is always
-//    refused. One refusal stops the install.
+//    refused. In project scope, each tool's link to the shared folder must be
+//    there already or free to make (layout.mjs). One refusal stops the install.
 // 4. Copy the checked bytes, each skill through a work folder beside it and one
-//    rename, and record each skill once it is in place.
+//    rename, and record each skill once it is in place. Then make the tool
+//    links and the `.gitattributes` line.
 //
 // Nothing is written before steps 2 and 3 pass for every skill. A failure in
 // step 4 (a full disk) can leave some skills new and some old; the record
 // says which, and the next run finishes the job. The record
-// (`.claude/aikit-skills.json`) is how a later run knows a folder is aikit's.
+// (`.agents/aikit-skills.json` in a project) is how a later run knows a folder
+// is aikit's. A record in the old place, `.claude/aikit-skills.json`, is read
+// and moved.
 import { closeSync, lstatSync, mkdirSync, openSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -24,16 +28,39 @@ import { skillFiles, skillHash } from './hash.mjs';
 import { foldedTwins, selectSkills } from './manifest.mjs';
 import { resolvePack } from './resolve.mjs';
 import { NAME } from './name.mjs';
+import { DEFAULT_TOOLS, ensureAttributes, OLD_RECORD_DIR, planLink, RECORD_DIR, SHARED, toolLink, writeLink } from './layout.mjs';
 
 export const SCOPES = ['project', 'user'];
 export const RECORD = `${NAME}-skills.json`;
 
-// Claude Code's folder for the scope: the project's `.claude`, or the user's
-// (`$CLAUDE_CONFIG_DIR` when set, else `~/.claude`).
-export function claudeDir({ scope, dir, home, env }) {
-  if (scope === 'project') return join(resolve(dir ?? '.'), '.claude');
+// Claude Code's own folder for user scope: `$CLAUDE_CONFIG_DIR` when set, else `~/.claude`.
+export function claudeDir({ home, env }) {
   return env.CLAUDE_CONFIG_DIR ? resolve(env.CLAUDE_CONFIG_DIR) : join(home ?? homedir(), '.claude');
 }
+
+/**
+ * Where a scope's skills and record go. A project: the shared folder
+ * `.agents/skills`, the record in `.agents`, and the old record's place. The
+ * user: Claude Code's own folder, as before.
+ */
+export function installPaths({ scope, dir, home, env = process.env }) {
+  if (scope === 'project') {
+    const root = resolve(dir ?? '.');
+    return { root, target: join(root, SHARED), record: join(root, RECORD_DIR, RECORD), oldRecord: join(root, OLD_RECORD_DIR, RECORD) };
+  }
+  const claude = claudeDir({ home, env });
+  return { root: null, target: join(claude, 'skills'), record: join(claude, RECORD), oldRecord: null };
+}
+
+const exists = (file) => {
+  try {
+    lstatSync(file);
+    return true;
+  } catch (error) {
+    if (error.code === 'ENOENT') return false;
+    throw error;
+  }
+};
 
 function readRecord(file) {
   let text;
@@ -146,19 +173,25 @@ function writeSkill(p, { afterCopy = () => {}, rename = renameSync } = {}) {
 }
 
 /**
- * Install the pack in `packFile` into Claude Code's skills folder for `scope`
- * ('project': `<dir>/.claude/skills`; 'user': `~/.claude/skills`). `skills`
+ * Install the pack in `packFile` into the skills folder for `scope`
+ * ('project': the shared `<dir>/.agents/skills`, with a link for each tool
+ * that reads elsewhere; 'user': `~/.claude/skills`). `skills`
  * names some skills (each brings what it requires); empty means all.
- * Returns { target, record, results: [{ name, pack, hash, action }] }.
+ * Returns { target, record, results: [{ name, pack, hash, action }], links: [{ tool, path, target, action }] }.
  */
 // `hooks` is for tests: `beforeCopy(p)` and `afterCopy(p, folder)` run around
 // each skill's copy, and `rename` stands in for renameSync.
 export function installPack({ packFile, scope = 'project', dir, home, skills = [], replace = false, scanner, env = process.env, log = () => {}, hooks = {} }) {
   if (!SCOPES.includes(scope)) throw new Error(`scope must be project or user, got ${scope}`);
-  const claude = claudeDir({ scope, dir, home, env });
-  const target = join(claude, 'skills');
-  const recordFile = join(claude, RECORD);
-  const record = readRecord(recordFile);
+  const paths = installPaths({ scope, dir, home, env });
+  const { target, record: recordFile } = paths;
+  // The old record is read only when the new one is not there yet.
+  const moving = paths.oldRecord !== null && !exists(recordFile) && exists(paths.oldRecord);
+  const record = readRecord(moving ? paths.oldRecord : recordFile);
+  // Each tool's link, checked before anything is fetched or written.
+  const links = paths.root === null ? [] : DEFAULT_TOOLS.map((tool) => ({ ...toolLink(paths.root, tool) })).map((l) => ({ ...l, ...planLink(l) }));
+  const badLink = links.filter((l) => l.refuse);
+  if (badLink.length) throw new Error(`nothing was installed: ${badLink.map((l) => l.refuse).join('; ')}`);
   const work = realpathSync(mkdtempSync(join(tmpdir(), `${NAME}-install-`)));
   try {
     const resolved = resolvePack(packFile, { work });
@@ -178,13 +211,7 @@ export function installPack({ packFile, scope = 'project', dir, home, skills = [
     if (refused.length) throw new Error(`nothing was installed: ${refused.map((p) => `${p.entry.name}: ${p.refuse}`).join('; ')}`);
 
     mkdirSync(target, { recursive: true });
-    // The record follows the folders one skill at a time, so a failure partway
-    // leaves it true to what is on disk.
-    const remember = (p) => {
-      const { name, pack, source, commit, path } = p.entry;
-      const next = { hash: p.hash, pack, source, commit, path };
-      if (Object.hasOwn(record.skills, name) && JSON.stringify(record.skills[name]) === JSON.stringify(next)) return;
-      record.skills[name] = next;
+    const save = () => {
       // A new file, then a rename: a crash never leaves half a record.
       // `wx`: the part file is always new, never a link or file already there.
       const part = `${recordFile}.${process.pid}.part`;
@@ -201,6 +228,20 @@ export function installPack({ packFile, scope = 'project', dir, home, skills = [
         throw error;
       }
     };
+    // The old record moves first, so the two never disagree.
+    if (moving) {
+      save();
+      rmSync(paths.oldRecord);
+    }
+    // The record follows the folders one skill at a time, so a failure partway
+    // leaves it true to what is on disk.
+    const remember = (p) => {
+      const { name, pack, source, commit, path } = p.entry;
+      const next = { hash: p.hash, pack, source, commit, path };
+      if (Object.hasOwn(record.skills, name) && JSON.stringify(record.skills[name]) === JSON.stringify(next)) return;
+      record.skills[name] = next;
+      save();
+    };
     for (const p of planned) {
       if (p.action !== 'unchanged') {
         try {
@@ -212,7 +253,13 @@ export function installPack({ packFile, scope = 'project', dir, home, skills = [
       }
       remember(p);
     }
-    return { target, record: recordFile, results: planned.map((p) => ({ name: p.entry.name, pack: p.entry.pack, hash: p.hash, action: p.action })) };
+    for (const l of links) if (l.action === 'linked') writeLink(l);
+    if (paths.root !== null) ensureAttributes(paths.root);
+    return {
+      target, record: recordFile,
+      results: planned.map((p) => ({ name: p.entry.name, pack: p.entry.pack, hash: p.hash, action: p.action })),
+      links: links.map(({ tool, path, target: to, action }) => ({ tool, path, target: to, action })),
+    };
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

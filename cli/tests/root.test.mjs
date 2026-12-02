@@ -423,14 +423,14 @@ test('installing a root skill writes exactly the listed files, and a second run 
   const install = () => installPack({ packFile: fx.file, scope: 'project', dir: project, scanner: FAKE_SCANNER, env: { ...process.env, FAKE_SCANNER_MODE: 'clean' } });
   const first = install();
   assert.deepEqual(first.results.map((r) => [r.name, r.action]), [['humanizer', 'installed']]);
-  const skill = join(project, '.claude', 'skills', 'humanizer');
+  const skill = join(project, '.agents', 'skills', 'humanizer');
   assert.deepEqual(filesIn(skill), ['LICENSE', 'SKILL.md', 'references/style.md']);
-  assert.equal(JSON.parse(readFileSync(join(project, '.claude', 'aikit-skills.json'), 'utf8')).skills.humanizer.path, '.');
+  assert.equal(JSON.parse(readFileSync(join(project, '.agents', 'aikit-skills.json'), 'utf8')).skills.humanizer.path, '.');
   const before = statSync(join(skill, 'SKILL.md')).mtimeMs;
-  const record = readFileSync(join(project, '.claude', 'aikit-skills.json'), 'utf8');
+  const record = readFileSync(join(project, '.agents', 'aikit-skills.json'), 'utf8');
   assert.deepEqual(install().results.map((r) => r.action), ['unchanged']);
   assert.equal(statSync(join(skill, 'SKILL.md')).mtimeMs, before);
-  assert.equal(readFileSync(join(project, '.claude', 'aikit-skills.json'), 'utf8'), record);
+  assert.equal(readFileSync(join(project, '.agents', 'aikit-skills.json'), 'utf8'), record);
 });
 
 // ---- reviews ----

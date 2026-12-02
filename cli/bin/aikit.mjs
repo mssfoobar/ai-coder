@@ -115,8 +115,10 @@ const BUILT_INS = {
         for (const e of r.entries) console.log(`  ${e.name}  ${e.size}`);
       },
     },
-    // Check each skill as a bundle does, then copy it into Claude Code's skills
-    // folder. Nothing is written unless every skill passes; a second run changes nothing.
+    // Check each skill as a bundle does, then copy it into the project's shared
+    // .agents/skills (with Claude Code's link to it) or the user's
+    // ~/.claude/skills. Nothing is written unless every skill passes; a second
+    // run changes nothing.
     install: {
       usage: 'skills install --pack <file> [--scope project|user] [--dir <project folder>] [--skill <name>]... [--replace]',
       options: { pack: { type: 'string' }, scope: { type: 'string' }, dir: { type: 'string' }, skill: { type: 'string', multiple: true }, replace: { type: 'boolean' } },
@@ -132,6 +134,7 @@ const BUILT_INS = {
           scanner: process.env[envName('SCANNER')] || undefined, log: (line) => console.log(line),
         });
         for (const x of r.results) console.log(`${x.action.padEnd(9)} ${x.name} (${x.pack})  ${x.hash.slice(0, 12)}`);
+        for (const l of r.links) if (l.action === 'linked') console.log(`linked    ${l.path} -> ${l.target} (${l.tool})`);
         console.log(`${r.results.length} skills into ${r.target}; record: ${r.record}`);
       },
     },

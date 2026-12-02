@@ -4,11 +4,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { askMissing, initFiles, initRepo, kitLines, OPENSPEC_PATHS, openspecPin } from '../lib/init.mjs';
+import { askMissing, initFiles, initRepo, INSTALL_PATHS, kitLines, OPENSPEC_PATHS, openspecPin } from '../lib/init.mjs';
 import { RECORD } from '../lib/install.mjs';
 import { FAKE_SCANNER, json } from './fixtures/registry.mjs';
 import { GIT_ENV, git, scratch, skillMd, sourceRepo } from './fixtures/scratch.mjs';
@@ -64,10 +64,13 @@ test('makes a repository on main with the files, the pack installed and one comm
   assert.equal(git(dir, 'status', '--porcelain'), '');
   const files = tracked(dir);
   for (const f of INIT_FILES) assert.ok(files.includes(f), `${f} is committed`);
-  for (const s of ['agent-context', 'specify-changes', 'verify-changes']) assert.ok(files.includes(`.claude/skills/${s}/SKILL.md`), `${s} is installed and committed`);
-  assert.ok(files.includes(`.claude/${RECORD}`));
+  for (const s of ['agent-context', 'specify-changes', 'verify-changes']) assert.ok(files.includes(`.agents/skills/${s}/SKILL.md`), `${s} is installed and committed`);
+  assert.ok(files.includes(`.agents/${RECORD}`));
+  assert.ok(files.includes('.claude/skills'), 'Claude Code\'s link is committed');
+  assert.equal(readlinkSync(join(dir, '.claude', 'skills')), '../.agents/skills');
+  assert.equal(git(dir, 'ls-files', '-s', '.claude/skills').split(' ')[0], '120000', 'committed as a link');
   // Nothing outside the list: the templates, the installed pack and OpenSpec's set-up only.
-  const extra = files.filter((f) => !INIT_FILES.includes(f) && !f.startsWith('.claude/skills/') && f !== `.claude/${RECORD}` && !OPENSPEC_PATHS.some((p) => p.test(f)));
+  const extra = files.filter((f) => !INIT_FILES.includes(f) && !INSTALL_PATHS.some((p) => p.test(f)) && !OPENSPEC_PATHS.some((p) => p.test(f)));
   assert.deepEqual(extra, []);
   assert.deepEqual(r.files.sort(), [...INIT_FILES].sort());
 });
@@ -284,7 +287,8 @@ test('OpenSpec runs at the version the installed specify-changes pins, as the sk
   assert.equal(call.telemetry, '0');
   const files = tracked(dir);
   assert.ok(files.includes('openspec/config.yaml'));
-  assert.ok(files.includes('.claude/skills/openspec-explore'), 'the link from .claude/skills is committed');
+  assert.ok(files.includes('.agents/skills/openspec-explore/SKILL.md'), 'OpenSpec\'s skill is in the shared folder');
+  assert.ok(!files.some((f) => f.startsWith('.claude/skills/')), 'and no per-skill link: .claude/skills is the one link');
 });
 
 test('--no-openspec skips it; a failing OpenSpec set-up leaves nothing behind', LIMIT, (t) => {
