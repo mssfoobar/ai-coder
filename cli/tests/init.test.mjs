@@ -98,6 +98,7 @@ test('the lines come from the pack\'s skills, not from this repository', LIMIT, 
 test('README names the project, its purpose and owner; .gitignore keeps local env files and settings out', LIMIT, (t) => {
   const { dir } = init(t, { owner: 'The recipes team, recipes@example.com' });
   const readme = readFileSync(join(dir, 'README.md'), 'utf8');
+  assert.match(readme, /`\.agents\/skills\/`.*\n`\.claude\/skills` is a link to it/);
   assert.match(readme, /^# my-idea\n/);
   assert.ok(readme.includes('A tool that sorts recipes by cooking time.'));
   assert.ok(readme.includes('The recipes team, recipes@example.com'));
