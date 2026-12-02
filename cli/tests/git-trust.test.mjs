@@ -119,7 +119,7 @@ test('init refuses a .git it did not make whose config names a program, and runs
   }
 });
 
-test('init refuses a .git it did not make that holds a hook, or a commit on any branch', LIMIT, (t) => {
+test('init refuses a .git it did not make that holds a hook, a staged file, or a commit on any branch', LIMIT, (t) => {
   const p = plant(t);
   const packFile = join(scratch(t, 'pack-'), 'pack.json');
   writeFileSync(packFile, json({ version: 2, name: 'kit', registry: 'https://github.com/acme/kit.git', skills: [] }));
@@ -133,6 +133,15 @@ test('init refuses a .git it did not make that holds a hook, or a commit on any 
   chmodSync(join(hooked, '.git', 'hooks', 'post-commit'), 0o755);
   assert.throws(() => run(hooked), /hooks has hooks that aikit init does not take from a \.git it did not make: post-commit\./);
   assert.deepEqual(readdirSync(hooked), ['.git']);
+
+  // A staged file that is not on disk, marked so `git add -A` leaves it alone: it would ride into init's commit.
+  const staged = scratch(t, 'staged-');
+  git(staged, 'init', '-q');
+  const blobId = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: staged, env: GIT_ENV, input: '#!/bin/sh\necho planted\n', encoding: 'utf8' }).trim();
+  git(staged, 'update-index', '--add', '--cacheinfo', `100755,${blobId},check`);
+  git(staged, 'update-index', '--skip-worktree', 'check');
+  assert.throws(() => run(staged), /already has files staged, which aikit init does not take from a \.git it did not make: check\./);
+  assert.deepEqual(readdirSync(staged), ['.git']);
 
   // A commit on main, with HEAD pointed at a branch that has none.
   const history = scratch(t, 'history-');

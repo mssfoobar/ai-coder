@@ -163,6 +163,9 @@ export function initRepo({ dir, purpose, owner, forge = 'github', openspec = tru
     const hooksDir = join(resolve(full, git(['rev-parse', '--git-common-dir']).stdout), 'hooks');
     const hooks = (contents(hooksDir) ?? []).filter((name) => !name.endsWith('.sample'));
     if (hooks.length) throw new Error(`${hooksDir} has hooks that ${NAME} init does not take from a .git it did not make: ${hooks.sort().join(', ')}. Remove them, or ${renew}`);
+    // Files already staged would ride into init's commit, on disk or not (an entry can be marked to be left alone).
+    const staged = git(['ls-files', '--cached', '-z']).stdout.split('\0').filter(Boolean);
+    if (staged.length) throw new Error(`${join(full, '.git')} already has files staged, which ${NAME} init does not take from a .git it did not make: ${staged.slice(0, 5).join(', ')}${staged.length > 5 ? ', ...' : ''}. To start over, ${renew}`);
     // Any branch or tag, not only the one HEAD names: init's commit must be the repository's first.
     if (git(['rev-parse', '--verify', '-q', 'HEAD'], { allowFail: true }).status === 0 || git(['for-each-ref', '--count=1']).stdout !== '') {
       throw new Error(`${full} is a repository that already has commits. ${assess}`);

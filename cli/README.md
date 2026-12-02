@@ -124,7 +124,7 @@ it with the `agent-readiness` skill instead. A `.git` that was already there
 may hold only what a new repository holds: your name and email, a remote, a
 branch name. Any other git setting in it is refused by name, because a setting
 there can name a program for git to run. So is a hook that is not one of
-git's samples, and so is any commit on any branch.
+git's samples, so is any staged file, and so is any commit on any branch.
 
 On a terminal it asks what no flag gave, in this order: what the repository
 is for (required), where it will be hosted (`github` or `none`, default
