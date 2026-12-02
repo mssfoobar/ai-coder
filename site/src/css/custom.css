@@ -445,6 +445,20 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--code-edge); }
 .markdown tr { border: 0; background: none; }
 .markdown td[align='right'], .markdown th[align='right'] { font-variant-numeric: tabular-nums; }
 
+/* The new-repository page's two tables: a long file name may wrap at a slash or a dot, and on a
+   phone each row stacks, name above words, so the page never runs past the screen. */
+.markdown .init-files td:first-child code { overflow-wrap: anywhere; }
+.markdown .day-zero td:nth-child(2) { white-space: nowrap; font-weight: 700; }
+@media (max-width: 640px) {
+  .markdown table.init-files, .markdown table.init-files tbody, .markdown table.day-zero, .markdown table.day-zero tbody { display: block; }
+  .markdown .init-files thead, .markdown .day-zero thead { display: none; }
+  .markdown .init-files tr, .markdown .day-zero tr { display: block; padding: 0.7rem 0; border-bottom: 1px solid var(--rule); }
+  .markdown .init-files td, .markdown .day-zero td { display: block; padding: 0; border: 0; }
+  .markdown .init-files td + td, .markdown .day-zero td + td { margin-top: 0.3rem; }
+  .markdown .day-zero td:first-child { font-weight: 700; }
+  .markdown .day-zero td:nth-child(2) { font-weight: 400; color: var(--ink-2); }
+}
+
 /* Table numbers and the total row */
 .markdown td.n, .markdown th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 0; }
 .markdown tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid var(--ink); }
