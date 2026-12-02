@@ -20,7 +20,7 @@
 // (`.agents/aikit-skills.json` in a project) is how a later run knows a folder
 // is aikit's. A record in the old place, `.claude/aikit-skills.json`, is read
 // and moved.
-import { closeSync, lstatSync, mkdirSync, openSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, renameSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { checkEntry, copySkill } from './bundle.mjs';
@@ -28,10 +28,12 @@ import { skillFiles, skillHash } from './hash.mjs';
 import { foldedTwins, selectSkills } from './manifest.mjs';
 import { resolvePack } from './resolve.mjs';
 import { NAME } from './name.mjs';
-import { canLink, DEFAULT_TOOLS, ensureAttributes, linkedPathProblem, NO_LINKS, OLD_RECORD_DIR, planLink, RECORD_DIR, SHARED, toolLink, writeLink } from './layout.mjs';
+import { canLink, linkedPathProblem, NO_LINKS, OLD_RECORD_DIR, RECORD_DIR, SHARED } from './layout.mjs';
+import { exists, readRecord, RECORD, writeRecord } from './record.mjs';
+import { applyLayout, LINKING, planLayout } from './sync.mjs';
 
 export const SCOPES = ['project', 'user'];
-export const RECORD = `${NAME}-skills.json`;
+export { RECORD };
 
 // Claude Code's own folder for user scope: `$CLAUDE_CONFIG_DIR` when set, else `~/.claude`.
 export function claudeDir({ home, env }) {
@@ -50,41 +52,6 @@ export function installPaths({ scope, dir, home, env = process.env }) {
   }
   const claude = claudeDir({ home, env });
   return { root: null, target: join(claude, 'skills'), record: join(claude, RECORD), oldRecord: null };
-}
-
-const exists = (file) => {
-  try {
-    lstatSync(file);
-    return true;
-  } catch (error) {
-    if (error.code === 'ENOENT') return false;
-    throw error;
-  }
-};
-
-function readRecord(file) {
-  let text;
-  try {
-    if (lstatSync(file).isSymbolicLink()) throw new Error(`${file} is a link; ${NAME} writes its install record only as a plain file`);
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-  }
-  try {
-    text = readFileSync(file, 'utf8');
-  } catch (error) {
-    if (error.code === 'ENOENT') return { version: 1, skills: {} };
-    throw new Error(`cannot read ${file}: ${error.message}`);
-  }
-  let data;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    data = null;
-  }
-  if (!data || data.version !== 1 || typeof data.skills !== 'object' || data.skills === null || Array.isArray(data.skills)) {
-    throw new Error(`${file} is not an ${NAME} install record; move it away and install again`);
-  }
-  return data;
 }
 
 // A reason the checked files cannot be copied as they are, found before
@@ -191,15 +158,22 @@ export function installPack({ packFile, scope = 'project', dir, home, skills = [
   if (linked) throw new Error(`nothing was installed: ${linked}`);
   const moving = paths.oldRecord !== null && !exists(recordFile) && exists(paths.oldRecord);
   const record = readRecord(moving ? paths.oldRecord : recordFile);
-  // Each tool's link, checked before anything is fetched or written.
-  const links = paths.root === null ? [] : DEFAULT_TOOLS.map((tool) => ({ ...toolLink(paths.root, tool) })).map((l) => ({ ...l, ...planLink(l) }));
-  const badLink = links.filter((l) => l.refuse);
-  if (badLink.length) throw new Error(`nothing was installed: ${badLink.map((l) => l.refuse).join('; ')}`);
+  // The layout (each tool's link, the own skills' links), checked before
+  // anything is fetched, and again once the skills to install are known.
+  const layout = (installing) => {
+    if (paths.root === null) return { ops: [], problems: [], tools: [] };
+    const p = planLayout({ root: paths.root, record, installing });
+    const block = p.problems.filter((x) => x.block);
+    if (block.length) throw new Error(`nothing was installed: ${block.map((x) => x.text).join('; ')}`);
+    return p;
+  };
+  const first = layout([]);
   const work = realpathSync(mkdtempSync(join(tmpdir(), `${NAME}-install-`)));
   try {
-    if (links.some((l) => l.action === 'linked') && !canLink(work, hooks.symlink)) throw new Error(`nothing was installed: ${NO_LINKS}`);
+    if (first.ops.some((o) => LINKING.includes(o.kind)) && !canLink(work, hooks.symlink)) throw new Error(`nothing was installed: ${NO_LINKS}`);
     const resolved = resolvePack(packFile, { work });
     const chosen = selectSkills({ skills: resolved.skills }, skills);
+    const plannedLayout = layout(chosen.map((e) => e.name));
     const checked = chosen.map((entry) => {
       log(`${entry.name} (${entry.pack}): checking ${entry.source} at ${entry.commit}`);
       try {
@@ -215,23 +189,7 @@ export function installPack({ packFile, scope = 'project', dir, home, skills = [
     if (refused.length) throw new Error(`nothing was installed: ${refused.map((p) => `${p.entry.name}: ${p.refuse}`).join('; ')}`);
 
     mkdirSync(target, { recursive: true });
-    const save = () => {
-      // A new file, then a rename: a crash never leaves half a record.
-      // `wx`: the part file is always new, never a link or file already there.
-      const part = `${recordFile}.${process.pid}.part`;
-      const fd = openSync(part, 'wx');
-      try {
-        try {
-          writeFileSync(fd, `${JSON.stringify(record, null, 2)}\n`);
-        } finally {
-          closeSync(fd);
-        }
-        renameSync(part, recordFile);
-      } catch (error) {
-        rmSync(part, { force: true });
-        throw error;
-      }
-    };
+    const save = () => writeRecord(recordFile, record);
     // The old record moves first, so the two never disagree.
     if (moving) {
       save();
@@ -257,13 +215,13 @@ export function installPack({ packFile, scope = 'project', dir, home, skills = [
       }
       remember(p);
     }
-    // The line that guards the installed bytes comes before the links.
-    if (paths.root !== null) ensureAttributes(paths.root);
-    for (const l of links) if (l.action === 'linked') writeLink(l);
+    if (paths.root !== null) applyLayout(paths.root, plannedLayout.ops);
     return {
       target, record: recordFile,
       results: planned.map((p) => ({ name: p.entry.name, pack: p.entry.pack, hash: p.hash, action: p.action })),
-      links: links.map(({ tool, path, target: to, action }) => ({ tool, path, target: to, action })),
+      links: plannedLayout.tools,
+      changes: plannedLayout.ops.filter((o) => o.kind !== 'tool-link' && o.kind !== 'attributes').map((o) => ({ action: o.kind === 'unlink' ? 'removed' : o.kind === 'relink' ? 'relinked' : 'linked', path: o.path, ...(o.target ? { target: o.target } : {}) })),
+      problems: plannedLayout.problems.map((x) => x.text),
     };
   } finally {
     rmSync(work, { recursive: true, force: true });
