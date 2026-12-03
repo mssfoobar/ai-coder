@@ -29,8 +29,9 @@ const identities = (data, address) => [
 
 // An own skill pinned to HEAD of the local repository holding the pack file:
 // refused when its folder is not committed there, or differs from what is
-// committed. That repository may be a folder someone sent whole, so its own
-// git config, hooks and attributes are never loaded (readRepository).
+// committed. That repository may be a folder someone sent whole, so it is
+// read through readRepository, which runs nothing its own git config, hooks
+// or attributes name. The fetch that follows is covered in safe-git.mjs.
 function pinToHead(entry, file) {
   let opened = false;
   try {

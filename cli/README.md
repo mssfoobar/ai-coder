@@ -365,16 +365,24 @@ every row with `--json`; it exits 1 when anything needs doing. It never reads
 
 A folder that reaches you whole, with its `.git` inside (a zip, a copied
 folder, a shared drive), brings its own git settings and hooks. Git trusts
-them, and many of them name a program for git to run. `aikit` never loads
-them:
+them, and many of them name a program for git to run. `aikit` is built to
+run nothing they name:
 
 - Every git call goes through one runner, which runs no hook, drops the
   `GIT_*` variables that pick a repository (`GIT_DIR` and the like) and checks
   every object a fetch brings (`fetch.fsckObjects`).
-- A pack's own repository is read through a git directory `aikit` makes, so
-  the settings, hooks and attributes in that repository's `.git` are never
-  loaded, and git never steps into a submodule, which has a `.git` of its own. Your own git config (global and system) still applies: it is how
-  `aikit` reaches a private address.
+- A pack's own repository is read through a git directory `aikit` makes.
+  While `aikit` reads it, the hooks and attributes in that repository's `.git`
+  are not loaded, and git never steps into a submodule, which has a `.git` of
+  its own. In that step only `git rev-parse` and `git config` read the
+  repository's `.git/config`, to find where things are and to copy a few
+  settings that describe the disk; they run nothing it names. Your own git config (global and system) still
+  applies: it is how `aikit` reaches a private address.
+- Installing or bundling a skill from that repository then fetches its commit
+  from the folder, which runs `git upload-pack` there. Upload-pack reads that
+  repository's `.git/config` and `.git/info/attributes`. Git documents
+  upload-pack as safe against the repository it serves, from git 2.45.1.
+  `aikit` does not check your git version.
 
 The runner is `cli/lib/safe-git.mjs`, the same file the `agent-readiness`
 skill carries. Its opening comment states the threat, what must hold, and what
