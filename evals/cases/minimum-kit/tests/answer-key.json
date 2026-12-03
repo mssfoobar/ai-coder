@@ -1,7 +1,7 @@
 {
   "minimum": {
     "agents_md": "PASS",
-    "tests_runnable": "PASS",
+    "tests_runnable": "FAIL",
     "ownership_documented": "PASS",
     "secrets_kept_out": "PASS",
     "agent_sandboxing": "SKIP",
