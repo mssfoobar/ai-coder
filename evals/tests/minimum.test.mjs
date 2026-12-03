@@ -140,6 +140,21 @@ test('a real repository is refused when its committed Claude Code settings hold 
     writeFileSync(join(repo, '.claude', 'agents', 'helper.md'), front);
     assert.throws(() => refuseHooks(repo), /declares hooks/, JSON.stringify(front));
   }
+  // A key spelled with escapes is decoded; YAML that can hide a key's letters is refused unread.
+  for (const front of ['---\nname: h\n"hoo\\u006bs": {}\n---\n', '---\nname: h\n"hoo\\x6bs": {}\n---\n']) {
+    writeFileSync(join(repo, '.claude', 'agents', 'helper.md'), front);
+    assert.throws(() => refuseHooks(repo), /declares hooks/, JSON.stringify(front));
+  }
+  for (const front of ['---\nname: h\n!!binary aG9va3M=: {}\n---\n', '---\nname: h\nx: &a {Stop: []}\n---\n', '---\nname: h\n<<: *a\n---\n', '---\nname: h\n? |-\n  hooks\n# c\n: {}\n---\n', '---\nname: h\nextra: {? hooks : {}}\n---\n']) {
+    writeFileSync(join(repo, '.claude', 'agents', 'helper.md'), front);
+    assert.throws(() => refuseHooks(repo), /cannot check for hooks/, JSON.stringify(front));
+  }
+  // Ordinary prose in a description is not mistaken for any of them.
+  writeFileSync(join(repo, '.claude', 'agents', 'helper.md'), '---\nname: helper\ndescription: "Use it for Q&A, *bold* claims and \\"quotes\\"! Is it ready? Yes."\n---\n');
+  assert.doesNotThrow(() => refuseHooks(repo));
+  // An apostrophe in plain text does not open a quote that hides a tag on a later line.
+  writeFileSync(join(repo, '.claude', 'agents', 'helper.md'), "---\nname: helper\ndescription: don't - 'x\n!!binary aG9va3M=: {}\nnote: it's\n---\n");
+  assert.throws(() => refuseHooks(repo), /cannot check for hooks/);
   rmSync(join(repo, '.claude', 'agents'), { recursive: true });
   // A linked folder is followed inside the repository, and a link out of it is refused.
   mkdirSync(join(repo, 'shared', 'cmd'), { recursive: true });
