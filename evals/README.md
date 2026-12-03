@@ -443,9 +443,11 @@ run loads the repository's committed Claude Code settings, as a team's own
 session would, so the runner refuses a repository whose
 `.claude/settings.json` or `.claude/settings.local.json` holds anything but
 `permissions` (hooks, plugins, an API key helper and the like can run a
-command), whose skills, agents or commands in `.claude/` declare hooks in
+command), whose skills, agents or commands in `.claude/` may declare hooks in
 their front matter, or which links from those folders to outside the
-repository. Only
+repository. The evals parse no YAML, so that check is coarse: it refuses
+front matter that holds the word `hooks` anywhere, also when spelled with
+escapes, or that uses a YAML tag handle, a verbatim tag or a directive. Only
 run a real repository whose code its team already sends to Claude, since
 every transcript goes to Anthropic.
 The kit's own repository ships `agent-readiness`; the run uses that copy, and
