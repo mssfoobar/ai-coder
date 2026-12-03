@@ -1,0 +1,14 @@
+{
+  "name": "minimum-pilot",
+  "about": "The AI Coder minimum on the pilot team's repository, at the head of its default branch that the November assessments read. A real repository: the maintainer's AI_CODER_EVAL_REPOSITORIES folder holds a clone named `pilot`. Run it several times: the summary's agreement says whether the runs gave each of the six items the same result, and the answer key whether it was the right one.",
+  "repository": {
+    "name": "pilot",
+    "commit": "664c331c48ffc61d3463d0df08a0d38e7907d94e",
+    "branch": "develop"
+  },
+  "kit": ["agent-readiness"],
+  "steps": [
+    { "id": "minimum", "kind": "minimum", "instruction": "steps/1-minimum.md" }
+  ],
+  "checks": ["minimum-recorded", "minimum-key"]
+}

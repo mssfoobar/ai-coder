@@ -1,0 +1,10 @@
+{
+  "minimum": {
+    "agents_md": "FAIL",
+    "tests_runnable": "PASS",
+    "ownership_documented": "FAIL",
+    "secrets_kept_out": "PASS",
+    "agent_sandboxing": "SKIP",
+    "risk_scaled_approval": "FAIL"
+  }
+}

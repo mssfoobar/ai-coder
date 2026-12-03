@@ -1,0 +1,10 @@
+{
+  "name": "minimum-sample",
+  "about": "The AI Coder minimum on the kit's eval sample: one request in a new session, the sentence the site gives. Run it several times: the summary's agreement says whether the runs gave each of the six items the same result, and the answer key whether it was the right one.",
+  "sample": "parcel-tracker",
+  "kit": ["agent-readiness"],
+  "steps": [
+    { "id": "minimum", "kind": "minimum", "instruction": "steps/1-minimum.md" }
+  ],
+  "checks": ["minimum-recorded", "minimum-key"]
+}

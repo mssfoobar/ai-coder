@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { committed, git } from './git.mjs';
 import { asks } from './measures.mjs';
 import { starterClaims, starterInit } from './starter.mjs';
+import { minimumKey, minimumRecorded } from './minimum.mjs';
 import { askedBeforeWritingSkill, bundlePasses, inTeamPack, skillValid, takerInstalls } from './share.mjs';
 
 const INSTRUCTION_FILES = ['AGENTS.md', 'CLAUDE.md'];
@@ -258,6 +259,8 @@ export const CHECKS = {
   'taker-installs': (run) => takerInstalls(run),
   'starter-init': (run) => starterInit(run, join(run.kitSource, '..', '..')),
   'starter-claims': (run, c) => starterClaims(run, c.answerKey),
+  'minimum-recorded': (run) => minimumRecorded(run),
+  'minimum-key': (run, c) => minimumKey(run, c.answerKey),
 };
 
 /** Run the named checks; a check that throws fails with its error. */

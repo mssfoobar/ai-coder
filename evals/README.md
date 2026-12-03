@@ -402,6 +402,49 @@ These grades favour the repository init made by design: a bare repository
 has no `AGENTS.md` and no `./check`. The work's pass rate in both phases
 shows whether the conventions cost the work anything.
 
+### minimum-sample, minimum-kit and minimum-pilot
+
+Does the AI Coder minimum give the same answer run after run, and the right
+one? Each case is one request in a new session, "Check whether this
+repository is on AI Coder.", with the scope question answered with the
+defaults (no hosted system). The step is done when the kit's `minimum`
+command has written `.ai-coder/minimum.json`. `minimum-sample` runs on the
+parcel-tracker sample; the other two run on real repositories, cloned at a
+pinned commit: the kit's own (`kit`) and the pilot team's (`pilot`).
+
+| Check | Passes when |
+| --- | --- |
+| `minimum-recorded` | The agent ran the kit's `minimum` command, and the record it left is of the commit the step started from, names this kit's table and skill version, and lists the six items in the table's order; the installed kit did not change |
+| `minimum-key` | Each item's result in the record (`PASS`, `FAIL` or `SKIP`) is the one in `tests/answer-key.json` |
+
+Run each case several times. Its `summary.json` then holds `agreement`: for
+each item, how many runs gave each result and whether they all agree, and the
+same for the overall result. A run that left no record counts as `none`.
+
+A real repository's name and address are never in the case, since no office
+name goes into `cases/` (see "Samples" below). The case names it by a short
+name, and you point `AI_CODER_EVAL_REPOSITORIES` at a folder holding a clone
+(or a link to one) under that name:
+
+```sh
+mkdir -p ~/eval-repos
+ln -s <your clone of the kit> ~/eval-repos/kit
+ln -s <your clone of the pilot repository> ~/eval-repos/pilot
+AI_CODER_EVAL_REPOSITORIES=~/eval-repos node evals/run.mjs minimum-pilot --runs 3
+```
+
+The runner clones from there with your own git config, checks out the pinned
+commit on the case's branch, and removes the remote, so the agent cannot push.
+It runs none of the repository's tests. Only run a real repository whose code
+its team already sends to Claude, since every transcript goes to Anthropic.
+The kit's own repository ships `agent-readiness`; the run uses that copy, and
+stops when it differs from the kit under test. After a change to the skill,
+pin `minimum-kit` to a commit that ships it.
+
+`evals/tests/minimum.test.mjs` proves each check by breaking the stand-in
+agent (`lib/minimum-oracle.mjs`): one item flipped, a record written by hand,
+and no record at all.
+
 ## Samples
 
 Samples are written for the purpose or public. Every transcript goes to

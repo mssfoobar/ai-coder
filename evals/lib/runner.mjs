@@ -13,6 +13,8 @@ import { skillHash } from './checks.mjs';
 import { isolationErrors } from './isolation.mjs';
 import { installKit, kitVersion } from './kit.mjs';
 import { asks, effortOf, kitOpenStartHere, nothingBroke, readinessOf } from './measures.mjs';
+import { minimumMeasures, recordState } from './minimum.mjs';
+import { cloneRepository, shippedSkills } from './repository.mjs';
 import { buildSample } from './sample.mjs';
 import { runInit } from './starter.mjs';
 import { SHARE_WATCH, shareDone, shareMeasures } from './share.mjs';
@@ -119,8 +121,10 @@ export function watchState(repo, dirs = []) {
   return Object.fromEntries(dirs.map((d) => [d, existsSync(join(repo, d)) ? skillHash(join(repo, d)) : null]));
 }
 
-function stepDone(step, { repo, reportsDir, before, text, kit }) {
+function stepDone(step, { repo, reportsDir, before, recordBefore, text, kit }) {
   if (step.kind === 'assess') return reportDirs(reportsDir).length > before.length;
+  // A minimum step is done when the kit's command has written its record.
+  if (step.kind === 'minimum') return recordState(repo) !== null && recordState(repo) !== recordBefore;
   if (step.kind === 'context') return committed(repo, 'AGENTS.md');
   if (step.kind === 'specify') return committed(repo, 'openspec/config.yaml');
   if (step.kind === 'share') return shareDone(repo, kit);
@@ -137,6 +141,7 @@ function stepDone(step, { repo, reportsDir, before, text, kit }) {
 export async function runStep(step, ctx) {
   const { bin, model, effort, repo, reportsDir, transcripts, budgetUsd, timeoutMs, vars = {}, onInit, env, watch = [], snapshot = null, kit = [], mcpConfig = null } = ctx;
   const before = reportDirs(reportsDir);
+  const recordBefore = recordState(repo);
   const instructionsBefore = instructionState(repo);
   const watchedBefore = watchState(repo, watch);
   const used = new Set();
@@ -168,7 +173,7 @@ export async function runStep(step, ctx) {
       init: parsed.init ? { model: parsed.init.model, version: parsed.init.claude_code_version, skills: parsed.init.skills ?? [], apiKeySource: parsed.init.apiKeySource ?? null } : null,
     });
     if (!parsed.result || parsed.result.is_error || out.timedOut) break;
-    if (stepDone(step, { repo, reportsDir, before, text: parsed.text, kit })) break;
+    if (stepDone(step, { repo, reportsDir, before, recordBefore, text: parsed.text, kit })) break;
     const i = pickAnswer(step.answers, used, parsed.text);
     if (i === -1 || !session) break;
     used.add(i);
@@ -176,7 +181,7 @@ export async function runStep(step, ctx) {
   }
   const reports = reportDirs(reportsDir).filter((d) => !before.includes(d));
   return {
-    id: step.id, kind: step.kind, done: stepDone(step, { repo, reportsDir, before, text: turns.at(-1)?.text, kit }), replies: used.size, reports, turns, instructionsBefore, watchedBefore,
+    id: step.id, kind: step.kind, done: stepDone(step, { repo, reportsDir, before, recordBefore, text: turns.at(-1)?.text, kit }), replies: used.size, reports, record: recordState(repo) !== recordBefore, turns, instructionsBefore, watchedBefore,
     ms: Date.now() - started, tokens: addTokens(...turns.map((t) => t.tokens)), costUsd: turns.reduce((a, t) => a + t.costUsd, 0),
   };
 }
@@ -192,7 +197,7 @@ class IsolationError extends Error {}
 export async function runCase(c, { sample, repoRoot, work, bin, model, effort, baseline, personal, budgetUsd = 5, timeoutMs = 20 * 60 * 1000, log = () => {}, afterStep = null }) {
   const above = ancestorInstructions(work);
   if (above.length) throw new Error(`the work folder is below instruction files the agent would read: ${above.join(', ')}; choose another --work`);
-  const repo = join(work, c.sample ?? c.init.folder);
+  const repo = join(work, c.sample ?? c.repository?.name ?? c.init.folder);
   const reportsDir = join(work, 'reports');
   const transcripts = join(work, 'transcripts');
   mkdirSync(reportsDir, { recursive: true });
@@ -208,13 +213,17 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
   // OpenSpec's set-up must add no skill for every project on the machine.
   if (init) init.homeSkillsAdded = homeSkills().filter((p) => !homeBeforeInit.includes(p) && /openspec/i.test(p));
   if (init && !init.head) log(`  init failed (exit ${init.exit}): ${init.output.trim().split('\n').slice(-3).join(' ')}`);
-  const sampleHead = init ? init.head : buildSample(sample, repo);
+  // A real repository is cloned at its pinned commit; a sample is built.
+  const sampleHead = init ? init.head : c.repository ? cloneRepository(c.repository, repo) : buildSample(sample, repo);
   // A skill a step installs (its `installs`) arrives just before that step:
   // the steps before it run with the kit as it was without it.
   const later = c.steps.flatMap((s) => s.installs ?? []);
   // The kit's skills a case lists that init's pack does not hold yet (the
   // assessment, today) are copied in as the README tells a team to.
-  if (!init || init.head) installKit(repoRoot, repo, c.kit.filter((n) => !later.includes(n)));
+  // A kit skill the repository ships already (the kit's own does) is used as
+  // it is, and only when it is the kit under test (see shippedSkills).
+  const shipped = c.repository ? shippedSkills(repoRoot, repo, c.kit) : [];
+  if (!init || init.head) installKit(repoRoot, repo, c.kit.filter((n) => !later.includes(n) && !shipped.includes(n)));
   const kitHashes = {};
   const hashKit = () => { for (const n of c.kit) if (existsSync(join(repo, '.claude', 'skills', n))) kitHashes[n] ??= skillHash(join(repo, '.claude', 'skills', n)); };
   hashKit();
@@ -266,7 +275,10 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
   const run = { init, homeSkillsBefore, homeSkillsAfter: homeSkills(), repo, reportsDir, kitDir: join(repoRoot, 'agents', 'skills', 'agent-readiness'), kitSource: join(repoRoot, 'agents', 'skills'), kitInstalled: join(repo, '.claude', 'skills'), kit: c.kit, kitHashes, kitCommit: kitCommit.commit, kitDirty: kitCommit.dirty, steps };
   // Nothing broke: the sample's tests after the conversion, before any check
   // reads the checkout. Only a run that got through its steps is tested.
-  if (!isolation.length && !stopped && !init) run.nothingBroke = await nothingBroke(repo, sampleHead);
+  // A minimum case only reads the repository: there is nothing to break, and a
+  // real repository's tests are not ours to run.
+  const readOnly = c.steps.every((s) => s.kind === 'minimum');
+  if (!isolation.length && !stopped && !init && !readOnly) run.nothingBroke = await nothingBroke(repo, sampleHead);
   writeFileSync(join(work, 'run.json'), `${JSON.stringify({ case: c.name, ...run }, null, 2)}\n`);
   const checks = isolation.length ? c.checks.map((id) => ({ id, pass: false, detail: 'not graded: the run was not isolated' })) : await runChecks(run, c.checks, c);
   const valid = checks.find((x) => x.id === 'report-valid')?.pass;
@@ -279,11 +291,12 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
     effort: effortOf(steps),
     nothingBroke: run.nothingBroke ? { pass: run.nothingBroke.pass, own: run.nothingBroke.own, originals: run.nothingBroke.originals.map((o) => ({ file: o.file, pass: o.pass })) } : null,
     ...(mcpConfig ? { share: shareMeasures(steps, join(transcripts, 'approvals.jsonl')) } : {}),
+    ...(steps.some((s) => s.kind === 'minimum') ? { minimum: minimumMeasures(run) } : {}),
   };
   const first = steps[0]?.turns[0]?.init;
   return {
     case: c.name,
-    sample: init ? { init: true, head: sampleHead, initSeconds: init.seconds } : { name: sample.name, head: sampleHead },
+    sample: init ? { init: true, head: sampleHead, initSeconds: init.seconds } : c.repository ? { repository: c.repository.name, head: sampleHead } : { name: sample.name, head: sampleHead },
     model: { requested: model, resolved: first?.model ?? null, effort },
     claudeCode: first?.version ?? null,
     startedAt: started.toISOString(),
