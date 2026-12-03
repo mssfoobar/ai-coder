@@ -4,11 +4,15 @@
 // validation; `criteria` prints the criteria table and its changelog as
 // Markdown on stdout and writes no file.
 //
-//   node <skill>/scripts/readiness.mjs draft <scope.json> --repo <path> --out <draft.json>
+//   node <skill>/scripts/readiness.mjs draft <scope.json> --repo <path> --out <draft.json> [--minimum]
 //   node <skill>/scripts/readiness.mjs report <draft.json> --repo <path> --out <dir>
 //   node <skill>/scripts/readiness.mjs render <readiness.json> --out <new dir>
 //   node <skill>/scripts/readiness.mjs criteria [--table <path>] [--changelog <path>]
+//   node <skill>/scripts/readiness.mjs minimum <draft.json> --repo <path>
 //
+// `draft --minimum` writes entries for the table's minimum list only, and
+// `minimum` checks that draft, prints whether the project is on AI Coder and
+// writes the record the team commits (lib/minimum.mjs).
 // `draft` reads the frozen audit scope (`roots`, `exclusions`, `hosted`,
 // `verification`, `developerAdded`, with optional `named` and `run`), writes a
 // draft with every expected entry unresolved to a file that does not exist yet,
@@ -30,12 +34,15 @@ import { gitTree } from './tree.mjs';
 import { SelectionError } from './inventory.mjs';
 import { createReport } from './report.mjs';
 import { auditPathErrors, unreachableErrors } from './validate.mjs';
+import { EXCEPTIONS_PATH, RECORD_PATH, minimumErrors, minimumLines, minimumRecord, minimumResult, minimumTable, parseExceptions } from './minimum.mjs';
+import { skillInfo } from './provenance.mjs';
 
 const USAGE = [
-  'usage: readiness.mjs draft <scope.json> --repo <path> --out <draft.json>',
+  'usage: readiness.mjs draft <scope.json> --repo <path> --out <draft.json> [--minimum]',
   '       readiness.mjs report <draft.json> --repo <path> --out <dir>',
   '       readiness.mjs render <readiness.json> --out <new dir>',
   '       readiness.mjs criteria [--table <path>] [--changelog <path>]',
+  '       readiness.mjs minimum <draft.json> --repo <path>',
 ].join('\n');
 
 function option(args, name) {
@@ -100,8 +107,18 @@ function draft(args, { out, err, fs }) {
   if (scope === null) return 1;
   const tree = readTree(repo, err);
   if (!tree) return 1;
-  const table = bundledTable(err);
-  if (!table) return 1;
+  const full = bundledTable(err);
+  if (!full) return 1;
+  const minimum = args.includes('--minimum');
+  let table = full;
+  if (minimum) {
+    try {
+      table = minimumTable(full);
+    } catch (e) {
+      err(e.message);
+      return 1;
+    }
+  }
   const { named = [], run = {}, sampleSize, ...given } = scope;
   const audit = { roots: ['.'], exclusions: [], hosted: [], verification: null, developerAdded: [], ...given };
   const notScope = `${scopePath} is not an audit scope: its roots, exclusions, hosted, developerAdded and named must be lists`;
@@ -122,6 +139,7 @@ function draft(args, { out, err, fs }) {
   try {
     // A sample size is passed on so that createReport refuses it, as it does for any caller.
     created = createReport({ table, tree, audit, named, run, ...(Object.hasOwn(scope, 'sampleSize') ? { sampleSize } : {}) });
+    if (minimum) created.minimum = true;
   } catch (e) {
     if (!(e instanceof SelectionError) && !(e instanceof TypeError)) throw e;
     err(e instanceof SelectionError ? `selection: ${e.message}` : notScope);
@@ -264,6 +282,81 @@ function criteria(args, { out, err, fs }) {
   return 0;
 }
 
+/**
+ * Write the record at RECORD_PATH in the checkout, replacing an earlier one.
+ * Neither the folder nor the file may be a link: a repository can commit one
+ * pointing anywhere. Written beside the target and renamed into place.
+ */
+function writeRecord(repo, record, fs) {
+  const dir = join(repo, dirname(RECORD_PATH));
+  const target = join(repo, RECORD_PATH);
+  const kind = (path) => { try { return fs.lstatSync(path); } catch { return null; } };
+  const d = kind(dir);
+  if (d && !d.isDirectory()) throw new Error(`${dirname(RECORD_PATH)} is not a folder (it may be a link), so the record is not written`);
+  if (!d) fs.mkdirSync(dir);
+  const f = kind(target);
+  if (f && !f.isFile()) throw new Error(`${RECORD_PATH} is not a regular file (it may be a link), so the record is not written`);
+  const tmp = join(dir, `.minimum.json.tmp-${process.pid}-${Date.now()}`);
+  try {
+    fs.writeFileSync(tmp, `${JSON.stringify(record, null, 2)}\n`, { flag: 'wx' });
+    fs.renameSync(tmp, target);
+  } finally {
+    if (fs.existsSync(tmp)) fs.rmSync(tmp, { force: true });
+  }
+}
+
+/**
+ * The minimum run's last step: check a filled minimum draft, read the tracked
+ * exceptions file, print the result block and write the record. Prints the
+ * errors and writes nothing when the draft or the exceptions file is invalid.
+ */
+function minimum(args, { out, err, now, fs }) {
+  const [, draftPath] = args;
+  const repo = option(args, '--repo');
+  if (!draftPath || draftPath.startsWith('--') || !repo) return usage(err);
+  const raw = [out, err];
+  const printers = (checkout) => {
+    const clean = redactText({ checkout });
+    return raw.map((write) => (line) => write(clean(line)));
+  };
+  [out, err] = printers(withRealpath(resolve(repo)));
+  const tree = readTree(repo, err);
+  if (!tree) return 1;
+  [out, err] = printers(tree.localPaths);
+  const draft = readJson(draftPath, err, fs);
+  if (draft === null) return 1;
+  const table = bundledTable(err);
+  if (!table) return 1;
+  let errors;
+  try {
+    errors = minimumErrors(draft, { table, tree });
+  } catch (e) {
+    errors = [e.message];
+  }
+  const tracked = tree.files.includes(EXCEPTIONS_PATH);
+  const parsed = parseExceptions(tracked ? tree.read(EXCEPTIONS_PATH) : null, table.minimum.criteria);
+  if (tracked && tree.readError(EXCEPTIONS_PATH)) parsed.errors.push(`${EXCEPTIONS_PATH} cannot be read: ${tree.readError(EXCEPTIONS_PATH)}`);
+  errors.push(...parsed.errors);
+  if (errors.length) {
+    for (const e of errors) err(e);
+    return 1;
+  }
+  const outcome = minimumResult(draft, { table, exceptions: parsed.exceptions });
+  const date = (now ? now() : new Date()).toISOString().slice(0, 10);
+  const record = minimumRecord(outcome, { date, revision: tree.revision, table, skill: skillInfo(), exceptions: parsed.exceptions });
+  try {
+    writeRecord(repo, record, fs);
+  } catch (e) {
+    err(e.message);
+    return 1;
+  }
+  for (const line of minimumLines(outcome, { table })) out(line);
+  out(`record: ${RECORD_PATH}`);
+  if (!tracked && fs.existsSync(join(repo, EXCEPTIONS_PATH))) err(`warning: ${EXCEPTIONS_PATH} is not committed, so it was not read; commit it to have its exceptions count`);
+  if (tree.revision?.clean === false) err('warning: the checkout has uncommitted changes to tracked files, so the record describes them and not the commit alone');
+  return 0;
+}
+
 function usage(err) {
   err(USAGE);
   return 2;
@@ -276,5 +369,6 @@ export function main(args, { out = (l) => process.stdout.write(`${l}\n`), err = 
   if (args[0] === 'report') return report(args, io);
   if (args[0] === 'render') return render(args, io);
   if (args[0] === 'criteria') return criteria(args, io);
+  if (args[0] === 'minimum') return minimum(args, io);
   return usage(err);
 }

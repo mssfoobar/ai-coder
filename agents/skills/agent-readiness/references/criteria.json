@@ -1,5 +1,5 @@
 {
-  "tableVersion": "1.1",
+  "tableVersion": "1.2",
   "startHere": {
     "status": "confirmed",
     "criteria": [
@@ -10,6 +10,16 @@
       "independent_review",
       "secrets_kept_out",
       "agent_sandboxing"
+    ]
+  },
+  "minimum": {
+    "criteria": [
+      "agents_md",
+      "tests_runnable",
+      "ownership_documented",
+      "secrets_kept_out",
+      "agent_sandboxing",
+      "risk_scaled_approval"
     ]
   },
   "criteria": [
@@ -432,7 +442,12 @@
           "system": null
         }
       ],
-      "overrides": [],
+      "overrides": [
+        {
+          "id": "agents_md.o1",
+          "text": "A root `AGENTS.md` and a root `CLAUDE.md` both exist, each holds rules of its own, and neither file imports, links to or points to the other, nor is a symbolic link to it. Claude Code then reads `CLAUDE.md` and skips `AGENTS.md`, so different agents follow different rules."
+        }
+      ],
       "skip": null
     },
     {
@@ -1111,7 +1126,7 @@
       "disjuncts": [
         {
           "id": "ownership_documented.d1",
-          "text": "`CODEOWNERS` in root or `.github/` with ≥1 valid assignment.",
+          "text": "A `CODEOWNERS` file with at least one valid assignment, in any common location: the root, `docs/`, or a folder at the root whose name starts with a dot (such as `.github/` or `.gitlab/`).",
           "where": "in-tree",
           "system": null
         },

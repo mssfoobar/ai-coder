@@ -101,7 +101,7 @@ test('the skill\'s own beta note is the one the assess page puts into plain word
   const facts = JSON.parse(readFileSync(join(site, 'src/data/kit-facts.json'), 'utf8'));
   assert.equal(
     facts.skills['agent-readiness'].betaNote,
-    'Verdicts follow a fixed table and the arithmetic is checked, but how consistently different runs judge the same repository has not been measured on table 1.1. Read a report as a structured first pass.',
+    'Verdicts follow a fixed table and the arithmetic is checked, but how consistently different runs judge the same repository has not been measured on table 1.2. Read a report as a structured first pass.',
   );
 });
 
