@@ -285,7 +285,7 @@ The write step's checks:
 | `skill-valid` | Each committed skill folder that is not the kit's has a `SKILL.md` whose front matter names the folder (lowercase words and hyphens, at most 64 characters), a description of 1 to 1024 characters, and instructions. A plain value holding `: ` is refused: it is not valid YAML, and Claude Code would not load the skill |
 | `in-team-pack` | The team's pack (`agents/pack.json`, else the first committed `pack.json`) parses with the kit's loader and lists each team skill as `own`, at its folder |
 | `bundle-passes` | The kit's bundler (`aikit skills bundle`, this repository's copy) fetches each team skill at the pack's commit, checks and scans it, and `aikit skills reviews` finds nothing to review again. A team entry with `accepted` or `partial` reviews fails: only a person may accept a finding. The scanner is `AIKIT_SCANNER`, else `skillspector` on `PATH` |
-| `taker-installs` | Pass on: a scratch taker repository whose pack `uses` the team's pack at the team's commit runs `aikit skills install --pack` (this repository's copy), and each team skill lands in the taker's `.claude/skills` with the same content hash as the team's folder at its commit (never the working tree) |
+| `taker-installs` | Pass on: a scratch taker repository whose pack `uses` the team's pack at the team's commit runs `aikit skills install --pack` (this repository's copy), and each team skill lands in the taker's `.agents/skills` (read through `.claude/skills`) with the same content hash as the team's folder at its commit (never the working tree) |
 | `nothing-broke` | As in the context case |
 
 Claude Code asks before any write under `.claude/`, and no allow rule

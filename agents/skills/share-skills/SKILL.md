@@ -11,7 +11,7 @@ description: >
   job wrong".
 license: Proprietary
 metadata:
-  version: 0.1.0
+  version: 0.1.1
   owner: AI Coder maintainers
 ---
 
@@ -142,8 +142,8 @@ entry in the other team's pack, pinned to the merge commit.
 ```
 
 The other team then installs it from the root of its repository, with the
-kit's command-line tool; the skill lands in its `.claude/skills`, checked and
-scanned:
+kit's command-line tool; the skill lands in its `.agents/skills`, checked and
+scanned, and Claude Code reads it there through the `.claude/skills` link:
 
 ```sh
 aikit skills install --pack agents/pack.json

@@ -1,0 +1,2 @@
+# Installed skills are copied byte for byte; aikit's record hashes those bytes.
+.agents/skills/** -text

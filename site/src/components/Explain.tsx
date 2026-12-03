@@ -313,7 +313,7 @@ export function ShareFlow() {
           },
           { id: 'install', kind: 'step', name: ['It runs the install'], sub: ['with one aikit command'] },
           { id: 'clean', kind: 'ask', name: ['Does it pass the', "install's checks?"] },
-          { id: 'landed', kind: 'out', ends: true, name: ['The skill is installed'], sub: ['in .claude/skills, ready to use'] },
+          { id: 'landed', kind: 'out', ends: true, name: ['The skill is installed'], sub: ['in .agents/skills, ready to use'] },
           { id: 'refused', kind: 'stop', name: ['The install stops'], sub: ['and nothing is written'] },
         ]}
       />

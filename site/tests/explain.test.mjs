@@ -140,8 +140,8 @@ test('the pictures name the kit\'s files and command as the skills do', () => {
   assert.match(skill('share-skills'), /^aikit skills install --pack agents\/pack\.json$/m);
   assert.ok(share.subs.includes('in your pack, agents/pack.json'));
   assert.match(skill('share-skills'), /The pack is `agents\/pack\.json` unless the team keeps one elsewhere/);
-  assert.ok(share.subs.includes('in .claude/skills, ready to use'));
-  assert.match(skill('share-skills'), /the skill lands in its `\.claude\/skills`/);
+  assert.ok(share.subs.includes('in .agents/skills, ready to use'));
+  assert.match(skill('share-skills'), /the skill lands in its `\.agents\/skills`/);
   assert.deepEqual(share.lanes, ['Your team', 'Another team']);
   // The install's refusal, as the CLI's README words it.
   assert.match(readFileSync(join(repository, 'cli/README.md'), 'utf8'), /One failure stops the install before anything is written\./);

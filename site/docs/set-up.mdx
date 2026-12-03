@@ -33,6 +33,17 @@ the folders to the place the [Assess page](/assess#install) names.
 
 <InstallBlock skills={['agent-context', 'verify-changes']} />
 
+### One folder for every agent's skills {#skills-folder}
+
+If you install with the kit's command-line tool, it keeps every skill in one folder,
+`.agents/skills/`. Codex, Antigravity, Cursor, Gemini CLI, Copilot and most other agents read that
+folder. Claude Code doesn't, so it gets one link to the whole folder, `.claude/skills`, and finds
+the same skills there. Commit the folder, the link, the record beside it
+(`.agents/aikit-skills.json`) and the line the kit adds to `.gitattributes`, so a fresh clone has every skill without an install step. If you copied
+skills into a real `.claude/skills` folder by hand, `aikit adopt` moves them over once.
+`aikit skills sync --check` in CI fails when a link is missing or broken. On Windows, git checks a
+link out as a link only with Developer Mode on and `git config core.symlinks true`.
+
 ## Step 1. Write AGENTS.md with the kit {#agents-md}
 
 `AGENTS.md` is a file at the root of your repository that holds your team's instructions for AI

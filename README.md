@@ -46,6 +46,21 @@ For other agents, copy the same directory to where that agent looks (often
 
 A one-command install is pending. This section will change when it is ready.
 
+### Where skills live
+
+With the kit's command-line tool (`cli/README.md`), every skill goes in one
+folder, `.agents/skills/`, which Codex, Antigravity, Cursor, Gemini CLI,
+Copilot and most other agents read. Claude Code reads only `.claude/skills`,
+so it gets one link to the whole folder: `.claude/skills -> ../.agents/skills`.
+`aikit skills install` writes the skills, the link and its record
+(`.agents/aikit-skills.json`), and adds a line to `.gitattributes`; commit
+them all. If your skills already sit in
+a real `.claude/skills` folder, run `aikit adopt` once to move them. If you
+keep your own skills in another folder, such as `agents/skills`, run
+`aikit skills sync --own agents/skills`: each gets a link in `.agents/skills`.
+`aikit skills sync --check` in CI fails when a link is missing or broken. On
+Windows, links need Developer Mode and `git config core.symlinks true`.
+
 ## Run it
 
 Ask your agent:

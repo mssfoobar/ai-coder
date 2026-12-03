@@ -165,7 +165,8 @@ export async function bundlePasses(run, { env = process.env } = {}) {
  * Pass on: another team takes the skills. A taker repository whose pack
  * `uses` the team's pack at the team's commit runs `aikit skills install
  * --pack` (this repository's copy); each skill lands in the taker's
- * .claude/skills with the same content hash as the team's committed folder.
+ * .agents/skills (read here through the .claude/skills link) with the same
+ * content hash as the team's committed folder.
  * The scanner is AIKIT_SCANNER, else skillspector on PATH.
  */
 export function takerInstalls(run, { env = process.env } = {}) {

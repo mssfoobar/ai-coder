@@ -10,6 +10,7 @@ import { checkPack, todoList } from '../lib/check.mjs';
 import { fileHashes, hashFiles, skillFiles } from '../lib/hash.mjs';
 import { describe, listReviews } from '../lib/reviews.mjs';
 import { importBundle } from '../lib/import.mjs';
+import { adoptRepo } from '../lib/adopt.mjs';
 import { askMissing, DEFAULT_PACK, FORGES, initRepo } from '../lib/init.mjs';
 import { installPack } from '../lib/install.mjs';
 import { syncSkills } from '../lib/sync.mjs';
@@ -97,6 +98,24 @@ const init = {
         ? '  When you push it to GitHub, protect main: require a pull request with one approval, and the check job to pass.'
         : '  Point your CI at ./check, and protect main: require a pull request with one approval.',
     ].join('\n'));
+  },
+};
+
+// An existing project moves to the shared skills layout: its .claude/skills
+// folder's skills go to .agents/skills, and .claude/skills becomes the link.
+const adopt = {
+  usage: 'adopt [--dir <project folder>] [--own <folder of the project\'s own skills>]',
+  options: { dir: { type: 'string' }, own: { type: 'string' } },
+  required: [],
+  run: (o) => {
+    const r = adoptRepo({ dir: o.dir ?? process.cwd(), own: o.own });
+    const word = { move: 'moved', relink: 'moved', drop: 'dropped' };
+    for (const m of r.moved) console.log(`${word[m.kind].padEnd(9)} ${m.name}${m.kind === 'drop' ? ' (already in .agents/skills)' : ''}`);
+    for (const c of r.sync.changes) console.log(`${c.action.padEnd(9)} ${c.path}${c.target ? ` ${c.action === 'moved' ? 'from' : '->'} ${c.target}` : ''}`);
+    for (const p of r.sync.problems) console.log(p);
+    if (r.sync.problems.length) process.exitCode = 1;
+    if (r.state === 'adopted' && !r.sync.changes.length) console.log('This project already uses the shared layout; nothing to do.');
+    else console.log(`\nReview and commit it as one change:\n  git add -A .agents .claude .gitattributes && git commit -m "chore: move skills to the shared .agents/skills folder"`);
   },
 };
 
@@ -216,6 +235,7 @@ const BUILT_INS = {
     },
   },
   init,
+  adopt,
   hash,
   check,
 };

@@ -148,6 +148,27 @@ is missing or differs from its record, then exits 1. Run it in CI:
 - run: node <kit>/cli/bin/aikit.mjs skills sync --check
 ```
 
+## Moving an existing project to the shared folder
+
+```sh
+aikit adopt [--dir <project folder>] [--own <folder>]
+```
+
+A project made before the shared folder keeps its skills in a real
+`.claude/skills` folder, and `skills install` refuses to run there. `adopt`
+moves each skill folder from it into `.agents/skills` and leaves the one link
+in its place. A link in it that points into `.agents/skills` (OpenSpec makes
+one per skill) is dropped, because its skill is already there. Another link
+keeps pointing at its skill. A folder that `.agents/skills` already holds
+byte for byte is dropped too. A folder that differs from its twin, or a link
+out of the project, stops it before anything moves.
+
+When `.claude/skills` is a link to a folder of the project's own skills (such
+as `../agents/skills`), that folder becomes the `--own` folder, and each skill
+in it gets its link. Then `adopt` syncs, as above. It commits nothing: it
+prints the one command that commits `.agents`, `.claude` and
+`.gitattributes` as one change. A second run does nothing.
+
 ## Starting a new repository
 
 ```sh
