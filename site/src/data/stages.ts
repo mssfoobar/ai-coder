@@ -105,6 +105,7 @@ export const pages = [
   { path: '/set-up', name: 'Set your repository up', stop: 'set-up' },
   { path: '/specify', name: 'Specify a risky change', stop: 'specify' },
   { path: '/share', name: 'Share how your team works', stop: 'share' },
+  { path: '/minimum', name: 'Is your project on AI Coder?', aside: true },
 ] as const;
 
 /**

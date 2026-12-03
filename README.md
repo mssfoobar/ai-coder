@@ -74,6 +74,21 @@ directory outside your repository. Open `readiness.html`.
 Run it again after you fix things. Reports in the same output directory become
 a history, and each new report shows what changed.
 
+## Is your project on AI Coder?
+
+A project is on AI Coder when its repository shows six things an agent needs:
+instructions for agents, tests that run with one command, a named owner,
+secrets kept out, limits on agents, and where a person decides. Ask your
+agent:
+
+> Check whether this repository is on AI Coder.
+
+It prints the result and writes `.ai-coder/minimum.json` for you to commit.
+"Not yet" gives you a to-do list and blocks nothing. The site's
+[On AI Coder page](https://aicoder.agilopshub.com/minimum) explains each item
+and how to record an exception honestly. [`REGISTER.md`](REGISTER.md) lists
+the projects that have run the check.
+
 ## Start a new repository
 
 To try an idea before you have chosen a stack, start an empty repository
@@ -113,6 +128,7 @@ the flags.
 | `agents/skills/share-skills/` | The share-skills skill: turns a job a team repeats into a skill, tests it in a fresh session and lists it in the team's pack. It writes with Anthropic's `skill-creator`, which `registry/manifest.json` lists as an outside skill |
 | `cli/` | AI Kit (`aikit`): starts a new repository with the kit set up, installs packs, and carries skills to a site with no internet |
 | `registry/manifest.json` | The skills a bundle may hold, each pinned to a commit |
+| `REGISTER.md` | The projects that have run the AI Coder minimum, and what it found |
 | `AGENTS.md` | How to work in this repository |
 
 To read the criteria as a document:
