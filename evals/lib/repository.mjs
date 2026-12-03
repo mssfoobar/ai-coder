@@ -65,6 +65,31 @@ const FRONT_MATTER_DIRS = [join('.claude', 'skills'), join('.claude', 'agents'),
 // A key named hooks at any depth of the front matter, in block or flow style, quoted or not, any case.
 // Broader than YAML needs: a false match only refuses a repository, which is the safe side.
 const HOOKS_KEY = /(?:^|[\s{,\-?])["']?hooks["']?\s*:/im;
+// YAML that can spell a key without its letters, where a pattern can't follow
+// it: a tag (`!!binary`), an anchor, alias or merge key, or an explicit `?` key.
+// The evals parse no YAML, so front matter that uses one is refused unread.
+const OPAQUE_YAML = /(?:^|:[ \t]|-[ \t]|\?[ \t]|[[{,])[ \t]*[!&*]|<<[ \t]*:|(?:^|[[{,]|-[ \t])[ \t]*\?(?:[ \t]|$)/m;
+
+/** Double-quoted YAML escapes that can spell letters (`\x`, `\u`, `\U`) decoded, and escaped line breaks joined. */
+function unescapeYaml(text) {
+  return text
+    .replace(/\\\r?\n[ \t]*/g, '')
+    .replace(/\\(?:x([0-9a-f]{2})|u([0-9a-f]{4})|U([0-9a-f]{8}))/gi, (m, x, u, w) => {
+      const code = parseInt(x ?? u ?? w, 16);
+      return code <= 0x10ffff ? String.fromCodePoint(code) : m;
+    });
+}
+
+/** Whether front matter declares hooks, or uses YAML this check can't read. */
+// A quoted scalar that opens and closes on one line, where a node starts: its
+// text can't hold a tag or an alias, so it is blanked before that check.
+const QUOTED = /((?:^|:[ \t]|-[ \t]|\?[ \t]|[[{,])[ \t]*)(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\n]|'')*')/gm;
+
+function declaresHooks(front) {
+  if (OPAQUE_YAML.test(front.replace(QUOTED, '$1""'))) return 'uses a YAML tag, anchor, alias, merge key or explicit key, which the runner cannot check for hooks';
+  if (HOOKS_KEY.test(front) || HOOKS_KEY.test(unescapeYaml(front))) return 'declares hooks in its front matter, which a run would execute on this machine';
+  return null;
+}
 
 /**
  * The Markdown files under `dir`, following links that stay inside the
@@ -114,7 +139,8 @@ export function refuseHooks(repo) {
   const root = realpathSync(repo);
   for (const d of FRONT_MATTER_DIRS) {
     for (const file of markdownUnder(root, join(root, d))) {
-      if (HOOKS_KEY.test(frontMatter(readFileSync(file, 'utf8')))) throw new Error(`${relative(root, file)} declares hooks in its front matter, which a run would execute on this machine; the runner does not run such a repository`);
+      const why = declaresHooks(frontMatter(readFileSync(file, 'utf8')));
+      if (why) throw new Error(`${relative(root, file)} ${why}; the runner does not run such a repository`);
     }
   }
 }
