@@ -447,7 +447,8 @@ command), whose skills, agents or commands in `.claude/` may declare hooks in
 their front matter, or which links from those folders to outside the
 repository. The evals parse no YAML, so that check is coarse: it refuses
 front matter that holds the word `hooks` anywhere, also when spelled with
-escapes, or that uses a YAML tag handle, a verbatim tag or a directive. Only
+escapes, that uses a YAML tag handle, a verbatim tag or a directive, or whose
+start or end is not a line of exactly `---`. Only
 run a real repository whose code its team already sends to Claude, since
 every transcript goes to Anthropic.
 The kit's own repository ships `agent-readiness`; the run uses that copy, and
