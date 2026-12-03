@@ -441,7 +441,9 @@ so it has no way to push through git; `node` can still reach the network, as
 "Not contained yet" says. The runner runs none of the repository's tests. A
 run loads the repository's committed Claude Code settings, as a team's own
 session would, so the runner refuses a repository whose
-`.claude/settings.json` or `.claude/settings.local.json` defines hooks. Only
+`.claude/settings.json` or `.claude/settings.local.json` holds anything but
+`permissions` (hooks, plugins, an API key helper and the like can run a
+command), or whose skills or agents in `.claude/` declare hooks. Only
 run a real repository whose code its team already sends to Claude, since
 every transcript goes to Anthropic.
 The kit's own repository ships `agent-readiness`; the run uses that copy, and

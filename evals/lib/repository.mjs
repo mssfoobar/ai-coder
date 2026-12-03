@@ -1,7 +1,7 @@
 // A real repository as a case's checkout, in place of a built sample: cloned
 // at a pinned commit, on its own branch, with no remote left, so the agent
 // sees the history and the files a team has and cannot push anywhere.
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { git as guarded } from '../../cli/lib/safe-git.mjs';
 import { skillHash } from './checks.mjs';
@@ -56,12 +56,23 @@ export function shippedSkills(repoRoot, repo, names) {
 
 // The project settings Claude Code loads in a run (--setting-sources project,local).
 const SETTINGS = [join('.claude', 'settings.json'), join('.claude', 'settings.local.json')];
+// What a run lets those files hold: tool permissions, which only allow or deny.
+// Anything else (hooks, plugins and marketplaces, a helper that prints an API
+// key, a status line, environment variables) can run a command or load code.
+const SETTINGS_KEYS = new Set(['$schema', 'permissions']);
+// Folders whose Markdown files Claude Code loads and whose front matter may declare hooks.
+const FRONT_MATTER_DIRS = [join('.claude', 'skills'), join('.claude', 'agents')];
+
+function markdownUnder(dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { recursive: true }).map(String).filter((f) => f.endsWith('.md')).map((f) => join(dir, f));
+}
 
 /**
- * Refuse a checkout whose committed Claude Code settings define hooks: a run
- * loads them, and a hook would run the repository's own command on the
- * maintainer's machine. Settings that only allow or deny tools are left as
- * the team has them.
+ * Refuse a checkout whose committed Claude Code settings hold more than tool
+ * permissions, or whose skills or agents declare hooks in their front matter:
+ * a run loads them, and they could run the repository's own command on the
+ * maintainer's machine. Permissions are left as the team has them.
  */
 export function refuseHooks(repo) {
   for (const f of SETTINGS) {
@@ -70,8 +81,15 @@ export function refuseHooks(repo) {
     try {
       settings = JSON.parse(readFileSync(join(repo, f), 'utf8'));
     } catch {
-      throw new Error(`${f} in the repository is not valid JSON, so it cannot be checked for hooks`);
+      throw new Error(`${f} in the repository is not valid JSON, so it cannot be checked`);
     }
-    if (settings?.hooks && Object.keys(settings.hooks).length) throw new Error(`${f} in the repository defines hooks, which a run would execute on this machine; the runner does not run such a repository`);
+    const extra = Object.keys(settings ?? {}).filter((k) => !SETTINGS_KEYS.has(k));
+    if (extra.length) throw new Error(`${f} in the repository sets ${extra.join(', ')}, which a run would load on this machine; the runner runs a repository whose settings hold only permissions`);
+  }
+  for (const d of FRONT_MATTER_DIRS) {
+    for (const file of markdownUnder(join(repo, d))) {
+      const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(file, 'utf8'))?.[1] ?? '';
+      if (/^hooks\s*:/m.test(front)) throw new Error(`${file.slice(repo.length + 1)} declares hooks in its front matter, which a run would execute on this machine; the runner does not run such a repository`);
+    }
   }
 }

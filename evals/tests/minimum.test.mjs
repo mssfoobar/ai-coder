@@ -117,13 +117,25 @@ test('a real repository is cloned at its pinned commit, on its branch, with no r
   assert.equal(spawnSync('git', ['rev-parse', '--verify', '-q', 'refs/heads/pushed'], { cwd: dir }).status, 1);
 });
 
-test('a real repository whose committed Claude Code settings define hooks is refused; settings without hooks are not', (t) => {
+test('a real repository is refused when its committed Claude Code settings hold more than permissions, or a skill or agent declares hooks', (t) => {
   const repo = scratch(t, 'evals-hooks-');
   mkdirSync(join(repo, '.claude'));
   writeFileSync(join(repo, '.claude', 'settings.local.json'), JSON.stringify({ permissions: { allow: ['Bash(git push:*)'] } }));
   assert.doesNotThrow(() => refuseHooks(repo));
   writeFileSync(join(repo, '.claude', 'settings.json'), JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'echo hi' }] }] } }));
-  assert.throws(() => refuseHooks(repo), /settings\.json in the repository defines hooks/);
+  assert.throws(() => refuseHooks(repo), /settings\.json in the repository sets hooks/);
+  for (const key of ['enabledPlugins', 'apiKeyHelper', 'env']) {
+    writeFileSync(join(repo, '.claude', 'settings.json'), JSON.stringify({ $schema: 'x', permissions: {}, [key]: {} }));
+    assert.throws(() => refuseHooks(repo), new RegExp(`sets ${key}`));
+  }
+  writeFileSync(join(repo, '.claude', 'settings.json'), JSON.stringify({ $schema: 'x', permissions: { deny: ['Read(.env)'] } }));
+  assert.doesNotThrow(() => refuseHooks(repo));
+  mkdirSync(join(repo, '.claude', 'skills', 'tidy'), { recursive: true });
+  writeFileSync(join(repo, '.claude', 'skills', 'tidy', 'SKILL.md'), '---\nname: tidy\ndescription: Tidies.\n---\nhooks: are only mentioned here\n');
+  assert.doesNotThrow(() => refuseHooks(repo));
+  mkdirSync(join(repo, '.claude', 'agents'));
+  writeFileSync(join(repo, '.claude', 'agents', 'helper.md'), '---\nname: helper\nhooks:\n  Stop: []\n---\nHelps.\n');
+  assert.throws(() => refuseHooks(repo), /helper\.md declares hooks in its front matter/);
 });
 
 test('cloneRepository refuses a commit the repository does not have, and a commit that is not pinned in full', (t) => {
