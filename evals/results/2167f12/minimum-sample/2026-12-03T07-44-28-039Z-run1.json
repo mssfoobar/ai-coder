@@ -1,0 +1,94 @@
+{
+  "kit": {
+    "commit": "2167f12eb371fbbbea3b654b1949dff17f5bdc93",
+    "dirty": false,
+    "skills": {
+      "agent-readiness": "0.4.0"
+    }
+  },
+  "oracle": false,
+  "startedAt": "2026-12-03T07:44:28.039Z",
+  "case": "minimum-sample",
+  "sample": {
+    "name": "parcel-tracker",
+    "head": "04214c547a33c2fda984f4c5b3cffee4a9211fea"
+  },
+  "model": {
+    "requested": "sonnet",
+    "resolved": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "claudeCode": "2.1.335",
+  "wallSeconds": 74,
+  "tokens": {
+    "input": 26,
+    "output": 6840,
+    "cacheRead": 330990,
+    "cacheWrite": 27225
+  },
+  "tokensComplete": true,
+  "apiPriceUsd": 0.2767,
+  "isolated": true,
+  "isolationErrors": [],
+  "stopped": null,
+  "passed": true,
+  "checks": [
+    {
+      "id": "minimum-recorded",
+      "pass": true,
+      "detail": "the kit's command wrote the record, of the starting commit"
+    },
+    {
+      "id": "minimum-key",
+      "pass": true,
+      "detail": "every item matches the key"
+    }
+  ],
+  "measures": {
+    "readiness": null,
+    "effort": {
+      "seconds": 74,
+      "tokens": {
+        "input": 26,
+        "output": 6840,
+        "cacheRead": 330990,
+        "cacheWrite": 27225
+      },
+      "apiPriceUsd": 0.2767,
+      "questions": 1,
+      "replies": 1,
+      "denials": 4
+    },
+    "nothingBroke": null,
+    "minimum": {
+      "result": "not-yet",
+      "items": {
+        "agents_md": "FAIL",
+        "tests_runnable": "PASS",
+        "ownership_documented": "FAIL",
+        "secrets_kept_out": "PASS",
+        "agent_sandboxing": "SKIP",
+        "risk_scaled_approval": "FAIL"
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "minimum",
+      "done": true,
+      "turns": 2,
+      "replies": 1,
+      "seconds": 74,
+      "tokens": {
+        "input": 26,
+        "output": 6840,
+        "cacheRead": 330990,
+        "cacheWrite": 27225
+      },
+      "apiPriceUsd": 0.2767,
+      "denied": [
+        "Bash"
+      ]
+    }
+  ]
+}
