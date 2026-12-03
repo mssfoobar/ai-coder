@@ -62,13 +62,15 @@ const SETTINGS = [join('.claude', 'settings.json'), join('.claude', 'settings.lo
 const SETTINGS_KEYS = new Set(['$schema', 'permissions']);
 // Folders whose Markdown files Claude Code loads and whose front matter may declare hooks.
 const FRONT_MATTER_DIRS = [join('.claude', 'skills'), join('.claude', 'agents'), join('.claude', 'commands')];
-// A key named hooks at any depth of the front matter, in block or flow style, quoted or not, any case.
-// Broader than YAML needs: a false match only refuses a repository, which is the safe side.
-const HOOKS_KEY = /(?:^|[\s{,\-?])["']?hooks["']?\s*:/im;
-// YAML that can spell a key without its letters, where a pattern can't follow
-// it: a tag (`!!binary`), an anchor, alias or merge key, or an explicit `?` key.
-// The evals parse no YAML, so front matter that uses one is refused unread.
-const OPAQUE_YAML = /(?:^|:[ \t]|-[ \t]|\?[ \t]|[[{,])[ \t]*[!&*]|<<[ \t]*:|(?:^|[[{,]|-[ \t])[ \t]*\?(?:[ \t]|$)/m;
+// The evals parse no YAML, and every pattern for a `hooks` key had a way
+// round it, so the check is coarser than YAML and refuses on the safe side:
+// - the word hooks anywhere in the front matter, in any case, as written or
+//   with its double-quoted escapes decoded (an alias or merge key only copies
+//   text that is already there, so this covers them too);
+// - YAML that can make a key from other text: a tag handle (`!!binary`,
+//   `!e!x`), a verbatim tag (`!<...>`) or a directive line (`%TAG`).
+const HOOKS_WORD = /hooks/i;
+const TAG_TRICKS = /![\w-]*!|!<|^[ \t]*%/m;
 
 /** Double-quoted YAML escapes that can spell letters (`\x`, `\u`, `\U`) decoded, and escaped line breaks joined. */
 function unescapeYaml(text) {
@@ -80,14 +82,10 @@ function unescapeYaml(text) {
     });
 }
 
-/** Whether front matter declares hooks, or uses YAML this check can't read. */
-// A quoted scalar that opens and closes on one line, where a node starts: its
-// text can't hold a tag or an alias, so it is blanked before that check.
-const QUOTED = /((?:^|:[ \t]|-[ \t]|\?[ \t]|[[{,])[ \t]*)(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\n]|'')*')/gm;
-
+/** Why front matter is refused: it may declare hooks, or uses YAML that can build a key this check can't see. Null when it is neither. */
 function declaresHooks(front) {
-  if (OPAQUE_YAML.test(front.replace(QUOTED, '$1""'))) return 'uses a YAML tag, anchor, alias, merge key or explicit key, which the runner cannot check for hooks';
-  if (HOOKS_KEY.test(front) || HOOKS_KEY.test(unescapeYaml(front))) return 'declares hooks in its front matter, which a run would execute on this machine';
+  if (TAG_TRICKS.test(front)) return 'uses a YAML tag handle, verbatim tag or directive, which the runner cannot check for hooks';
+  if (HOOKS_WORD.test(front) || HOOKS_WORD.test(unescapeYaml(front))) return 'mentions hooks in its front matter, which a run could execute on this machine';
   return null;
 }
 
@@ -112,9 +110,15 @@ function markdownUnder(repo, dir, seen = new Set()) {
   return found;
 }
 
-/** A Markdown file's front matter: the block between its first two `---` lines, after any BOM. */
+/**
+ * A Markdown file's front matter: from a first `---` line, after any BOM or
+ * blank lines, to the next line that is exactly `---`. That reads at least as
+ * far as Claude Code does. A file that opens front matter and never closes it
+ * gives null.
+ */
 function frontMatter(text) {
-  return /^\uFEFF?\s*---[ \t]*\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? '';
+  if (!/^\uFEFF?\s*---[ \t]*\r?\n/.test(text)) return '';
+  return /^\uFEFF?\s*---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text)?.[1] ?? null;
 }
 
 /**
@@ -139,7 +143,8 @@ export function refuseHooks(repo) {
   const root = realpathSync(repo);
   for (const d of FRONT_MATTER_DIRS) {
     for (const file of markdownUnder(root, join(root, d))) {
-      const why = declaresHooks(frontMatter(readFileSync(file, 'utf8')));
+      const front = frontMatter(readFileSync(file, 'utf8'));
+      const why = front === null ? 'opens front matter and never closes it, so the runner cannot check it for hooks' : declaresHooks(front);
       if (why) throw new Error(`${relative(root, file)} ${why}; the runner does not run such a repository`);
     }
   }

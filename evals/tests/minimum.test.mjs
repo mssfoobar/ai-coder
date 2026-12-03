@@ -135,32 +135,38 @@ test('a real repository is refused when its committed Claude Code settings hold 
   assert.doesNotThrow(() => refuseHooks(repo));
   mkdirSync(join(repo, '.claude', 'agents'));
   writeFileSync(join(repo, '.claude', 'agents', 'helper.md'), '---\nname: helper\nhooks:\n  Stop: []\n---\nHelps.\n');
-  assert.throws(() => refuseHooks(repo), /helper\.md declares hooks in its front matter/);
-  for (const front of ['\uFEFF---\nname: h\nhooks:\n  Stop: []\n---\n', '---\nname: h\n"hooks": {}\n---\n', '---\nname: h\nextra: {hooks: {}}\n---\n', '---\nname: h\nnested:\n  Hooks:\n    x: 1\n---\n']) {
+  assert.throws(() => refuseHooks(repo), /helper\.md mentions hooks in its front matter/);
+  const refused = (front, why) => {
     writeFileSync(join(repo, '.claude', 'agents', 'helper.md'), front);
-    assert.throws(() => refuseHooks(repo), /declares hooks/, JSON.stringify(front));
-  }
-  // A key spelled with escapes is decoded; YAML that can hide a key's letters is refused unread.
-  for (const front of ['---\nname: h\n"hoo\\u006bs": {}\n---\n', '---\nname: h\n"hoo\\x6bs": {}\n---\n']) {
+    assert.throws(() => refuseHooks(repo), why, JSON.stringify(front));
+  };
+  // The word hooks anywhere, in any style, case or depth, or spelled with escapes.
+  for (const front of [
+    '﻿---\nname: h\nhooks:\n  Stop: []\n---\n', '---\r\nname: h\r\nhooks: {}\r\n---\r\n', '---\nname: h\n"hooks": {}\n---\n',
+    '---\nname: h\nextra: {hooks: {}}\n---\n', '---\nname: h\nnested:\n  Hooks:\n    x: 1\n---\n', '---\nname: x\nextra: [hooks: {Stop: []}]\n---\n',
+    "---\n{name: x, a - 'q: [&h hooks], *h : {Stop: []}, w': 1}\n---\n", '---\nname: h\n? |-\n  hooks\n# c\n: {}\n---\n',
+    '---\nname: h\n"hoo\\u006bs": {}\n---\n', '---\nname: h\n"hoo\\x6bs": {}\n---\n', '---\nname: h\n? "hoo\\\n  ks"\n: {}\n---\n',
+    '---\nname: h\ndescription: Sets up git hooks.\n---\n',
+  ]) refused(front, /mentions hooks/);
+  // YAML that can build a key from other text.
+  for (const front of ['---\nname: h\n!!binary aG9va3M=: {}\n---\n', '---\nname: h\n!<tag:yaml.org,2002:binary> aG9va3M=: {}\n---\n', '---\n%TAG !e! tag:yaml.org,2002:\nname: h\n---\n', '---\nname: h\n!e!bin aG9va3M=: {}\n---\n']) refused(front, /tag handle, verbatim tag or directive/);
+  // The block ends only at a line that is exactly ---, and an unclosed block is refused.
+  refused('---\nname: x\n---x: 1\nhooks:\n  Stop: []\n---\nbody\n', /mentions hooks/);
+  refused('---\nname: x\nhooks: {}\n', /never closes it/);
+  // Prose, anchors and aliases without the word, and hooks in the body, pass.
+  for (const front of [
+    '---\nname: helper\ndescription: "Use it for Q&A, *bold* claims and \\"quotes\\"! Is it ready? Yes."\n---\nIt hooks into nothing.\n',
+    "---\nname: helper\ndescription: don't - 'x\nother: &a [1]\ncopy: *a\n---\n", '---\nname: helper\ndescription: "a\n  b"\n---\n', 'No front matter. hooks: {}\n',
+  ]) {
     writeFileSync(join(repo, '.claude', 'agents', 'helper.md'), front);
-    assert.throws(() => refuseHooks(repo), /declares hooks/, JSON.stringify(front));
+    assert.doesNotThrow(() => refuseHooks(repo), JSON.stringify(front));
   }
-  for (const front of ['---\nname: h\n!!binary aG9va3M=: {}\n---\n', '---\nname: h\nx: &a {Stop: []}\n---\n', '---\nname: h\n<<: *a\n---\n', '---\nname: h\n? |-\n  hooks\n# c\n: {}\n---\n', '---\nname: h\nextra: {? hooks : {}}\n---\n']) {
-    writeFileSync(join(repo, '.claude', 'agents', 'helper.md'), front);
-    assert.throws(() => refuseHooks(repo), /cannot check for hooks/, JSON.stringify(front));
-  }
-  // Ordinary prose in a description is not mistaken for any of them.
-  writeFileSync(join(repo, '.claude', 'agents', 'helper.md'), '---\nname: helper\ndescription: "Use it for Q&A, *bold* claims and \\"quotes\\"! Is it ready? Yes."\n---\n');
-  assert.doesNotThrow(() => refuseHooks(repo));
-  // An apostrophe in plain text does not open a quote that hides a tag on a later line.
-  writeFileSync(join(repo, '.claude', 'agents', 'helper.md'), "---\nname: helper\ndescription: don't - 'x\n!!binary aG9va3M=: {}\nnote: it's\n---\n");
-  assert.throws(() => refuseHooks(repo), /cannot check for hooks/);
   rmSync(join(repo, '.claude', 'agents'), { recursive: true });
   // A linked folder is followed inside the repository, and a link out of it is refused.
   mkdirSync(join(repo, 'shared', 'cmd'), { recursive: true });
   writeFileSync(join(repo, 'shared', 'cmd', 'go.md'), '---\ndescription: Go.\nhooks:\n  Stop: []\n---\n');
   symlinkSync(join('..', 'shared'), join(repo, '.claude', 'commands'));
-  assert.throws(() => refuseHooks(repo), /cmd\/go\.md declares hooks/);
+  assert.throws(() => refuseHooks(repo), /cmd\/go\.md mentions hooks/);
   rmSync(join(repo, '.claude', 'commands'));
   const outside = scratch(t, 'evals-outside-');
   symlinkSync(outside, join(repo, '.claude', 'skills', 'away'));
