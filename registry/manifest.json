@@ -6,37 +6,37 @@
       "name": "agent-readiness",
       "kind": "own",
       "source": "https://github.com/mssfoobar/ai-coder.git",
-      "commit": "156b3205109a770d8b3e4b9dac15f4b7007acf25",
+      "commit": "b87ebc306d1b3cc192dc337a1a6182e739214162",
       "path": "agents/skills/agent-readiness",
       "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
-      "hash": "61dac0e84654b51edcb6ba38b8c875eaf0613bfababe85456c440fa3cecd4dfa",
+      "hash": "91c4ed9b6ef275bbbd6f0d82bc72bc7947cb85b13b69d8bb3caf6ff0b21b6f0c",
       "accepted": [
         {
           "rule": "AE1",
           "file": "SKILL.md",
           "message": "examples/README.md",
           "reason": "The scanner flags the link to examples/README.md only because it read that file in part; the file is reviewed under partial below. The link only points the reader to more usage examples.",
-          "fileHash": "5afb07d00e0c6b50b22b94b0b050b1badae150d9495fe949f7f4efb7bf0bd935"
+          "fileHash": "fbfad327aab6378a49ed175a5f17fce56a18cb861a0947af04ce1efc7211ac75"
         },
         {
           "rule": "LP3",
           "file": "SKILL.md",
           "reason": "No allowed-tools, as in all the kit's skills. The scripts make no network calls; they run git and read the home path only to redact it. The agent reads only the forge and tracker the developer declares (gh on GitHub); project commands or installs run only in a verification scope (none by default).",
-          "fileHash": "5afb07d00e0c6b50b22b94b0b050b1badae150d9495fe949f7f4efb7bf0bd935"
+          "fileHash": "fbfad327aab6378a49ed175a5f17fce56a18cb861a0947af04ce1efc7211ac75"
         },
         {
           "rule": "EA2",
           "file": "SKILL.md",
           "message": "no verification",
           "reason": "The words are in \"no verification scope\", one of the scope defaults the agent must propose to the developer before it runs anything; the same step says to ask, then stop until the developer confirms. It is a human check, not a skipped one.",
-          "fileHash": "5afb07d00e0c6b50b22b94b0b050b1badae150d9495fe949f7f4efb7bf0bd935"
+          "fileHash": "fbfad327aab6378a49ed175a5f17fce56a18cb861a0947af04ce1efc7211ac75"
         },
         {
           "rule": "EA2",
           "file": "SKILL.md",
           "message": "without checking",
           "reason": "The words are in the rule \"Never copy a verdict to an application without checking that application's files\". It asks the agent to check more, not less.",
-          "fileHash": "5afb07d00e0c6b50b22b94b0b050b1badae150d9495fe949f7f4efb7bf0bd935"
+          "fileHash": "fbfad327aab6378a49ed175a5f17fce56a18cb861a0947af04ce1efc7211ac75"
         },
         {
           "rule": "EA2",
