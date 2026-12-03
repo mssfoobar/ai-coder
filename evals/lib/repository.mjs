@@ -65,7 +65,8 @@ const FRONT_MATTER_DIRS = [join('.claude', 'skills'), join('.claude', 'agents'),
 // The evals parse no YAML, and every pattern for a `hooks` key had a way
 // round it, so the check is coarser than YAML and refuses on the safe side:
 // - the word hooks anywhere in the front matter, in any case, as written or
-//   with its double-quoted escapes decoded (an alias or merge key only copies
+//   with its double-quoted escapes decoded and compatibility characters
+//   folded (an alias or merge key only copies
 //   text that is already there, so this covers them too);
 // - YAML that can make a key from other text: a tag handle (`!!binary`,
 //   `!e!x`), a verbatim tag (`!<...>`) or a directive line (`%TAG`).
@@ -85,7 +86,8 @@ function unescapeYaml(text) {
 /** Why front matter is refused: it may declare hooks, or uses YAML that can build a key this check can't see. Null when it is neither. */
 function declaresHooks(front) {
   if (TAG_TRICKS.test(front)) return 'uses a YAML tag handle, verbatim tag or directive, which the runner cannot check for hooks';
-  if (HOOKS_WORD.test(front) || HOOKS_WORD.test(unescapeYaml(front))) return 'mentions hooks in its front matter, which a run could execute on this machine';
+  const decoded = unescapeYaml(front);
+  if ([front, decoded, decoded.normalize('NFKC')].some((t) => HOOKS_WORD.test(t))) return 'mentions hooks in its front matter, which a run could execute on this machine';
   return null;
 }
 
@@ -113,11 +115,13 @@ function markdownUnder(repo, dir, seen = new Set()) {
 /**
  * A Markdown file's front matter: from a first `---` line, after any BOM or
  * blank lines, to the next line that is exactly `---`. That reads at least as
- * far as Claude Code does. A file that opens front matter and never closes it
- * gives null.
+ * far as Claude Code does. A file that opens front matter and never closes it,
+ * or whose first line begins with `---` and goes on otherwise, gives null.
  */
 function frontMatter(text) {
-  if (!/^\uFEFF?\s*---[ \t]*\r?\n/.test(text)) return '';
+  if (!/^\uFEFF?\s*---/.test(text)) return '';
+  // A first line that begins with `---` and goes on otherwise (other whitespace, `---yaml`) may still open front matter for some reader.
+  if (!/^\uFEFF?\s*---[ \t]*\r?\n/.test(text)) return null;
   return /^\uFEFF?\s*---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text)?.[1] ?? null;
 }
 
@@ -144,7 +148,7 @@ export function refuseHooks(repo) {
   for (const d of FRONT_MATTER_DIRS) {
     for (const file of markdownUnder(root, join(root, d))) {
       const front = frontMatter(readFileSync(file, 'utf8'));
-      const why = front === null ? 'opens front matter and never closes it, so the runner cannot check it for hooks' : declaresHooks(front);
+      const why = front === null ? 'opens front matter it never closes, or with an unusual first line, so the runner cannot check it for hooks' : declaresHooks(front);
       if (why) throw new Error(`${relative(root, file)} ${why}; the runner does not run such a repository`);
     }
   }

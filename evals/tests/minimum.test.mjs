@@ -152,7 +152,9 @@ test('a real repository is refused when its committed Claude Code settings hold 
   for (const front of ['---\nname: h\n!!binary aG9va3M=: {}\n---\n', '---\nname: h\n!<tag:yaml.org,2002:binary> aG9va3M=: {}\n---\n', '---\n%TAG !e! tag:yaml.org,2002:\nname: h\n---\n', '---\nname: h\n!e!bin aG9va3M=: {}\n---\n']) refused(front, /tag handle, verbatim tag or directive/);
   // The block ends only at a line that is exactly ---, and an unclosed block is refused.
   refused('---\nname: x\n---x: 1\nhooks:\n  Stop: []\n---\nbody\n', /mentions hooks/);
-  refused('---\nname: x\nhooks: {}\n', /never closes it/);
+  refused('---\nname: x\nhooks: {}\n', /never closes/);
+  for (const front of ['---\f\nhooks:\n  Stop: []\n---\n', '---\r\r\nhooks:\n  Stop: []\n---\n', '---\u00a0\nhooks:\n  Stop: []\n---\n', '---yaml\nname: h\n---\n']) refused(front, /unusual first line/);
+  refused('---\nname: h\n\u212aooks: {}\n---\n'.replace('\u212aooks', 'hoo\u212as'), /mentions hooks/);
   // Prose, anchors and aliases without the word, and hooks in the body, pass.
   for (const front of [
     '---\nname: helper\ndescription: "Use it for Q&A, *bold* claims and \\"quotes\\"! Is it ready? Yes."\n---\nIt hooks into nothing.\n',
