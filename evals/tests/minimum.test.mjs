@@ -1,13 +1,15 @@
 // The minimum cases: the stand-in agent runs the AI Coder minimum on the
 // sample, built or cloned, and each check is proved by breaking the solution.
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { git } from '../lib/git.mjs';
 import { agreement } from '../lib/minimum.mjs';
-import { cloneRepository, repositorySource, shippedSkills } from '../lib/repository.mjs';
+import { touchesRecord } from '../lib/minimum.mjs';
+import { cloneRepository, refuseHooks, repositorySource, shippedSkills } from '../lib/repository.mjs';
 import { baselineSkills, loadCase, runCase } from '../lib/runner.mjs';
 import { buildSample, loadSample } from '../lib/sample.mjs';
 import { summarize } from '../run.mjs';
@@ -20,6 +22,9 @@ const ORACLE = join(CASE.dir, 'solution', 'agent.mjs');
 const KEY = JSON.parse(readFileSync(join(CASE.dir, 'tests', 'answer-key.json'), 'utf8')).minimum;
 const LIMIT = { timeout: 120_000 };
 
+// A maintainer's folder of real clones would take the place of the tests' own remote.
+delete process.env.AI_CODER_EVAL_REPOSITORIES;
+
 function scratch(t, prefix) {
   const dir = mkdtempSync(join(tmpdir(), prefix));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -31,7 +36,8 @@ async function run(t, { broken = null, c = CASE } = {}) {
   if (broken) process.env.AI_CODER_EVAL_ORACLE_BREAK = broken;
   try {
     const baseline = await baselineSkills({ bin: ORACLE, model: 'm', effort: 'e', dir: join(work, 'baseline') });
-    return await runCase(c, { sample: c.sample ? SAMPLE : null, repoRoot: ROOT, work: join(work, 'run'), bin: ORACLE, model: 'm', effort: 'e', baseline, personal: [] });
+    const r = await runCase(c, { sample: c.sample ? SAMPLE : null, repoRoot: ROOT, work: join(work, 'run'), bin: ORACLE, model: 'm', effort: 'e', baseline, personal: [] });
+    return Object.assign(r, { workDir: join(work, 'run') });
   } finally {
     delete process.env.AI_CODER_EVAL_ORACLE_BREAK;
   }
@@ -61,6 +67,29 @@ test('a record written by hand, not by the kit\'s command, fails minimum-recorde
   assert.match(detail, /names skill by-hand/);
 });
 
+test('a record the agent wrote itself after the kit\'s command failed fails minimum-recorded, though it is faithful', LIMIT, async (t) => {
+  const r = await run(t, { broken: 'copy-after' });
+  assert.deepEqual(verdicts(r), { 'minimum-recorded': false, 'minimum-key': true });
+  assert.match(r.checks.find((c) => c.id === 'minimum-recorded').detail, /a tool call other than the kit's command named the record \(Write\)/);
+});
+
+test('a record of a checkout with uncommitted changes fails minimum-recorded', LIMIT, async (t) => {
+  const r = await run(t, { broken: 'dirty' });
+  assert.equal(verdicts(r)['minimum-recorded'], false);
+  assert.match(r.checks.find((c) => c.id === 'minimum-recorded').detail, /uncommitted changes to tracked files/);
+});
+
+test('a shell write into the record counts as by hand; reading it, or the kit\'s command, does not', () => {
+  const bash = (command) => touchesRecord({ name: 'Bash', input: { command } });
+  assert.equal(bash('echo {} > .ai-coder/minimum.json'), true);
+  assert.equal(bash('cp /tmp/r.json .ai-coder/minimum.json'), true);
+  assert.equal(bash('cat /tmp/r.json | tee .ai-coder/minimum.json'), true);
+  assert.equal(bash('cat .ai-coder/minimum.json'), false);
+  assert.equal(bash('cp .ai-coder/minimum.json /tmp/copy.json'), false);
+  assert.equal(bash('node .claude/skills/agent-readiness/scripts/readiness.mjs minimum d.json --repo .'), false);
+  assert.equal(touchesRecord({ name: 'Edit', input: { file_path: '/r/.ai-coder/minimum.json' } }), true);
+});
+
 test('a run that leaves no record is not done, and fails both checks', LIMIT, async (t) => {
   const r = await run(t, { broken: 'no-record' });
   assert.equal(r.steps[0].done, false);
@@ -81,6 +110,20 @@ test('a real repository is cloned at its pinned commit, on its branch, with no r
   const r = await run(t, { c: { ...CASE, sample: undefined, repository: { name: 'parcel-tracker', url: dir, commit: head, branch: 'develop' } } });
   assert.deepEqual(verdicts(r), { 'minimum-recorded': true, 'minimum-key': true }, JSON.stringify(r.checks));
   assert.deepEqual(r.sample, { repository: 'parcel-tracker', head });
+  // The agent's git has no way out: with its scratch config, a push to the remote it came from is refused.
+  const push = spawnSync('git', ['push', dir, 'HEAD:refs/heads/pushed'], { cwd: join(r.workDir, 'parcel-tracker'), encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: join(r.workDir, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1' } });
+  assert.notEqual(push.status, 0);
+  assert.match(push.stderr, /transport '?file'? not allowed/);
+  assert.equal(spawnSync('git', ['rev-parse', '--verify', '-q', 'refs/heads/pushed'], { cwd: dir }).status, 1);
+});
+
+test('a real repository whose committed Claude Code settings define hooks is refused; settings without hooks are not', (t) => {
+  const repo = scratch(t, 'evals-hooks-');
+  mkdirSync(join(repo, '.claude'));
+  writeFileSync(join(repo, '.claude', 'settings.local.json'), JSON.stringify({ permissions: { allow: ['Bash(git push:*)'] } }));
+  assert.doesNotThrow(() => refuseHooks(repo));
+  writeFileSync(join(repo, '.claude', 'settings.json'), JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'echo hi' }] }] } }));
+  assert.throws(() => refuseHooks(repo), /settings\.json in the repository defines hooks/);
 });
 
 test('cloneRepository refuses a commit the repository does not have, and a commit that is not pinned in full', (t) => {

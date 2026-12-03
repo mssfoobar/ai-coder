@@ -14,7 +14,7 @@ import { isolationErrors } from './isolation.mjs';
 import { installKit, kitVersion } from './kit.mjs';
 import { asks, effortOf, kitOpenStartHere, nothingBroke, readinessOf } from './measures.mjs';
 import { minimumMeasures, recordState } from './minimum.mjs';
-import { cloneRepository, shippedSkills } from './repository.mjs';
+import { cloneRepository, refuseHooks, shippedSkills } from './repository.mjs';
 import { buildSample } from './sample.mjs';
 import { runInit } from './starter.mjs';
 import { SHARE_WATCH, shareDone, shareMeasures } from './share.mjs';
@@ -205,8 +205,16 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
   // The agent's git writes its global settings to a scratch file, not yours,
   // and commits as a sample developer. A starter case's init commits as them too.
   const gitconfig = join(work, 'gitconfig');
-  writeFileSync(gitconfig, '[user]\n\tname = Sample Developer\n\temail = developer@example.com\n[commit]\n\tgpgsign = false\n');
+  // In a real repository's run, git also refuses every transport, and the
+  // developer's SSH agent is out of reach: the agent has no way to the
+  // repository's forge through git. (node still reaches the network; see
+  // "Not contained yet" in the README.)
+  writeFileSync(gitconfig, `[user]\n\tname = Sample Developer\n\temail = developer@example.com\n[commit]\n\tgpgsign = false\n${c.repository ? '[protocol]\n\tallow = never\n' : ''}`);
   const env = agentEnv(work, gitconfig);
+  if (c.repository) {
+    delete env.SSH_AUTH_SOCK;
+    env.GIT_ALLOW_PROTOCOL = 'none';
+  }
   // A starter case starts from an empty folder made into a repository by `aikit init`.
   const homeBeforeInit = homeSkills();
   const init = c.init ? runInit(c.init, repo, { repoRoot, env: { ...env, ...initPassThrough() } }) : null;
@@ -215,6 +223,7 @@ export async function runCase(c, { sample, repoRoot, work, bin, model, effort, b
   if (init && !init.head) log(`  init failed (exit ${init.exit}): ${init.output.trim().split('\n').slice(-3).join(' ')}`);
   // A real repository is cloned at its pinned commit; a sample is built.
   const sampleHead = init ? init.head : c.repository ? cloneRepository(c.repository, repo) : buildSample(sample, repo);
+  if (c.repository) refuseHooks(repo);
   // A skill a step installs (its `installs`) arrives just before that step:
   // the steps before it run with the kit as it was without it.
   const later = c.steps.flatMap((s) => s.installs ?? []);

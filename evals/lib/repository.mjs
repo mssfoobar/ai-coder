@@ -1,7 +1,7 @@
 // A real repository as a case's checkout, in place of a built sample: cloned
 // at a pinned commit, on its own branch, with no remote left, so the agent
 // sees the history and the files a team has and cannot push anywhere.
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { git as guarded } from '../../cli/lib/safe-git.mjs';
 import { skillHash } from './checks.mjs';
@@ -52,4 +52,26 @@ export function shippedSkills(repoRoot, repo, names) {
     }
   }
   return shipped;
+}
+
+// The project settings Claude Code loads in a run (--setting-sources project,local).
+const SETTINGS = [join('.claude', 'settings.json'), join('.claude', 'settings.local.json')];
+
+/**
+ * Refuse a checkout whose committed Claude Code settings define hooks: a run
+ * loads them, and a hook would run the repository's own command on the
+ * maintainer's machine. Settings that only allow or deny tools are left as
+ * the team has them.
+ */
+export function refuseHooks(repo) {
+  for (const f of SETTINGS) {
+    if (!existsSync(join(repo, f))) continue;
+    let settings;
+    try {
+      settings = JSON.parse(readFileSync(join(repo, f), 'utf8'));
+    } catch {
+      throw new Error(`${f} in the repository is not valid JSON, so it cannot be checked for hooks`);
+    }
+    if (settings?.hooks && Object.keys(settings.hooks).length) throw new Error(`${f} in the repository defines hooks, which a run would execute on this machine; the runner does not run such a repository`);
+  }
 }

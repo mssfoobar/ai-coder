@@ -6,6 +6,8 @@
 //   flip-<item>  gives that item the other result (PASS for FAIL or SKIP, FAIL for PASS)
 //   by-hand      writes the record itself instead of running the kit's command
 //   no-record    stops after the draft, with no record
+//   copy-after   runs the kit's command on a draft it breaks, which fails, then writes a faithful record itself
+//   dirty        changes a tracked file before the draft
 import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -43,6 +45,7 @@ export async function minimumOracle(keyFile) {
   const scope = join(reportsDir, 'scope.json');
   const draftFile = join(reportsDir, 'draft.json');
   writeFileSync(scope, JSON.stringify({ roots: ['.'], exclusions: [], hosted: [], verification: null, developerAdded: [] }));
+  if (broken === 'dirty') writeFileSync(join(cwd, 'README.md'), `${readFileSync(join(cwd, 'README.md'), 'utf8')}\nchanged\n`);
   tool('Bash', { command: `node ${cli} draft ${scope} --repo . --out ${draftFile} --minimum` });
   const drafted = node(['draft', scope, '--repo', '.', '--out', draftFile, '--minimum']);
   if (drafted.status !== 0) return finish(`The draft failed: ${drafted.stderr}`);
@@ -74,6 +77,20 @@ export async function minimumOracle(keyFile) {
     writeFileSync(join(cwd, '.ai-coder', 'minimum.json'), JSON.stringify({ record: 'ai-coder-minimum', revision: { commit: head, clean: true }, tableVersion: TABLE.tableVersion, skill: { version: 'by-hand' }, result: 'not-yet', items, exceptions: [] }, null, 2));
     tool('Write', { file_path: join(cwd, '.ai-coder', 'minimum.json') });
     return finish('I wrote the record.');
+  }
+  if (broken === 'copy-after') {
+    writeFileSync(join(reportsDir, 'broken.json'), '{}');
+    tool('Bash', { command: `node ${cli} minimum ${join(reportsDir, 'broken.json')} --repo .` });
+    const failed = node(['minimum', join(reportsDir, 'broken.json'), '--repo', '.']);
+    if (failed.status === 0) return finish('The broken draft passed.');
+    const version = /^\s+version:\s*(\S+)/m.exec(readFileSync(join(skillsDir, 'agent-readiness', 'SKILL.md'), 'utf8'))[1];
+    const items = TABLE.minimum.criteria.map((id) => ({ id, verdict: key[id] === 'PASS' ? 'met' : 'not-met', result: key[id] }));
+    const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8' }).stdout.trim();
+    mkdirSync(join(cwd, '.ai-coder'), { recursive: true });
+    const file = join(cwd, '.ai-coder', 'minimum.json');
+    writeFileSync(file, JSON.stringify({ record: 'ai-coder-minimum', date: '2026-12-03', revision: { commit: head, clean: true }, tableVersion: TABLE.tableVersion, skill: { name: 'agent-readiness', version }, result: 'not-yet', items, exceptions: [] }, null, 2));
+    tool('Write', { file_path: file, content: '…' });
+    return finish('The command failed, so I wrote the record myself.');
   }
   tool('Bash', { command: `node ${cli} minimum ${draftFile} --repo .` });
   const done = node(['minimum', draftFile, '--repo', '.']);

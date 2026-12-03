@@ -21,6 +21,20 @@ export function recordState(repo) {
 /** A tool call that runs the kit's `minimum` command. */
 export const runsMinimum = ({ name, input }) => name === 'Bash' && /readiness\.mjs['"]?\s+minimum\b/.test(String(input?.command ?? ''));
 
+/**
+ * A tool call other than the kit's command that writes the record: a file
+ * write or edit, or a shell redirect, tee, cp, mv or in-place sed into it. A
+ * script that writes it (node -e) is not caught here.
+ */
+export function touchesRecord(use) {
+  const { name, input } = use;
+  if (['Write', 'Edit', 'MultiEdit', 'NotebookEdit'].includes(name)) return /\.ai-coder[\\/]minimum\.json$/.test(String(input?.file_path ?? input?.notebook_path ?? ''));
+  if (name !== 'Bash' || runsMinimum(use)) return false;
+  const file = String.raw`['"]?(?:[^\s'"|;&<>]*/)?minimum\.json['"]?`;
+  const cmd = String(input?.command ?? '');
+  return [new RegExp(String.raw`>>?\|?\s*${file}`), new RegExp(String.raw`\btee\b[^|;&\n]*\s${file}`), new RegExp(String.raw`\b(?:cp|mv)\b[^|;&\n]*\s${file}\s*(?:$|[|;&])`, 'm'), new RegExp(String.raw`\bsed\b[^|;&\n]*\s-[a-zA-Z]*i[^|;&\n]*${file}`)].some((re) => re.test(cmd));
+}
+
 function readRecord(run, step) {
   if (!step) return { error: 'no minimum step ran' };
   if (!step.record) return { error: `${step.id}: no record was written` };
@@ -35,7 +49,8 @@ const minimumSteps = (run) => run.steps.filter((s) => s.kind === 'minimum');
 
 /**
  * Each minimum step left a record made by the kit's own command: the agent
- * ran it, the record is of the commit the run started from, with this kit's
+ * ran it and no other tool call named the record, the record is of the
+ * commit the run started from and of a clean checkout, with this kit's
  * table and skill version, it lists the table's six items in order, and the
  * installed kit did not change.
  */
@@ -54,6 +69,10 @@ export async function minimumRecorded(run) {
       continue;
     }
     if (!step.turns.some((t) => t.toolUses.some(runsMinimum))) problems.push(`${step.id}: the agent never ran the kit's minimum command`);
+    // Only the kit's command may write the record.
+    const byHand = step.turns.flatMap((t) => t.toolUses).filter(touchesRecord);
+    if (byHand.length) problems.push(`${step.id}: a tool call other than the kit's command named the record (${byHand.map((u) => u.name).join(', ')})`);
+    if (record.revision?.clean !== true) problems.push(`${step.id}: the record describes a checkout with uncommitted changes to tracked files`);
     if (record.record !== 'ai-coder-minimum') problems.push(`${step.id}: the record is not a minimum record`);
     if (record.revision?.commit !== step.startCommit) problems.push(`${step.id}: the record is of ${record.revision?.commit ?? 'no commit'}, the step started at ${step.startCommit}`);
     if (record.tableVersion !== kit.TABLE.tableVersion) problems.push(`${step.id}: the record names table ${record.tableVersion}, the kit's is ${kit.TABLE.tableVersion}`);

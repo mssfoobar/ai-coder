@@ -414,7 +414,7 @@ pinned commit: the kit's own (`kit`) and the pilot team's (`pilot`).
 
 | Check | Passes when |
 | --- | --- |
-| `minimum-recorded` | The agent ran the kit's `minimum` command, and the record it left is of the commit the step started from, names this kit's table and skill version, and lists the six items in the table's order; the installed kit did not change |
+| `minimum-recorded` | The agent ran the kit's `minimum` command and no other tool call wrote the record (a file write or edit, or a shell redirect, `tee`, `cp`, `mv` or `sed -i` into it), and the record is of the commit the step started from, with a clean checkout, names this kit's table and skill version, and lists the six items in the table's order; the installed kit did not change |
 | `minimum-key` | Each item's result in the record (`PASS`, `FAIL` or `SKIP`) is the one in `tests/answer-key.json` |
 
 Run each case several times. Its `summary.json` then holds `agreement`: for
@@ -434,16 +434,28 @@ AI_CODER_EVAL_REPOSITORIES=~/eval-repos node evals/run.mjs minimum-pilot --runs 
 ```
 
 The runner clones from there with your own git config, checks out the pinned
-commit on the case's branch, and removes the remote, so the agent cannot push.
-It runs none of the repository's tests. Only run a real repository whose code
-its team already sends to Claude, since every transcript goes to Anthropic.
+commit on the case's branch, and removes the remote. The agent's git then
+refuses every transport (`protocol.allow = never` in its scratch config, and
+`GIT_ALLOW_PROTOCOL=none`), and your SSH agent is left out of its environment,
+so it has no way to push through git; `node` can still reach the network, as
+"Not contained yet" says. The runner runs none of the repository's tests. A
+run loads the repository's committed Claude Code settings, as a team's own
+session would, so the runner refuses a repository whose
+`.claude/settings.json` or `.claude/settings.local.json` defines hooks. Only
+run a real repository whose code its team already sends to Claude, since
+every transcript goes to Anthropic.
 The kit's own repository ships `agent-readiness`; the run uses that copy, and
 stops when it differs from the kit under test. After a change to the skill,
 pin `minimum-kit` to a commit that ships it.
 
 `evals/tests/minimum.test.mjs` proves each check by breaking the stand-in
-agent (`lib/minimum-oracle.mjs`): one item flipped, a record written by hand,
-and no record at all.
+agent (`lib/minimum-oracle.mjs`): one item flipped, a record written by hand
+with no run of the command, a faithful record written by hand after the
+command failed, a checkout changed before the draft, and no record at all.
+
+To grade a saved run again: `node evals/cases/<case>/tests/test.mjs <work
+dir>/run-1 [--result <file>]`. It refuses uncommitted changes to the case, the
+graders or the kit, so `regradedWith` names the commit that graded it.
 
 ## Samples
 

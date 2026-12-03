@@ -4,7 +4,7 @@
 // `passed`, with `regradedWith` naming this commit) and its summary.json.
 // Returns the exit code: 0 when every check passes.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { runChecks, skillHash } from './checks.mjs';
 import { git } from './git.mjs';
@@ -23,6 +23,12 @@ export async function regrade(caseDir, argv) {
   // beside, and only when this checkout's kit is the one the run tested.
   const root = resolve(caseDir, '..', '..', '..');
   const skills = join(root, 'agents', 'skills');
+  // The grade must be the commit's: refuse uncommitted changes to the case or the graders.
+  const dirty = git(root, ['status', '--porcelain', '--', relative(root, caseDir), 'evals/lib', 'agents/skills']);
+  if (dirty) {
+    console.error(`uncommitted changes to the case, the graders or the kit:\n${dirty}\ncommit them first, so the result names the commit that graded it`);
+    return 2;
+  }
   const differ = c.kit.filter((n) => skillHash(join(skills, n)) !== run.kitHashes?.[n]);
   if (differ.length) {
     console.error(`this run tested other versions of ${differ.join(', ')}; grade it from a checkout of the kit it tested`);
