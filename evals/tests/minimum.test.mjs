@@ -2,7 +2,7 @@
 // sample, built or cloned, and each check is proved by breaking the solution.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -136,6 +136,20 @@ test('a real repository is refused when its committed Claude Code settings hold 
   mkdirSync(join(repo, '.claude', 'agents'));
   writeFileSync(join(repo, '.claude', 'agents', 'helper.md'), '---\nname: helper\nhooks:\n  Stop: []\n---\nHelps.\n');
   assert.throws(() => refuseHooks(repo), /helper\.md declares hooks in its front matter/);
+  for (const front of ['\uFEFF---\nname: h\nhooks:\n  Stop: []\n---\n', '---\nname: h\n"hooks": {}\n---\n', '---\nname: h\nextra: {hooks: {}}\n---\n', '---\nname: h\nnested:\n  Hooks:\n    x: 1\n---\n']) {
+    writeFileSync(join(repo, '.claude', 'agents', 'helper.md'), front);
+    assert.throws(() => refuseHooks(repo), /declares hooks/, JSON.stringify(front));
+  }
+  rmSync(join(repo, '.claude', 'agents'), { recursive: true });
+  // A linked folder is followed inside the repository, and a link out of it is refused.
+  mkdirSync(join(repo, 'shared', 'cmd'), { recursive: true });
+  writeFileSync(join(repo, 'shared', 'cmd', 'go.md'), '---\ndescription: Go.\nhooks:\n  Stop: []\n---\n');
+  symlinkSync(join('..', 'shared'), join(repo, '.claude', 'commands'));
+  assert.throws(() => refuseHooks(repo), /cmd\/go\.md declares hooks/);
+  rmSync(join(repo, '.claude', 'commands'));
+  const outside = scratch(t, 'evals-outside-');
+  symlinkSync(outside, join(repo, '.claude', 'skills', 'away'));
+  assert.throws(() => refuseHooks(repo), /links outside the repository/);
 });
 
 test('cloneRepository refuses a commit the repository does not have, and a commit that is not pinned in full', (t) => {

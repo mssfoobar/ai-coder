@@ -1,8 +1,8 @@
 // A real repository as a case's checkout, in place of a built sample: cloned
 // at a pinned commit, on its own branch, with no remote left, so the agent
 // sees the history and the files a team has and cannot push anywhere.
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { dirname, join, relative, sep } from 'node:path';
 import { git as guarded } from '../../cli/lib/safe-git.mjs';
 import { skillHash } from './checks.mjs';
 import { git } from './git.mjs';
@@ -61,16 +61,41 @@ const SETTINGS = [join('.claude', 'settings.json'), join('.claude', 'settings.lo
 // key, a status line, environment variables) can run a command or load code.
 const SETTINGS_KEYS = new Set(['$schema', 'permissions']);
 // Folders whose Markdown files Claude Code loads and whose front matter may declare hooks.
-const FRONT_MATTER_DIRS = [join('.claude', 'skills'), join('.claude', 'agents')];
+const FRONT_MATTER_DIRS = [join('.claude', 'skills'), join('.claude', 'agents'), join('.claude', 'commands')];
+// A key named hooks at any depth of the front matter, in block or flow style, quoted or not, any case.
+// Broader than YAML needs: a false match only refuses a repository, which is the safe side.
+const HOOKS_KEY = /(?:^|[\s{,\-?])["']?hooks["']?\s*:/im;
 
-function markdownUnder(dir) {
+/**
+ * The Markdown files under `dir`, following links that stay inside the
+ * repository and refusing one that leaves it, since Claude Code follows it.
+ */
+function markdownUnder(repo, dir, seen = new Set()) {
   if (!existsSync(dir)) return [];
-  return readdirSync(dir, { recursive: true }).map(String).filter((f) => f.endsWith('.md')).map((f) => join(dir, f));
+  const real = realpathSync(dir);
+  if (real !== repo && !real.startsWith(`${repo}${sep}`)) throw new Error(`${relative(repo, dir)} links outside the repository; the runner does not run such a repository`);
+  if (seen.has(real)) return [];
+  seen.add(real);
+  const found = [];
+  for (const d of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, d.name);
+    const target = d.isSymbolicLink() ? realpathSync(path) : path;
+    if (d.isSymbolicLink() && target !== repo && !target.startsWith(`${repo}${sep}`)) throw new Error(`${relative(repo, path)} links outside the repository; the runner does not run such a repository`);
+    if (statSync(path).isDirectory()) found.push(...markdownUnder(repo, path, seen));
+    else if (d.name.toLowerCase().endsWith('.md')) found.push(path);
+  }
+  return found;
+}
+
+/** A Markdown file's front matter: the block between its first two `---` lines, after any BOM. */
+function frontMatter(text) {
+  return /^\uFEFF?\s*---[ \t]*\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? '';
 }
 
 /**
  * Refuse a checkout whose committed Claude Code settings hold more than tool
- * permissions, or whose skills or agents declare hooks in their front matter:
+ * permissions, or whose skills, agents or commands declare hooks in their
+ * front matter, or which links from there to outside the repository:
  * a run loads them, and they could run the repository's own command on the
  * maintainer's machine. Permissions are left as the team has them.
  */
@@ -86,10 +111,10 @@ export function refuseHooks(repo) {
     const extra = Object.keys(settings ?? {}).filter((k) => !SETTINGS_KEYS.has(k));
     if (extra.length) throw new Error(`${f} in the repository sets ${extra.join(', ')}, which a run would load on this machine; the runner runs a repository whose settings hold only permissions`);
   }
+  const root = realpathSync(repo);
   for (const d of FRONT_MATTER_DIRS) {
-    for (const file of markdownUnder(join(repo, d))) {
-      const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(file, 'utf8'))?.[1] ?? '';
-      if (/^hooks\s*:/m.test(front)) throw new Error(`${file.slice(repo.length + 1)} declares hooks in its front matter, which a run would execute on this machine; the runner does not run such a repository`);
+    for (const file of markdownUnder(root, join(root, d))) {
+      if (HOOKS_KEY.test(frontMatter(readFileSync(file, 'utf8')))) throw new Error(`${relative(root, file)} declares hooks in its front matter, which a run would execute on this machine; the runner does not run such a repository`);
     }
   }
 }
