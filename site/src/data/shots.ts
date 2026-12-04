@@ -48,7 +48,7 @@ export const shots = {
     kind: 'terminal',
     width: 1558,
     height: 972,
-    alt: 'A terminal running Claude Code, with a question from the agent-context skill. Four questions are named in a row: Changes, Ask first, Direction and Tools. The first is open: the repository has no contribution guide, CI or pull request template, so how should a change get in? The choices offered are "Branch + PR, human review", "Commit straight to main", "Leave it out for now", a line to type your own, and "Chat about this".',
+    alt: 'A terminal running Claude Code, with a question from the briefing skill. Four questions are named in a row: Changes, Ask first, Direction and Tools. The first is open: the repository has no contribution guide, CI or pull request template, so how should a change get in? The choices offered are "Branch + PR, human review", "Commit straight to main", "Leave it out for now", a line to type your own, and "Chat about this".',
     caption: 'The first of the four questions the agent asked about the sample repository.',
   },
   'terminal-proposal': {
