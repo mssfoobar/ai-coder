@@ -170,12 +170,15 @@ old names in the pack for now. The install then turns each old folder into its
 pointer and adds the new skill beside it, because each pointer requires its
 new skill. Other teams may take the old names from your pack through their own
 `uses` entry; while your pack keeps the old names, their next install still
-finds them.
+finds them. Change them to the new names when the kit removes the pointers:
+an install at a kit commit without them fails while your pack still names
+them. Then remove the pointers you installed (see the last section).
 
-A folder someone edited by hand is refused, by name. Copy out any edits you
-want to keep, then pass `--replace --skill <old name>` to overwrite only that
-folder; `--replace` alone overwrites every folder in the run whose content
-differs.
+A folder someone edited by hand is refused, by name, and the install writes
+nothing. Copy out any edits you want to keep, then pass
+`--replace --skill <old name>` to overwrite only that folder, and run the
+install again without those flags for the rest. `--replace` alone overwrites
+every folder in the run whose content differs.
 
 If you switch the pack to the new names now instead, delete each old folder
 and its entry in the install record, or two full skills with the same triggers
@@ -205,12 +208,21 @@ place of the old folders.
 
 ### Removing a pointer you have installed
 
-Nothing removes a pointer from your repository, even after the kit drops it:
-`aikit` never removes a skill. A pointer stays, and its old name keeps
-working, until you remove it. To remove one that `aikit` installed, take its
-name out of your pack, delete the folder, and delete its entry under `skills`
-in the install record. Until that entry is gone, `aikit skills sync --check`
-fails.
+Nothing removes a pointer from your repository by itself, even after the kit
+drops it: `aikit` never removes a skill. A pointer stays, and its old name
+keeps working, until you remove it.
+
+To remove one that `aikit` installed, take its name out of your pack, delete
+the folder, and delete its entry under `skills` in the install record. Until
+that entry is gone, `aikit skills sync --check` fails. If your pack takes all
+the kit's skills, or you install the kit's own pack (as a repository that
+`aikit init` made does), the next install brings the pointer back until the
+kit drops it, so remove it after that.
+
+To remove one that the open skills CLI installed, run its `remove` command in
+a shell with the npm settings from `aikit tool import`, at the version the
+import's lines use: `npx skills@<version> remove <old name>`. It removes the
+folder and its entry in `skills-lock.json`.
 
 ## What is in this repository
 

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { installPack, RECORD } from '../lib/install.mjs';
@@ -59,8 +59,10 @@ test('every commit the registry pins one of the kit\'s own skills to is in this 
   // of the branch that held that commit leaves the pin naming a commit main does not have: the
   // install then fails for everyone once the branch is deleted.
   const run = (...args) => spawnSync('git', args, { cwd: ROOT, env: GIT_ENV, encoding: 'utf8' });
-  if (run('rev-parse', '--is-inside-work-tree').stdout.trim() !== 'true' || run('rev-parse', '--is-shallow-repository').stdout.trim() !== 'false') {
-    t.skip('needs the kit\'s full git history');
+  // Not a copy of the kit's files inside some other repository, and not a shallow clone.
+  const top = run('rev-parse', '--show-toplevel').stdout.trim();
+  if (!top || realpathSync(top) !== realpathSync(ROOT) || run('rev-parse', '--is-shallow-repository').stdout.trim() !== 'false') {
+    t.skip('needs the kit\'s own git history, in full');
     return;
   }
   const registry = loadManifest(join(ROOT, 'registry', 'manifest.json'));

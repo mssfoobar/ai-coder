@@ -20,5 +20,6 @@ folder (`.agents/aikit-skills.json`, if there is one, names the pack).
 
 Tell the person that the old name may still be written in their own files: a
 line in `AGENTS.md` or `CLAUDE.md`, their pack (`agents/pack.json`), or their
-docs. They can change it to `briefing`. This folder stays until the kit removes
-the old names; the kit's README says when.
+docs. They can change it to `briefing`. The kit will drop the old names in a
+later change (its README says when), but this folder stays here until someone
+removes it.
