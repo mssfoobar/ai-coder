@@ -274,8 +274,9 @@ assessed application meets it; the line says how many do. A skipped item is
 not met.
 
 **Exceptions.** An item the files cannot show (for example a limit on agents
-set on the forge) can be recorded in `.ai-coder/minimum-exceptions.json`. The
-file is read only when it is committed:
+set on the forge) can be recorded in `.ai-coder/minimum-exceptions.json`. Only
+the copy committed at the assessed revision is read: a staged copy or local
+edits are not, and the command warns about them.
 
 ```json
 {
@@ -287,7 +288,8 @@ file is read only when it is committed:
 ```
 
 `kind` is `met-elsewhere` (with `where`) or `does-not-apply`. Every field but
-`where` is required, each on one line, and `date` is written `YYYY-MM-DD`.
+`where` is required, each on one line with no control characters, and `date`
+is written `YYYY-MM-DD`.
 An exception is printed in full beside its item. It never changes the item's
 verdict: the item reads "not met, with an exception", and the project passes
 "with an exception" only when every other item is met. Never write or change
