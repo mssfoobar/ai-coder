@@ -1,8 +1,8 @@
 {
   "name": "parcel-tracker-context",
-  "about": "Convert an existing system, first loop: assess, write AGENTS.md with agent-context, assess again in a new session. Each instruction is the sentence the site tells a team to type.",
+  "about": "Convert an existing system, first loop: assess, write AGENTS.md with the briefing skill, assess again in a new session. Each instruction is the sentence the site tells a team to type.",
   "sample": "parcel-tracker",
-  "kit": ["agent-readiness", "agent-context", "verify-changes"],
+  "kit": ["agent-readiness", "briefing", "cross-check"],
   "steps": [
     { "id": "assess-1", "kind": "assess", "instruction": "steps/1-assess.md" },
     { "id": "agents-md", "kind": "context", "instruction": "steps/2-agents-md.md" },

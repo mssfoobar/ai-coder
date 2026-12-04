@@ -14,7 +14,7 @@ export const ALLOWED_TOOLS = [
   // ask a developer to run it.
   'Bash(npm test:*)',
   // npx runs a tool at a pinned version, such as the OpenSpec CLI that
-  // specify-changes sets up. Like node, it reaches the network and runs code;
+  // go-no-go sets up. Like node, it reaches the network and runs code;
   // node is allowed already.
   'Bash(npx:*)',
   // A repository's one check command, as aikit init writes it: AGENTS.md

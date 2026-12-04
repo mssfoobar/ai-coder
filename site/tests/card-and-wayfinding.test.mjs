@@ -30,7 +30,7 @@ const ids = (html) => new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m
 const names = ['Preflight', 'Briefing', 'Cross-Check', 'Go/No-Go', 'SOPs'];
 const order = ['Preflight', 'Stage 1: Briefing', 'Stage 2: Cross-Check', 'Stage 3: Go/No-Go', 'Stage 4: SOPs'];
 const stopIds = ['preflight', 'briefing', 'cross-check', 'go-no-go', 'sops'];
-const skills = ['agent-readiness', 'agent-context', 'verify-changes', 'specify-changes', 'share-skills'];
+const skills = ['agent-readiness', 'briefing', 'cross-check', 'go-no-go', 'sops'];
 // Each stage page, its file in the build, and the name the rail and the strip mark as "here".
 const stagePages = [
   ['preflight.html', 'Preflight'],

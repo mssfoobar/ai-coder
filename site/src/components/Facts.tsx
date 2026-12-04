@@ -201,10 +201,10 @@ function withCode(text: string) {
 
 /**
  * A line the kit writes into a team's instructions file, quoted from the skill that writes it:
- * `ask-first` from agent-context, `specify` from specify-changes.
+ * `ask-first` from briefing, `specify` from go-no-go.
  */
 export function KitLine({ name }: { name: 'ask-first' | 'specify' }) {
-  const [text, skill] = name === 'ask-first' ? [quotes.askFirst, 'agent-context'] : [quotes.specifyLine, 'specify-changes'];
+  const [text, skill] = name === 'ask-first' ? [quotes.askFirst, 'briefing'] : [quotes.specifyLine, 'go-no-go'];
   return (
     <figure className="criterion">
       <blockquote>
@@ -217,10 +217,10 @@ export function KitLine({ name }: { name: 'ask-first' | 'specify' }) {
   );
 }
 
-/** The version of OpenSpec that specify-changes pins. */
+/** The version of OpenSpec that go-no-go pins. */
 export const OpenSpecVersion = () => <>{quotes.openspec}</>;
 
-/** What a team gives another team to pass a skill on, as share-skills words it. */
+/** What a team gives another team to pass a skill on, as sops words it. */
 export function PassOn({ part }: { part: 'uses' | 'install' }) {
   return part === 'uses' ? (
     <div className="prose-code">

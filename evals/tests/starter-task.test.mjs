@@ -92,9 +92,9 @@ test('check-wired leaves the checkout as it was', (t) => {
 
 function kitPack(t) {
   const real = (n) => readFileSync(join(ROOT, 'agents', 'skills', n, 'SKILL.md'), 'utf8');
-  const repo = sourceRepo(t, { 'skills/agent-context/SKILL.md': real('agent-context'), 'skills/specify-changes/SKILL.md': real('specify-changes') }, 'kit-');
+  const repo = sourceRepo(t, { 'skills/briefing/SKILL.md': real('briefing'), 'skills/go-no-go/SKILL.md': real('go-no-go') }, 'kit-');
   const file = join(scratchDir(t, 'pack-'), 'pack.json');
-  writeFileSync(file, json({ version: 2, name: 'kit', registry: 'https://github.com/acme/kit.git', skills: ['agent-context', 'specify-changes'].map((name) => ({ name, kind: 'own', source: repo.url, commit: repo.first, path: `skills/${name}`, licence: 'MIT' })) }));
+  writeFileSync(file, json({ version: 2, name: 'kit', registry: 'https://github.com/acme/kit.git', skills: ['briefing', 'go-no-go'].map((name) => ({ name, kind: 'own', source: repo.url, commit: repo.first, path: `skills/${name}`, licence: 'MIT' })) }));
   return file;
 }
 

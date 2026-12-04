@@ -129,14 +129,14 @@ test('an agent that ignores the skill fails the task after it', async (t) => {
 test('team skills are the committed skill folders, the kit\'s left out', (t) => {
   const repo = join(scratch(t), 'repo');
   buildSample(SAMPLE, repo);
-  for (const d of ['.claude/skills/share-skills', '.claude/skills/parcels-x', '.agents/skills/parcels-y']) {
+  for (const d of ['.claude/skills/sops', '.claude/skills/parcels-x', '.agents/skills/parcels-y']) {
     mkdirSync(join(repo, d), { recursive: true });
     writeFileSync(join(repo, d, 'SKILL.md'), '---\nname: x\n---\n');
   }
-  assert.deepEqual(teamSkills(repo, ['share-skills']), [], 'uncommitted skills do not count');
+  assert.deepEqual(teamSkills(repo, ['sops']), [], 'uncommitted skills do not count');
   git(repo, ['add', '-A']);
   git(repo, ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'skills']);
-  assert.deepEqual(teamSkills(repo, ['share-skills']), ['.agents/skills/parcels-y', '.claude/skills/parcels-x']);
+  assert.deepEqual(teamSkills(repo, ['sops']), ['.agents/skills/parcels-y', '.claude/skills/parcels-x']);
 });
 
 test('front matter: plain, quoted and folded values', () => {
@@ -281,6 +281,6 @@ test('only main crosses: untracked files and other refs are gone, the installed 
   });
   const base = join(work, 'run', 'after-base', CASE.sample);
   assert.equal(git(base, ['for-each-ref', '--format=%(refname)']), 'refs/heads/main');
-  assert.ok(existsSync(join(base, '.claude', 'skills', 'share-skills', 'SKILL.md')), 'the installed kit stays');
+  assert.ok(existsSync(join(base, '.claude', 'skills', 'sops', 'SKILL.md')), 'the installed kit stays');
   assert.equal(r.after[0].pass, true);
 });

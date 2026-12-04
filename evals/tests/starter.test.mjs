@@ -23,13 +23,13 @@ const LIMIT = { timeout: 180_000 };
 
 function kitPack(t) {
   const real = (n) => readFileSync(join(ROOT, 'agents', 'skills', n, 'SKILL.md'), 'utf8');
-  const repo = sourceRepo(t, { 'skills/agent-context/SKILL.md': real('agent-context'), 'skills/specify-changes/SKILL.md': real('specify-changes'),
+  const repo = sourceRepo(t, { 'skills/briefing/SKILL.md': real('briefing'), 'skills/go-no-go/SKILL.md': real('go-no-go'),
     // Code, as the kit's real skills hold: the assessment then takes the repository as one application at its root.
-    'skills/agent-context/scripts/helper.mjs': 'export const helper = () => 1;\n' }, 'kit-');
+    'skills/briefing/scripts/helper.mjs': 'export const helper = () => 1;\n' }, 'kit-');
   const dir = mkdtempSync(join(tmpdir(), 'starter-pack-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const file = join(dir, 'pack.json');
-  writeFileSync(file, json({ version: 2, name: 'kit', registry: 'https://github.com/acme/kit.git', skills: ['agent-context', 'specify-changes'].map((name) => ({ name, kind: 'own', source: repo.url, commit: repo.first, path: `skills/${name}`, licence: 'MIT' })) }));
+  writeFileSync(file, json({ version: 2, name: 'kit', registry: 'https://github.com/acme/kit.git', skills: ['briefing', 'go-no-go'].map((name) => ({ name, kind: 'own', source: repo.url, commit: repo.first, path: `skills/${name}`, licence: 'MIT' })) }));
   return file;
 }
 

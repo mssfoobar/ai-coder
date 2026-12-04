@@ -191,11 +191,14 @@ asks nothing, and a missing `--purpose` is a usage error.
 
 It installs the kit's pack (`registry/manifest.json`, or `--pack`) exactly as
 `skills install` does, with the same checks, so the scanner must be installed.
+It leaves out the folders kept at renamed skills' old names (a skill whose
+`SKILL.md` has `metadata.renamed-to`): they are there for repositories that
+already have the old names, and a new repository has none.
 Then it writes these files from `cli/templates/init/`:
 
 | File | What it is for |
 | --- | --- |
-| `AGENTS.md` | How agents and people work here. Its first two rules are read from the installed `agent-context` and `specify-changes` skills, never retyped |
+| `AGENTS.md` | How agents and people work here. Its first two rules are read from the installed `briefing` and `go-no-go` skills, never retyped |
 | `CLAUDE.md` | One line, `@AGENTS.md`, so Claude Code reads `AGENTS.md` too |
 | `README.md` | The name, the purpose, the owner, where the templates are, and what to do next |
 | `.gitignore` | Keeps `.env` files and personal agent settings out of commits |
@@ -205,12 +208,12 @@ Then it writes these files from `cli/templates/init/`:
 | Work-item template | Who asked, the outcome, how we will know it is done. `.github/ISSUE_TEMPLATE/work-item.md`, or `docs/work-item-template.md` |
 | `.github/workflows/check.yml` and `.github/dependabot.yml` | GitHub only: CI runs `./check` on every pull request and on `main`, with its action pinned by commit, and Dependabot keeps that pin current. With `--forge none`, point your own CI at `./check` |
 
-Then it runs OpenSpec's set-up exactly as the installed `specify-changes`
+Then it runs OpenSpec's set-up exactly as the installed `go-no-go`
 skill gives it, at the version that skill pins. OpenSpec records the project
 in your OpenSpec data folder; usage counts are off for init's own run
 (`OPENSPEC_TELEMETRY=0`), and whether they stay off is the team's call.
 `--no-openspec` skips it, for a machine with no npm registry; the
-`specify-changes` skill sets it up later. `AIKIT_NPX` names another `npx`.
+`go-no-go` skill sets it up later. `AIKIT_NPX` names another `npx`.
 
 It ends with one commit made with your own git identity. With none set, the
 files stay staged and it says so. When a step before the commit fails, it

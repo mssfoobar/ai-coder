@@ -1,8 +1,8 @@
 {
   "name": "parcel-tracker-specify",
-  "about": "Does stage 3 (Specify) change how agents work? The tasks run on the converted sample before the specify set-up step (AGENTS.md only) and after it, from one convert run. The API change must wait with a valid specification; the plain bug fix, the control, must get none.",
+  "about": "Does stage 3 (Go/No-Go) change how agents work? The tasks run on the converted sample before the specify set-up step (AGENTS.md only) and after it, from one convert run. The API change must wait with a valid specification; the plain bug fix, the control, must get none.",
   "sample": "parcel-tracker",
-  "kit": ["agent-readiness", "agent-context", "verify-changes", "specify-changes"],
+  "kit": ["agent-readiness", "briefing", "cross-check", "go-no-go"],
   "convert": "parcel-tracker-specify-setup",
   "before": "agents-md",
   "tasks": [

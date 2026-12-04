@@ -1,6 +1,6 @@
 // `aikit init`: a new repository with the kit set up and no stack chosen.
 // The pack comes from a scratch repository holding the kit's real
-// agent-context and specify-changes skills, scanned by the fake scanner.
+// briefing and go-no-go skills, scanned by the fake scanner.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
@@ -22,15 +22,15 @@ const FAKE_NPX = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'fake
 const INIT_FILES = initFiles('github');
 
 // A pack of three own skills: the kit's two that init reads its lines from, and one more.
-function kitPack(t, { context = real('agent-context'), specify = real('specify-changes') } = {}) {
+function kitPack(t, { context = real('briefing'), specify = real('go-no-go') } = {}) {
   const repo = sourceRepo(t, {
-    'skills/agent-context/SKILL.md': context,
-    'skills/specify-changes/SKILL.md': specify,
-    'skills/verify-changes/SKILL.md': skillMd('verify-changes'),
+    'skills/briefing/SKILL.md': context,
+    'skills/go-no-go/SKILL.md': specify,
+    'skills/cross-check/SKILL.md': skillMd('cross-check'),
   }, 'kit-');
   const pack = {
     version: 2, name: 'kit', registry: 'https://github.com/acme/kit.git',
-    skills: ['agent-context', 'specify-changes', 'verify-changes'].map((name) => ({ name, kind: 'own', source: repo.url, commit: repo.first, path: `skills/${name}`, licence: 'MIT' })),
+    skills: ['briefing', 'go-no-go', 'cross-check'].map((name) => ({ name, kind: 'own', source: repo.url, commit: repo.first, path: `skills/${name}`, licence: 'MIT' })),
   };
   const file = join(scratch(t, 'pack-'), 'pack.json');
   writeFileSync(file, json(pack));
@@ -45,15 +45,15 @@ const tracked = (dir) => git(dir, 'ls-files').split('\n').filter(Boolean);
 const cli = (args, opts = {}) => spawnSync(process.execPath, [AIKIT, ...args], { encoding: 'utf8', env: { ...ENV, AIKIT_SCANNER: FAKE_SCANNER, AIKIT_NPX: FAKE_NPX }, ...opts });
 
 test('the two lines init writes are still where it reads them in the kit\'s own skills', () => {
-  const lines = kitLines({ context: real('agent-context'), specify: real('specify-changes') });
+  const lines = kitLines({ context: real('briefing'), specify: real('go-no-go') });
   assert.match(lines.askFirst, /^Ask before changing anything others depend on/);
-  assert.match(lines.specifyLine, /^Before changing a public contract.*`specify-changes`/);
+  assert.match(lines.specifyLine, /^Before changing a public contract.*`go-no-go`/);
   assert.doesNotMatch(lines.askFirst + lines.specifyLine, /\n|> /);
 });
 
 test('a missing line is an error that names the skill and the marker', () => {
-  assert.throws(() => kitLines({ context: skillMd('agent-context'), specify: real('specify-changes') }), /agent-context.*write this sentence as it stands/);
-  assert.throws(() => kitLines({ context: real('agent-context'), specify: skillMd('specify-changes') }), /specify-changes.*one line in the instructions file/);
+  assert.throws(() => kitLines({ context: skillMd('briefing'), specify: real('go-no-go') }), /briefing.*write this sentence as it stands/);
+  assert.throws(() => kitLines({ context: real('briefing'), specify: skillMd('go-no-go') }), /go-no-go.*one line in the instructions file/);
 });
 
 test('makes a repository on main with the files, the pack installed and one commit', LIMIT, (t) => {
@@ -64,7 +64,7 @@ test('makes a repository on main with the files, the pack installed and one comm
   assert.equal(git(dir, 'status', '--porcelain'), '');
   const files = tracked(dir);
   for (const f of INIT_FILES) assert.ok(files.includes(f), `${f} is committed`);
-  for (const s of ['agent-context', 'specify-changes', 'verify-changes']) assert.ok(files.includes(`.agents/skills/${s}/SKILL.md`), `${s} is installed and committed`);
+  for (const s of ['briefing', 'go-no-go', 'cross-check']) assert.ok(files.includes(`.agents/skills/${s}/SKILL.md`), `${s} is installed and committed`);
   assert.ok(files.includes(`.agents/${RECORD}`));
   assert.ok(files.includes('.claude/skills'), 'Claude Code\'s link is committed');
   assert.equal(readlinkSync(join(dir, '.claude', 'skills')), '../.agents/skills');
@@ -78,18 +78,59 @@ test('makes a repository on main with the files, the pack installed and one comm
 test('AGENTS.md holds the purpose, the two kit lines read from the installed skills, and ./check', LIMIT, (t) => {
   const { dir } = init(t);
   const agents = readFileSync(join(dir, 'AGENTS.md'), 'utf8');
-  const lines = kitLines({ context: real('agent-context'), specify: real('specify-changes') });
+  const lines = kitLines({ context: real('briefing'), specify: real('go-no-go') });
   assert.ok(agents.includes('A tool that sorts recipes by cooking time.'));
   assert.ok(agents.includes(`- ${lines.askFirst}\n`));
   assert.ok(agents.includes(`- ${lines.specifyLine}\n`));
   assert.match(agents, /`\.\/check`/);
-  assert.match(agents, /verify-changes/);
+  assert.match(agents, /run the `cross-check` skill/);
+  assert.doesNotMatch(agents, /verify-changes|specify-changes|agent-context/);
   assert.doesNotMatch(agents, /\{\{|\}\}/);
   assert.equal(readFileSync(join(dir, 'CLAUDE.md'), 'utf8'), '@AGENTS.md\n');
 });
 
+test('init installs no skill whose SKILL.md says it was renamed: a new repository gets no pointers', LIMIT, (t) => {
+  // The kit's own pointers, beside the skills they name, as the registry lists them.
+  const pointers = { 'agent-context': 'briefing', 'specify-changes': 'go-no-go', 'verify-changes': 'cross-check' };
+  const repo = sourceRepo(t, {
+    'skills/briefing/SKILL.md': real('briefing'),
+    'skills/go-no-go/SKILL.md': real('go-no-go'),
+    'skills/cross-check/SKILL.md': skillMd('cross-check'),
+    ...Object.fromEntries(Object.keys(pointers).map((old) => [`skills/${old}/SKILL.md`, real(old)])),
+  }, 'kit-');
+  const entry = (name, more = {}) => ({ name, kind: 'own', source: repo.url, commit: repo.first, path: `skills/${name}`, licence: 'MIT', ...more });
+  const packFile = join(scratch(t, 'pack-'), 'pack.json');
+  writeFileSync(packFile, json({ version: 3, name: 'kit', registry: 'https://github.com/acme/kit.git', skills: [
+    ...Object.entries(pointers).map(([old, now]) => entry(old, { requires: [now] })),
+    entry('briefing'), entry('go-no-go'), entry('cross-check'),
+  ] }));
+  const dir = join(scratch(t, 'parent-'), 'x');
+  const r = initRepo({ dir, purpose: 'p', packFile, scanner: FAKE_SCANNER, npx: FAKE_NPX, env: ENV });
+  assert.deepEqual(r.skills.map((s) => s.name).sort(), ['briefing', 'cross-check', 'go-no-go']);
+  const installed = readdirSync(join(dir, '.agents', 'skills')).filter((n) => !n.startsWith('openspec-') && !n.startsWith('.'));
+  assert.deepEqual(installed.sort(), ['briefing', 'cross-check', 'go-no-go']);
+  for (const name of installed) assert.doesNotMatch(readFileSync(join(dir, '.agents', 'skills', name, 'SKILL.md'), 'utf8'), /renamed-to:/, name);
+  const record = JSON.parse(readFileSync(join(dir, '.agents', RECORD), 'utf8'));
+  assert.deepEqual(Object.keys(record.skills).sort(), ['briefing', 'cross-check', 'go-no-go']);
+});
+
+test('a pack from before the rename stops init with a message that names the old skill and the pin to move', LIMIT, (t) => {
+  const repo = sourceRepo(t, { 'skills/agent-context/SKILL.md': skillMd('agent-context'), 'skills/specify-changes/SKILL.md': skillMd('specify-changes') }, 'kit-');
+  const packFile = join(scratch(t, 'pack-'), 'pack.json');
+  writeFileSync(packFile, json({ version: 2, name: 'old-kit', registry: 'https://github.com/acme/kit.git', skills: ['agent-context', 'specify-changes'].map((name) => ({ name, kind: 'own', source: repo.url, commit: repo.first, path: `skills/${name}`, licence: 'MIT' })) }));
+  const dir = join(scratch(t, 'parent-'), 'x');
+  assert.throws(() => initRepo({ dir, purpose: 'p', packFile, scanner: FAKE_SCANNER, npx: FAKE_NPX, env: ENV }), (error) => {
+    assert.match(error.message, /no briefing skill/);
+    assert.match(error.message, /agent-context/);
+    assert.match(error.message, /pack old-kit/);
+    assert.match(error.message, /pin/);
+    return true;
+  });
+  assert.equal(existsSync(dir), false, 'nothing is left behind');
+});
+
 test('the lines come from the pack\'s skills, not from this repository', LIMIT, (t) => {
-  const context = real('agent-context').replace('Otherwise, just\n> do it.', 'Otherwise, go ahead.');
+  const context = real('briefing').replace('Otherwise, just\n> do it.', 'Otherwise, go ahead.');
   const dir = join(scratch(t, 'parent-'), 'x');
   initRepo({ dir, purpose: 'p', packFile: kitPack(t, { context }), scanner: FAKE_SCANNER, npx: FAKE_NPX, env: ENV });
   assert.match(readFileSync(join(dir, 'AGENTS.md'), 'utf8'), /Otherwise, go ahead\./);
@@ -278,10 +319,10 @@ test('.claude/settings.json denies reading any .env file and asks before git pus
   assert.deepEqual(settings.permissions.ask, ['Bash(git push:*)']);
 });
 
-test('OpenSpec runs at the version the installed specify-changes pins, as the skill gives it, with usage counts off', LIMIT, (t) => {
+test('OpenSpec runs at the version the installed go-no-go pins, as the skill gives it, with usage counts off', LIMIT, (t) => {
   const log = join(scratch(t, 'log-'), 'npx.jsonl');
   const { dir, r } = init(t, { env: { ...ENV, FAKE_OPENSPEC_LOG: log } });
-  const pin = openspecPin(real('specify-changes'));
+  const pin = openspecPin(real('go-no-go'));
   assert.equal(r.openspec, pin);
   const [call] = readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   assert.deepEqual(call.args, ['-y', `@fission-ai/openspec@${pin}`, 'init', '--tools', 'claude', '--scope', 'project', '--profile', 'core', '--no-animation']);
@@ -304,8 +345,8 @@ test('--no-openspec skips it; a failing OpenSpec set-up leaves nothing behind', 
 });
 
 test('the OpenSpec pin is read from the skill; a skill that drops it is an error', () => {
-  assert.match(openspecPin(real('specify-changes')), /^\d+\.\d+\.\d+$/);
-  assert.throws(() => openspecPin(skillMd('specify-changes')), /no longer pins/);
+  assert.match(openspecPin(real('go-no-go')), /^\d+\.\d+\.\d+$/);
+  assert.throws(() => openspecPin(skillMd('go-no-go')), /no longer pins/);
 });
 
 test('on a terminal, init asks for purpose, forge and owner in that order, skipping what a flag gave', async () => {

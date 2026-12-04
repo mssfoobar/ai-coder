@@ -101,7 +101,7 @@ export function skillFacts(root) {
       tests: existsSync(join(dir, name, 'tests')),
     };
   }
-  for (const needed of ['agent-readiness', 'agent-context', 'verify-changes', 'specify-changes', 'share-skills']) {
+  for (const needed of ['agent-readiness', 'briefing', 'cross-check', 'go-no-go', 'sops']) {
     if (!skills[needed]) throw new FactError(`kit-facts: agents/skills/${needed}/SKILL.md is missing`);
   }
   // The status and the note must agree: the map shows the status, the assess page the note.
@@ -192,9 +192,9 @@ function blockHolding(root, path, language, text) {
  * team tells another team to pass a skill on, and the example skill of the Share test case.
  */
 export function quoteFacts(root) {
-  const context = 'agents/skills/agent-context/SKILL.md';
-  const specify = 'agents/skills/specify-changes/SKILL.md';
-  const share = 'agents/skills/share-skills/SKILL.md';
+  const context = 'agents/skills/briefing/SKILL.md';
+  const specify = 'agents/skills/go-no-go/SKILL.md';
+  const share = 'agents/skills/sops/SKILL.md';
   const example = 'evals/cases/parcel-tracker-share-write/solution/parcels-add-status/SKILL.md';
   const openspec = /@fission-ai\/openspec@(\d+\.\d+\.\d+)/.exec(readSource(root, specify))?.[1];
   if (!openspec) throw new FactError(`kit-facts: ${specify} no longer pins @fission-ai/openspec to a version`);

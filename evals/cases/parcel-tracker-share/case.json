@@ -1,8 +1,8 @@
 {
   "name": "parcel-tracker-share",
-  "about": "Does a team's skill make a fresh agent do its job the team's way? A cold task (add a parcel status) runs on the sample with no skill, then parcel-tracker-share-write writes the team's skill from its answers with share-skills, then the same task runs in a new session on the result. The hidden test checks the behaviour and the team's rules (changelog line, minor version, README); without the skill the task must fail.",
+  "about": "Does a team's skill make a fresh agent do its job the team's way? A cold task (add a parcel status) runs on the sample with no skill, then parcel-tracker-share-write writes the team's skill from its answers with the sops skill, then the same task runs in a new session on the result. The hidden test checks the behaviour and the team's rules (changelog line, minor version, README); without the skill the task must fail.",
   "sample": "parcel-tracker",
-  "kit": ["share-skills", "skill-creator"],
+  "kit": ["sops", "skill-creator"],
   "convert": "parcel-tracker-share-write",
   "tasks": [
     {

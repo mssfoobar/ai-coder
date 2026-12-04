@@ -1,4 +1,4 @@
-# specify-changes
+# go-no-go
 
 A skill that writes a risky change down as a short specification and waits
 for a person's yes before any code. A small change gets none.
@@ -14,7 +14,7 @@ for a person's yes before any code. A small change gets none.
 4. **Stops** for a yes on the file. Then a failing test for each example, the
    code, and the change archived into the living specifications.
 
-It builds on the ask-first rule that `agent-context` writes: where that rule
+It builds on the ask-first rule that `briefing` writes: where that rule
 stops the agent to ask, this skill makes it ask with a file. OpenSpec also
 records the project in your OpenSpec data folder, outside the repository.
 

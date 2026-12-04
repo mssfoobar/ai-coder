@@ -55,7 +55,7 @@ function specRoot(t, drop = []) {
 }
 
 test('the grader runs the OpenSpec version the skill pins', () => {
-  assert.equal(skillPin(join(ROOT, 'agents', 'skills', 'specify-changes')), OPENSPEC_VERSION);
+  assert.equal(skillPin(join(ROOT, 'agents', 'skills', 'go-no-go')), OPENSPEC_VERSION);
 });
 
 test('the pinned CLI accepts the known-good change and refuses one with no spec delta, or none at all', (t) => {

@@ -25,13 +25,13 @@ this stage deals with:
 
 ## Before you start {#before}
 
-This page uses one more skill from the kit, `agent-context`. Copy it into your repository now, the
+This page uses one more skill from the kit, `briefing`. Copy it into your repository now, the
 same way you copied the assessment. The commands below download the kit to a temporary folder and
 copy the skill's folder into `.claude/skills/`. Run them from the root of your repository. They're
 written for Claude Code, so for another agent, copy the folder to the place the
 [Preflight page](/preflight#install) names.
 
-<InstallBlock skills={['agent-context']} />
+<InstallBlock skills={['briefing']} />
 
 ### One folder for every agent's skills {#skills-folder}
 
@@ -48,7 +48,7 @@ link out as a link only with Developer Mode on and `git config core.symlinks tru
 
 `AGENTS.md` is a file at the root of your repository that holds your team's instructions for AI
 agents. An agent reads it at the start of every task, which makes it the right home for the rules
-that always apply. You could write it by hand. What the kit's `agent-context` skill adds is
+that always apply. You could write it by hand. What the kit's `briefing` skill adds is
 discipline about what goes in, and the habit of asking you instead of guessing. Give your agent this
 request:
 
@@ -108,7 +108,7 @@ its place the file has a link to where that fact is kept.
 ### Where the other rules go {#where}
 
 Not every rule belongs in the root file. A rule that matters only inside one folder goes in that
-folder's own `AGENTS.md`, and the steps of one kind of job go in a skill. The `agent-context` skill
+folder's own `AGENTS.md`, and the steps of one kind of job go in a skill. The `briefing` skill
 proposes which of these places a new rule goes in, and waits for your yes. What differs between
 them is when the agent reads each:
 

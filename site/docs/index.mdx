@@ -118,7 +118,7 @@ in <Runs of="conventions.asks.after" /> runs in the table, and in only <Runs of=
 the other run it asked without having written one. Written rules shift the odds
 a long way, but they don't turn an agent into something you can leave unattended, and that's the
 reason stage 2 puts a second reader on every change. That second reader is also the part we can't
-give you a number for. None of our test runs grades `verify-changes` yet, which is why the table has
+give you a number for. None of our test runs grades `cross-check` yet, which is why the table has
 no rows for stage 2.
 
 The assessment has limits of its own. <WhileBeta>It's in beta, and we haven't yet measured how consistently two runs judge the same repository, so treat a surprising verdict as a prompt to look for yourself.</WhileBeta> Nothing
@@ -144,8 +144,8 @@ say yes. That wasn't always true. In an earlier version it asked before writing 
 answer. We reworded the skills, and it has asked before writing in
 <Runs of="askedFirst.writing" /> runs since.
 
-Two skills commit as they work, without asking. `verify-changes` commits the change and each round
-of its fixes, because its reviewers read commits. `share-skills` commits a new skill and its pack
+Two skills commit as they work, without asking. `cross-check` commits the change and each round
+of its fixes, because its reviewers read commits. `sops` commits a new skill and its pack
 entry on a new branch, so that it can test the skill.
 
 Put together, this is the path of a change once the first three stages are in place:

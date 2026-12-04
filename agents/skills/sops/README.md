@@ -1,6 +1,6 @@
-# share-skills
+# sops
 
-Stage 4 of AI Coder, Share: a team turns one job it repeats into a skill, tests
+Stage 4 of AI Coder, SOPs: a team turns one job it repeats into a skill, tests
 it in a fresh session, and lists it in its pack (`agents/pack.json`) so other
 teams can take it at a pinned commit.
 

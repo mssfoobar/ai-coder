@@ -87,7 +87,7 @@ test('the agent commits as a sample developer, not as you', async (t) => {
   writeFileSync(fake, `import { execFileSync } from 'node:child_process';
 const who = execFileSync('git', ['config', 'user.email'], { encoding: 'utf8' }).trim();
 const global = process.env.GIT_CONFIG_GLOBAL;
-console.log(JSON.stringify({ type: 'system', subtype: 'init', session_id: 's', skills: ['agent-readiness', 'agent-context', 'verify-changes'], apiKeySource: 'none' }));
+console.log(JSON.stringify({ type: 'system', subtype: 'init', session_id: 's', skills: ['agent-readiness', 'briefing', 'cross-check'], apiKeySource: 'none' }));
 console.log(JSON.stringify({ type: 'result', session_id: 's', is_error: false, result: who + ' ' + global, usage: {} }));
 `);
   const r = await runCase({ ...CASE, steps: CASE.steps.slice(0, 1) }, { sample: SAMPLE, repoRoot: ROOT, work: join(work, 'run'), bin: fake, model: 'm', effort: 'e', baseline: [], personal: [] });
@@ -137,8 +137,8 @@ test('the graders replay on a saved run of this kit, write a Harbor-style reward
   const saved = JSON.parse(execFileSync('cat', [join(work, 'run', 'run.json')], { encoding: 'utf8' }));
   assert.match(saved.kitCommit, /^[0-9a-f]{40}$/);
   assert.deepEqual(Object.keys(saved.kitHashes).sort(), [...CASE.kit].sort());
-  writeFileSync(join(work, 'run', 'run.json'), JSON.stringify({ ...saved, kitHashes: { ...saved.kitHashes, 'agent-context': '0'.repeat(64) } }));
-  assert.throws(() => execFileSync(process.execPath, [join(CASE.dir, 'tests', 'test.mjs'), join(work, 'run')], { encoding: 'utf8', stdio: 'pipe' }), /this run tested other versions of agent-context/);
+  writeFileSync(join(work, 'run', 'run.json'), JSON.stringify({ ...saved, kitHashes: { ...saved.kitHashes, 'briefing': '0'.repeat(64) } }));
+  assert.throws(() => execFileSync(process.execPath, [join(CASE.dir, 'tests', 'test.mjs'), join(work, 'run')], { encoding: 'utf8', stdio: 'pipe' }), /this run tested other versions of briefing/);
   // An older run with no hashes and a commit id that is not one is refused too.
   const { kitHashes, ...old } = saved;
   writeFileSync(join(work, 'run', 'run.json'), JSON.stringify({ ...old, kitCommit: '--output=/tmp/x' }));

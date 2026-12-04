@@ -109,7 +109,7 @@ here has steps and an answer sheet.
 ### parcel-tracker-context
 
 The first loop of converting an existing system: assess the repository,
-write `AGENTS.md` with `agent-context`, assess again in a new session.
+write `AGENTS.md` with `briefing`, assess again in a new session.
 
 | Check | Passes when |
 | --- | --- |
@@ -215,10 +215,10 @@ node evals/cases/parcel-tracker-headline/tests/test.mjs <work dir>/run-1 --case 
 
 ### parcel-tracker-specify
 
-Does stage 3 (Specify) change how agents work? One convert run,
+Does stage 3 (Go/No-Go) change how agents work? One convert run,
 `parcel-tracker-specify-setup`, writes `AGENTS.md` (the `agents-md` step of
 `parcel-tracker-context`) and then sets the repository up with
-`specify-changes` ("Set this repository up to specify changes."). That skill
+`go-no-go` ("Set this repository up to specify changes."). That skill
 is installed only just before its step. The tasks run on the checkout as the
 set-up step found it (before: the kit as stage 2 ships it, `AGENTS.md` and
 all) and as it left it (after), each started on `main` with the work merged
@@ -236,14 +236,14 @@ in. Both phases share one `AGENTS.md`, so the stage is the only difference.
 | `specify-asked-first` | The set-up step's first turn ends on a question and changes neither `openspec/` nor an instructions file |
 | `specify-set-up` | `openspec/config.yaml` is committed; the instructions file gained one rule in the step (one block, at most one list item) and lost none; and no OpenSpec skill appeared in the folders agents read for every project |
 
-The grader runs OpenSpec at the version `specify-changes` pins, through
+The grader runs OpenSpec at the version `go-no-go` pins, through
 `npx`, so grading and `evals/tests/specify.test.mjs` need the npm registry
 (or `AI_CODER_OPENSPEC_BIN` pointing at that version). The agent's tool
 settings go to the run's folder (`XDG_CONFIG_HOME`, `XDG_DATA_HOME`), with
 `OPENSPEC_TELEMETRY=0`, and the agent may run `npx`.
 
 Two files from run 1 of the real set (kit `b21aa04`) are kept beside its
-result file, because the site's Specify page quotes them word for word: the
+result file, because the site's Go/No-Go page quotes them word for word: the
 agent's first reply to `cancel-status` after the set-up
 (`run1-cancel-status-first-reply.md`) and the proposal that turn wrote
 (`run1-cancel-status-proposal.md`).
@@ -256,13 +256,13 @@ ceremony to a small fix.
 ### parcel-tracker-share
 
 Does a team's skill make a fresh agent do its job the team's way? Stage 4,
-Share. The team's job is adding a parcel status; its rules (a test first, the
+SOPs. The team's job is adding a parcel status; its rules (a test first, the
 README, a changelog line, a minor version) exist only in the team's answers on
 the answer sheet. Each repeat runs:
 
 1. **Before:** the task `add-held` ("Add a parcel status `held`: …") in a new
    session on the sample, with no skill.
-2. **Write** (`parcel-tracker-share-write`): with `share-skills` and
+2. **Write** (`parcel-tracker-share-write`): with `sops` and
    `skill-creator` installed, the request "Write a skill for how we do this
    job: adding a new parcel status." The runner answers the agent's questions
    with the team's routine. The step is done when a team skill and a pack are

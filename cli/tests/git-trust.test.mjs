@@ -97,7 +97,7 @@ test('init refuses a .git it did not make whose config names a program, and runs
   const p = plant(t);
   // The kit's own two skills that init reads its lines from, so init gets as far as its commit.
   const real = (name) => readFileSync(join(import.meta.dirname, '..', '..', 'agents', 'skills', name, 'SKILL.md'), 'utf8');
-  const names = ['agent-context', 'specify-changes'];
+  const names = ['briefing', 'go-no-go'];
   const pack = sourceRepo(t, Object.fromEntries(names.map((n) => [`skills/${n}/SKILL.md`, real(n)])), 'kit-');
   const packFile = join(scratch(t, 'pack-'), 'pack.json');
   writeFileSync(packFile, json({ version: 2, name: 'kit', registry: 'https://github.com/acme/kit.git', skills: names.map((name) => ({ name, kind: 'own', source: pack.url, commit: pack.first, path: `skills/${name}`, licence: 'MIT' })) }));
