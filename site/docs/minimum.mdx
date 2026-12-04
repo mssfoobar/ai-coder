@@ -1,0 +1,111 @@
+---
+slug: /minimum
+title: Is your project on AI Coder?
+sidebar_label: On AI Coder
+---
+
+import Note from '@site/src/components/Note';
+import Say from '@site/src/components/Say';
+
+# Is your project on AI Coder?
+
+A project is on AI Coder when its repository shows six things that an agent needs before it can
+work there safely. Most of them are a file or two to write and commit; tests take longer if the
+project has none yet. The check reads only the files git tracks. It needs no network, and anyone who runs it on the same
+commit should get the same answer.
+
+## The six items {#items}
+
+| What the repository shows | Why an agent needs it | Item |
+| --- | --- | --- |
+| Instructions for agents: an `AGENTS.md` at the root, or a `CLAUDE.md`, that says how to run the checks and how work is done here | Without it, the agent guesses at your commands and your rules | `agents_md` |
+| Tests that run with one command | The agent checks its own work by running them, and repeats until they pass | `tests_runnable` |
+| A named owner: a `CODEOWNERS` file, a `MAINTAINERS` file, or a team and how to reach it in the README | The agent's change needs a reviewer, and its questions need a person | `ownership_documented` |
+| Secrets kept out: `.gitignore` keeps `.env` files out, a secret scanner in a commit hook or in CI fails on a finding, or secrets reach the code by reference | An agent commits what it sees in the working tree | `secrets_kept_out` |
+| Limits on agents: committed settings that stop an agent doing some things, such as deny rules in `.claude/settings.json` or a hook that blocks a push to `main` | The limits hold even when the agent is wrong | `agent_sandboxing` |
+| Where a person decides: at least one kind of change that a person must approve before it merges, named in `AGENTS.md` or a document it links to | An agent can stop at that point only if the repository says where it is | `risk_scaled_approval` |
+
+Each item is a criterion of the [assessment](/assess), decided by the same rules. One application
+with tests is enough for the second item, and the result says how many have them.
+
+The check leaves two things out: tests running in CI on every change, and an independent review of
+every change. Files alone can't show either, because both live on the service that hosts your
+repository, so a project can be on AI Coder without them. The full assessment asks about both.
+
+## Run the check {#run}
+
+The check is part of the assessment skill. If your repository doesn't have it yet, copy it in as
+[step 1 of Assess](/assess#install) shows. Then start a new session with your agent, one that
+didn't make your latest fixes, and ask:
+
+<Say>Check whether this repository is on AI Coder.</Say>
+
+The agent first proposes a scope and waits for your answer. The usual one, with no hosted system,
+is right here, since none of the six items needs a network. It then decides each item and prints
+the result. This one is from our test sample:
+
+```text
+on AI Coder: not yet (2 of 6 items met)
+- AGENTS.md (recommended, not required) (agents_md): not met. No root AGENTS.md or CLAUDE.md is tracked; add an AGENTS.md at the root with the test command (`npm test`) and how work is done here.
+- Tests exist and run with one command (tests_runnable): met in 1 of 1 applications. .: `npm test` runs `node --test` (package.json scripts.test) and test/parcels.test.mjs matches its discovery pattern; read, not run.
+- Ownership documented (ownership_documented): not met. No CODEOWNERS or MAINTAINERS file, and README.md names no owning team or contact; add a CODEOWNERS file.
+- Secrets stay out of the repository (secrets_kept_out): met. .gitignore excludes .env; the code reads no secret (only PORT), so p3 does not apply; no secret scanner runs in CI or a hook (p2 missing).
+- Agents run sandboxed (agent_sandboxing): not met (skipped: forge not declared). No tracked agent settings, hooks or devcontainer limit agents (only an untracked .claude/skills); forge not declared, so the forge way was not checked.
+- Risk-scaled approval (risk_scaled_approval): not met. No root entry document exists, so no class of change is named as needing a human decision before merge; add it to a root AGENTS.md.
+The minimum does not check that CI runs on every change or that every change is reviewed.
+record: .ai-coder/minimum.json
+```
+
+The check also writes a small record, `.ai-coder/minimum.json`: the date, the commit it read, the
+version of the criteria table, and each item's verdict. Commit it. It's how anyone can see later
+what the check found and on which commit.
+
+## What "not yet" means {#not-yet}
+
+"Not yet" is a to-do list and nothing more. It doesn't block a merge or a release, and nobody is
+scored on it. For each item that isn't met, the agent tells you what to add. Add it, commit it, and
+run the check again in a new session.
+
+## Record an exception honestly {#exceptions}
+
+Sometimes an item is met somewhere the files can't show. A common case is the limits on agents:
+your team may stop pushes to `main` with a rule on GitHub, and that rule isn't a file in the
+repository. You can record that in `.ai-coder/minimum-exceptions.json` and commit it:
+
+```json
+{
+  "exceptions": [
+    { "item": "agent_sandboxing", "kind": "met-elsewhere", "where": "a ruleset on the forge blocks pushes to main",
+      "reason": "Main is protected on the forge; the committed hooks are opt-in.", "by": "<name, role>", "date": "2026-12-03" }
+  ]
+}
+```
+
+`kind` is `met-elsewhere`, which needs `where` to say where, or `does-not-apply`, which has no
+`where`. The other fields are all needed, each on one line, and the date is written `YYYY-MM-DD`.
+
+An exception is a statement that someone on the team signs, so a person writes it and puts their
+name to it. The agent won't write one for you. It's printed in full beside its item, and it never
+turns the item into a pass: the item's line still says it is not met, and adds "with an exception"
+and the exception itself. The project then passes
+"with an exception" only when every other item is met, and anyone reading the result can see what
+was taken on trust. An air-gapped site is not a reason for an exception, because no item needs a
+network.
+
+## Who keeps the results {#register}
+
+Your team runs the check and commits the record. We keep one register of the results, a table in
+the kit's repository,
+[`REGISTER.md`](https://github.com/mssfoobar/ai-coder/blob/main/REGISTER.md). To be listed,
+[open an issue on the kit's repository](https://github.com/mssfoobar/ai-coder/issues) that names
+your repository and the commit that holds the record. We add a row from the
+committed record, never from what someone remembers.
+
+<Note label="Still in beta">
+
+The check is new. We ran it three times on each of three repositories: our test sample, the kit's
+own repository and a pilot team's. Every run gave every item the same result, and the result we
+expected. That's a small number of runs, so where a verdict surprises you, check it against the
+files yourself.
+
+</Note>

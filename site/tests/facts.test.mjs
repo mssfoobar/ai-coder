@@ -242,3 +242,33 @@ test('the registry lists the stage 3 and stage 4 skills, each pinned to a commit
   assert.match(creator.source, /github\.com\/anthropics\/skills/);
   assert.ok(creator.accepted.length > 0 && creator.partial.length > 0);
 });
+
+test('the minimum page names the table\'s minimum items, in the table\'s order', () => {
+  const html = read(join(build, 'minimum.html'));
+  const table6 = /<table[\s\S]*?<\/table>/.exec(html)?.[0] ?? '';
+  const named = [...table6.matchAll(/<td><code>([a-z_]+)<\/code><\/td>/g)].map((m) => m[1]);
+  assert.deepEqual(named, table.minimum.criteria);
+});
+
+test('the home page\'s "If you manage a team" and the README point to the minimum page', () => {
+  const section = /<h2[^>]*>If you manage a team[\s\S]*?<\/section>/.exec(home)?.[0] ?? '';
+  assert.match(section, /href="\/minimum"/);
+  assert.match(readme, /\]\(https:\/\/aicoder\.agilopshub\.com\/minimum\)/);
+});
+
+test('the minimum page\'s copies of the check\'s words hold: the exceptions example parses, the result block is what the check prints', async () => {
+  const { parseExceptions } = await import(join(repository, 'agents/skills/agent-readiness/scripts/lib/minimum.mjs'));
+  const source = readFileSync(join(site, 'docs/minimum.mdx'), 'utf8');
+  const example = /```json\n([\s\S]*?)```/.exec(source)?.[1];
+  assert.ok(example, 'the page has no exceptions example');
+  assert.deepEqual(parseExceptions(example, table.minimum.criteria).errors, []);
+  const block = /```text\n([\s\S]*?)```/.exec(source)?.[1].trim().split('\n') ?? [];
+  const code = readFileSync(join(repository, 'agents/skills/agent-readiness/scripts/lib/minimum.mjs'), 'utf8');
+  const ciNote = /const CI_NOTE = '([^']*)'/.exec(code)?.[1];
+  assert.match(block[0], /^on AI Coder: not yet \(\d of 6 items met\)$/);
+  assert.equal(block.at(-2), ciNote);
+  assert.equal(block.at(-1), 'record: .ai-coder/minimum.json');
+  const lines = block.slice(1, -2);
+  assert.deepEqual(lines.map((l) => /\(([a-z_]+)\): /.exec(l)?.[1]), table.minimum.criteria);
+  for (const [i, l] of lines.entries()) assert.ok(l.startsWith(`- ${table.criteria.find((c) => c.id === table.minimum.criteria[i]).title} (`), l);
+});
