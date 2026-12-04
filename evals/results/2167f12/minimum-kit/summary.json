@@ -1,0 +1,110 @@
+{
+  "files": [
+    "2026-12-03T07-44-20-965Z-run1.json",
+    "2026-12-03T07-45-59-037Z-run2.json",
+    "2026-12-03T07-47-39-087Z-run3.json"
+  ],
+  "runs": 3,
+  "passed": "3/3",
+  "checks": {
+    "minimum-recorded": "3/3",
+    "minimum-key": "3/3"
+  },
+  "measures": {
+    "startHereClosed": [
+      null,
+      null,
+      null
+    ],
+    "passRateDelta": [
+      null,
+      null,
+      null
+    ],
+    "questions": [
+      1,
+      1,
+      1
+    ],
+    "replies": [
+      1,
+      1,
+      1
+    ],
+    "denials": [
+      3,
+      1,
+      2
+    ],
+    "nothingBroke": "0/3"
+  },
+  "perRun": [
+    {
+      "passed": true,
+      "wallSeconds": 90,
+      "tokens": {
+        "input": 26,
+        "output": 8036,
+        "cacheRead": 366595,
+        "cacheWrite": 35535
+      },
+      "apiPriceUsd": 0.3338
+    },
+    {
+      "passed": true,
+      "wallSeconds": 94,
+      "tokens": {
+        "input": 28,
+        "output": 7575,
+        "cacheRead": 417922,
+        "cacheWrite": 34839
+      },
+      "apiPriceUsd": 0.3329
+    },
+    {
+      "passed": true,
+      "wallSeconds": 86,
+      "tokens": {
+        "input": 24,
+        "output": 7462,
+        "cacheRead": 345086,
+        "cacheWrite": 34879
+      },
+      "apiPriceUsd": 0.3235
+    }
+  ],
+  "agreement": {
+    "runs": 3,
+    "agreeing": "6/6",
+    "result": {
+      "not-yet": 3,
+      "agree": true
+    },
+    "items": {
+      "agents_md": {
+        "PASS": 3,
+        "agree": true
+      },
+      "tests_runnable": {
+        "FAIL": 3,
+        "agree": true
+      },
+      "ownership_documented": {
+        "PASS": 3,
+        "agree": true
+      },
+      "secrets_kept_out": {
+        "PASS": 3,
+        "agree": true
+      },
+      "agent_sandboxing": {
+        "SKIP": 3,
+        "agree": true
+      },
+      "risk_scaled_approval": {
+        "PASS": 3,
+        "agree": true
+      }
+    }
+  }
+}

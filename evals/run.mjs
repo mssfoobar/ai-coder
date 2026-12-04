@@ -13,6 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { runHeadline } from './lib/headline.mjs';
+import { agreement } from './lib/minimum.mjs';
 import { runStage } from './lib/stage.mjs';
 import { kitVersion } from './lib/kit.mjs';
 import { baselineSkills, loadCase, personalSkills, runCase } from './lib/runner.mjs';
@@ -47,6 +48,8 @@ export function summarize(results) {
       nothingBroke: rate(m, (x) => x.nothingBroke?.pass),
     } : null,
     perRun: results.map((r) => ({ passed: r.passed, wallSeconds: r.wallSeconds, tokens: r.tokens, apiPriceUsd: r.apiPriceUsd })),
+    // A minimum case: whether the runs gave each item the same result.
+    ...(results.some((r) => r.measures && 'minimum' in r.measures) ? { agreement: agreement(results.map((r) => r.measures?.minimum ?? null)) } : {}),
   };
 }
 

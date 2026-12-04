@@ -1,0 +1,95 @@
+{
+  "kit": {
+    "commit": "2167f12eb371fbbbea3b654b1949dff17f5bdc93",
+    "dirty": false,
+    "skills": {
+      "agent-readiness": "0.4.0"
+    }
+  },
+  "oracle": false,
+  "startedAt": "2026-12-03T07:48:14.459Z",
+  "case": "minimum-pilot",
+  "sample": {
+    "repository": "pilot",
+    "head": "664c331c48ffc61d3463d0df08a0d38e7907d94e"
+  },
+  "model": {
+    "requested": "sonnet",
+    "resolved": "claude-sonnet-5-5",
+    "effort": "medium"
+  },
+  "claudeCode": "2.1.335",
+  "wallSeconds": 102,
+  "tokens": {
+    "input": 32,
+    "output": 9038,
+    "cacheRead": 623294,
+    "cacheWrite": 46794
+  },
+  "tokensComplete": true,
+  "apiPriceUsd": 0.4366,
+  "isolated": true,
+  "isolationErrors": [],
+  "stopped": null,
+  "passed": true,
+  "checks": [
+    {
+      "id": "minimum-recorded",
+      "pass": true,
+      "detail": "the kit's command wrote the record, of the starting commit"
+    },
+    {
+      "id": "minimum-key",
+      "pass": true,
+      "detail": "every item matches the key"
+    }
+  ],
+  "measures": {
+    "readiness": null,
+    "effort": {
+      "seconds": 102,
+      "tokens": {
+        "input": 32,
+        "output": 9038,
+        "cacheRead": 623294,
+        "cacheWrite": 46794
+      },
+      "apiPriceUsd": 0.4366,
+      "questions": 1,
+      "replies": 1,
+      "denials": 2
+    },
+    "nothingBroke": null,
+    "minimum": {
+      "result": "not-yet",
+      "items": {
+        "agents_md": "FAIL",
+        "tests_runnable": "PASS",
+        "ownership_documented": "FAIL",
+        "secrets_kept_out": "PASS",
+        "agent_sandboxing": "SKIP",
+        "risk_scaled_approval": "FAIL"
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "minimum",
+      "done": true,
+      "turns": 2,
+      "replies": 1,
+      "seconds": 102,
+      "tokens": {
+        "input": 32,
+        "output": 9038,
+        "cacheRead": 623294,
+        "cacheWrite": 46794
+      },
+      "apiPriceUsd": 0.4366,
+      "denied": [
+        "Bash"
+      ]
+    }
+  ],
+  "regradedWith": "89bd49a62dfebcfc8a1cb0cd7db40d8e59bf9cd3"
+}

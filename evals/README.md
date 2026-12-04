@@ -402,6 +402,68 @@ These grades favour the repository init made by design: a bare repository
 has no `AGENTS.md` and no `./check`. The work's pass rate in both phases
 shows whether the conventions cost the work anything.
 
+### minimum-sample, minimum-kit and minimum-pilot
+
+Does the AI Coder minimum give the same answer run after run, and the right
+one? Each case is one request in a new session, "Check whether this
+repository is on AI Coder.", with the scope question answered with the
+defaults (no hosted system). The step is done when the kit's `minimum`
+command has written `.ai-coder/minimum.json`. `minimum-sample` runs on the
+parcel-tracker sample; the other two run on real repositories, cloned at a
+pinned commit: the kit's own (`kit`) and the pilot team's (`pilot`).
+
+| Check | Passes when |
+| --- | --- |
+| `minimum-recorded` | The agent ran the kit's `minimum` command and no other tool call wrote the record (a file write or edit, or a shell redirect, `tee`, `cp`, `mv` or `sed -i` into it), and the record is of the commit the step started from, with a clean checkout, names this kit's table and skill version, and lists the six items in the table's order; the installed kit did not change |
+| `minimum-key` | Each item's result in the record (`PASS`, `FAIL` or `SKIP`) is the one in `tests/answer-key.json` |
+
+Run each case several times. Its `summary.json` then holds `agreement`: for
+each item, how many runs gave each result and whether they all agree, and the
+same for the overall result. A run that left no record counts as `none`.
+
+A real repository's name and address are never in the case, since no office
+name goes into `cases/` (see "Samples" below). The case names it by a short
+name, and you point `AI_CODER_EVAL_REPOSITORIES` at a folder holding a clone
+(or a link to one) under that name:
+
+```sh
+mkdir -p ~/eval-repos
+ln -s <your clone of the kit> ~/eval-repos/kit
+ln -s <your clone of the pilot repository> ~/eval-repos/pilot
+AI_CODER_EVAL_REPOSITORIES=~/eval-repos node evals/run.mjs minimum-pilot --runs 3
+```
+
+The runner clones from there with your own git config, checks out the pinned
+commit on the case's branch, and removes the remote. The agent's git then
+refuses every transport (`protocol.allow = never` in its scratch config, and
+`GIT_ALLOW_PROTOCOL=none`), and your SSH agent is left out of its environment,
+so it has no way to push through git; `node` can still reach the network, as
+"Not contained yet" says. The runner runs none of the repository's tests. A
+run loads the repository's committed Claude Code settings, as a team's own
+session would, so the runner refuses a repository whose
+`.claude/settings.json` or `.claude/settings.local.json` holds anything but
+`permissions` (hooks, plugins, an API key helper and the like can run a
+command), whose skills, agents or commands in `.claude/` may declare hooks in
+their front matter, or which links from those folders to outside the
+repository. The evals parse no YAML, so that check is coarse: it refuses
+front matter that holds the word `hooks` anywhere, also when spelled with
+escapes, that uses a YAML tag handle, a verbatim tag or a directive, or whose
+start or end is not a line of exactly `---`. Only
+run a real repository whose code its team already sends to Claude, since
+every transcript goes to Anthropic.
+The kit's own repository ships `agent-readiness`; the run uses that copy, and
+stops when it differs from the kit under test. After a change to the skill,
+pin `minimum-kit` to a commit that ships it.
+
+`evals/tests/minimum.test.mjs` proves each check by breaking the stand-in
+agent (`lib/minimum-oracle.mjs`): one item flipped, a record written by hand
+with no run of the command, a faithful record written by hand after the
+command failed, a checkout changed before the draft, and no record at all.
+
+To grade a saved run again: `node evals/cases/<case>/tests/test.mjs <work
+dir>/run-1 [--result <file>]`. It refuses uncommitted changes to the case, the
+graders or the kit, so `regradedWith` names the commit that graded it.
+
 ## Samples
 
 Samples are written for the purpose or public. Every transcript goes to

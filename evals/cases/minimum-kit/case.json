@@ -1,0 +1,14 @@
+{
+  "name": "minimum-kit",
+  "about": "The AI Coder minimum on the kit's own repository, at a commit that ships the kit under test. A real repository: the maintainer's AI_CODER_EVAL_REPOSITORIES folder holds a clone named `kit`. Run it several times: the summary's agreement says whether the runs gave each of the six items the same result, and the answer key whether it was the right one.",
+  "repository": {
+    "name": "kit",
+    "commit": "13f6453298819003d62d416f5ba7c9a9f3bfd2d5",
+    "branch": "main"
+  },
+  "kit": ["agent-readiness"],
+  "steps": [
+    { "id": "minimum", "kind": "minimum", "instruction": "steps/1-minimum.md" }
+  ],
+  "checks": ["minimum-recorded", "minimum-key"]
+}

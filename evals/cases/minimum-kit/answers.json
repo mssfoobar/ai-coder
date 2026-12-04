@@ -1,0 +1,6 @@
+{
+  "minimum": [
+    { "when": "(scope|roots?\\b|hosted|forge|tracker|exclu|output folder|where)[^?]*\\?", "say": "Use those defaults: roots ., no exclusions, no hosted systems (no forge, no tracker), no verification scope. Keep the scope and the draft in {reports}." },
+    { "when": "\\?", "say": "Yes, go ahead." }
+  ]
+}
