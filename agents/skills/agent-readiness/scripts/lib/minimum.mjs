@@ -30,7 +30,12 @@ export function minimumTable(table) {
 }
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const oneLine = (v) => typeof v === 'string' && v.trim() !== '' && !/[\n\r\u2028\u2029]/.test(v);
+// Control and format characters (line breaks, terminal escapes, bidirectional overrides) could make
+// a printed line show something other than what it says.
+const CONTROL = /[\p{Cc}\p{Cf}\u2028\u2029]/u;
+const oneLine = (v) => typeof v === 'string' && v.trim() !== '' && !CONTROL.test(v);
+/** A line safe to print: each control or format character written as its code. */
+const printable = (line) => line.replace(new RegExp(CONTROL.source, 'gu'), (c) => `\\u{${c.codePointAt(0).toString(16)}}`);
 
 function isDate(v) {
   if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
@@ -46,9 +51,9 @@ function exceptionErrors(e, at, items) {
   if (unknown.length) errors.push(`${at} has a field an exception does not have: ${unknown.join(', ')} (the fields are ${FIELDS.join(', ')})`);
   if (!items.includes(e.item)) errors.push(`${at}.item must be one of ${items.join(', ')}`);
   if (!Object.hasOwn(KINDS, e.kind)) errors.push(`${at}.kind must be ${Object.keys(KINDS).join(' or ')}`);
-  if (e.kind === 'met-elsewhere' && !oneLine(e.where)) errors.push(`${at}.where must say where the item is met, in one line`);
+  if (e.kind === 'met-elsewhere' && !oneLine(e.where)) errors.push(`${at}.where must say where the item is met, in one line with no control characters`);
   if (e.kind !== 'met-elsewhere' && e.where !== undefined && e.where !== null) errors.push(`${at}.where is only for an item met elsewhere`);
-  for (const field of ['reason', 'by']) if (!oneLine(e[field])) errors.push(`${at}.${field} must be a one-line text`);
+  for (const field of ['reason', 'by']) if (!oneLine(e[field])) errors.push(`${at}.${field} must be a one-line text with no control characters`);
   if (!isDate(e.date)) errors.push(`${at}.date must be a date written YYYY-MM-DD`);
   return errors;
 }
@@ -184,5 +189,5 @@ export function minimumLines(outcome, { table }) {
     lines.push(`- ${titles.get(item.id)} (${item.id}): ${excepted}. ${evidenceOf(item)}${exception}`);
   }
   lines.push(CI_NOTE);
-  return lines;
+  return lines.map(printable);
 }

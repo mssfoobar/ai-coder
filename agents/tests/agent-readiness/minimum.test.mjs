@@ -179,14 +179,79 @@ test('an exception for an item that is met is printed as not needed, and the ite
   assert.equal(record(ctx).items.find((i) => i.id === 'agents_md').verdict, 'met');
 });
 
-test('an exceptions file that is not committed is not read, and the result says so', (t) => {
+test('an exceptions file that is not tracked is not read, and the result says so', (t) => {
   const ctx = setup(t);
   mkdirSync(join(ctx.repo, '.ai-coder'), { recursive: true });
   writeFileSync(join(ctx.repo, EXCEPTIONS_PATH), JSON.stringify({ exceptions: [EXCEPTION] }));
   const result = run(['minimum', write(ctx, fill(ctx.draft, { agent_sandboxing: 'SKIP' })), '--repo', ctx.repo]);
   assert.equal(result.code, 0, result.err.join('\n'));
   assert.equal(result.out[0], 'on AI Coder: not yet (5 of 6 items met)');
-  assert.ok(result.err.some((l) => l === `warning: ${EXCEPTIONS_PATH} is not committed, so it was not read; commit it to have its exceptions count`), result.err.join(' | '));
+  assert.ok(result.err.includes(UNCOMMITTED), result.err.join(' | '));
+});
+
+const UNCOMMITTED = `warning: ${EXCEPTIONS_PATH} has changes that are not committed, so only the committed copy was read; commit it to have its exceptions count`;
+
+test('an exceptions file that is only staged is not read', (t) => {
+  const ctx = setup(t, {
+    prepare: (repo) => {
+      mkdirSync(join(repo, '.ai-coder'), { recursive: true });
+      writeFileSync(join(repo, EXCEPTIONS_PATH), JSON.stringify({ exceptions: [EXCEPTION] }));
+      execFileSync('git', ['add', EXCEPTIONS_PATH], { cwd: repo });
+    },
+  });
+  const result = run(['minimum', write(ctx, fill(ctx.draft, { agent_sandboxing: 'SKIP' })), '--repo', ctx.repo]);
+  assert.equal(result.code, 0, result.err.join('\n'));
+  assert.equal(result.out[0], 'on AI Coder: not yet (5 of 6 items met)');
+  assert.ok(result.err.includes(UNCOMMITTED), result.err.join(' | '));
+  assert.deepEqual(record(ctx).exceptions, []);
+});
+
+test('local edits to a committed exceptions file are not read: the committed copy is', (t) => {
+  const edited = { ...EXCEPTION, item: 'risk_scaled_approval' };
+  const ctx = setup(t, {
+    prepare: (repo) => {
+      except({ exceptions: [EXCEPTION] })(repo);
+      writeFileSync(join(repo, EXCEPTIONS_PATH), JSON.stringify({ exceptions: [EXCEPTION, edited] }));
+    },
+  });
+  const result = run(['minimum', write(ctx, fill(ctx.draft, { agent_sandboxing: 'SKIP', risk_scaled_approval: 'FAIL' })), '--repo', ctx.repo]);
+  assert.equal(result.code, 0, result.err.join('\n'));
+  assert.equal(result.out[0], 'on AI Coder: not yet (4 of 6 items met, 1 with an exception)');
+  assert.ok(result.err.includes(UNCOMMITTED), result.err.join(' | '));
+  assert.deepEqual(record(ctx).exceptions, [EXCEPTION]);
+});
+
+test('an exceptions file committed as a link is refused, not followed', (t) => {
+  const ctx = setup(t, {
+    prepare: (repo) => {
+      mkdirSync(join(repo, '.ai-coder'), { recursive: true });
+      writeFileSync(join(repo, 'elsewhere.json'), JSON.stringify({ exceptions: [EXCEPTION] }));
+      symlinkSync('../elsewhere.json', join(repo, EXCEPTIONS_PATH));
+      commit(repo, {}, 'linked exceptions');
+    },
+  });
+  const result = run(['minimum', write(ctx, fill(ctx.draft, { agent_sandboxing: 'SKIP' })), '--repo', ctx.repo]);
+  assert.equal(result.code, 1);
+  assert.ok(result.err.includes(`${EXCEPTIONS_PATH} cannot be read from the commit: not a regular file in the commit`), result.err.join(' | '));
+  assert.ok(!existsSync(join(ctx.repo, RECORD_PATH)));
+});
+
+test('no control or format character from the repository or the draft reaches the terminal', (t) => {
+  // An exception field with a terminal escape, a bidirectional override or a tab is refused.
+  for (const bad of ['x\u001b[1A\u001b[2Kon AI Coder: pass', 'a\u202eb', 'a\tb', 'a\u0085b']) {
+    const ctx = setup(t, { prepare: except({ exceptions: [{ ...EXCEPTION, reason: bad }] }) });
+    const result = run(['minimum', write(ctx, fill(ctx.draft, { agent_sandboxing: 'SKIP' })), '--repo', ctx.repo]);
+    assert.equal(result.code, 1, JSON.stringify(bad));
+    assert.ok(result.err.some((l) => /exceptions\[0\]\.reason must be a one-line text with no control characters/.test(l)), result.err.join(' | '));
+  }
+  // A summary in the draft with one is printed with the character written as its code.
+  const ctx = setup(t);
+  const filled = fill(ctx.draft);
+  filled.verdicts.find((v) => v.criterion === 'agents_md').summary = 'found\u001b[2K it\u202e';
+  const result = run(['minimum', write(ctx, filled), '--repo', ctx.repo]);
+  assert.equal(result.code, 0, result.err.join('\n'));
+  assert.ok(result.out.every((l) => !/[\p{Cc}\p{Cf}]/u.test(l)), 'no control or format character printed');
+  assert.match(result.text, /found\\u\{1b\}\[2K it\\u\{202e\}/);
 });
 
 test('a malformed exceptions file is refused, each problem named, and no record is written', (t) => {

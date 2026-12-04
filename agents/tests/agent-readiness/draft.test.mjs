@@ -139,10 +139,11 @@ test('draft: a usage error prints the usage and exits 2, and writes nothing', (t
     ['draft', scope, '--out', out],
     ['draft', '--repo', ctx.repo, '--out', out],
     ['draft', scope, '--repo', ctx.repo, '--out'],
+    ['draft', scope, '--repo', ctx.repo, '--out', '--minimum'],
   ]) {
     const r = run(args);
     assert.equal(r.code, 2, JSON.stringify(args));
-    assert.match(r.err.join('\n'), /^usage: readiness\.mjs draft <scope\.json> --repo <path> --out <draft\.json>\n/);
+    assert.match(r.err.join('\n'), /^usage: readiness\.mjs draft <scope\.json> --repo <path> --out <draft\.json> \[--minimum\]\n/);
     assert.deepEqual(r.out, []);
   }
   assert.equal(existsSync(out), false);

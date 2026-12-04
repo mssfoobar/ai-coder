@@ -30,7 +30,7 @@ import { renderHtml } from './html.mjs';
 import { renderMarkdown } from './render.mjs';
 import { checkChangelog, renderCriteria } from './criteria-md.mjs';
 import { CHANGELOG_PATH, loadTable } from './table.mjs';
-import { gitTree } from './tree.mjs';
+import { gitTree, readCommitted } from './tree.mjs';
 import { SelectionError } from './inventory.mjs';
 import { createReport } from './report.mjs';
 import { auditPathErrors, unreachableErrors } from './validate.mjs';
@@ -96,7 +96,7 @@ function draft(args, { out, err, fs }) {
   const [, scopePath] = args;
   const repo = option(args, '--repo');
   const outPath = option(args, '--out');
-  if (!scopePath || scopePath.startsWith('--') || !repo || !outPath) return usage(err);
+  if (!scopePath || scopePath.startsWith('--') || !repo || !outPath || outPath.startsWith('--') || repo.startsWith('--')) return usage(err);
   const clean = redactText({ checkout: withRealpath(resolve(repo)) });
   [out, err] = [out, err].map((write) => (line) => write(clean(line)));
   if (fs.existsSync(outPath)) {
@@ -333,10 +333,19 @@ function minimum(args, { out, err, now, fs }) {
   } catch (e) {
     errors = [e.message];
   }
-  const tracked = tree.files.includes(EXCEPTIONS_PATH);
-  const parsed = parseExceptions(tracked ? tree.read(EXCEPTIONS_PATH) : null, table.minimum.criteria);
-  if (tracked && tree.readError(EXCEPTIONS_PATH)) parsed.errors.push(`${EXCEPTIONS_PATH} cannot be read: ${tree.readError(EXCEPTIONS_PATH)}`);
+  // Only the committed exceptions count: a person on the team commits each one. A copy that is only
+  // staged, or edited and not committed, is not read.
+  let committed;
+  try {
+    committed = readCommitted(repo, EXCEPTIONS_PATH);
+  } catch (e) {
+    committed = { error: String(e.stderr || e.message).trim().split('\n')[0] };
+  }
+  if (committed?.error) errors.push(`${EXCEPTIONS_PATH} cannot be read from the commit: ${committed.error}`);
+  const parsed = parseExceptions(committed?.text ?? null, table.minimum.criteria);
   errors.push(...parsed.errors);
+  const local = tree.files.includes(EXCEPTIONS_PATH) ? tree.read(EXCEPTIONS_PATH) : null;
+  const uncommitted = (committed?.text ?? null) === null ? fs.existsSync(join(repo, EXCEPTIONS_PATH)) : local !== committed.text;
   if (errors.length) {
     for (const e of errors) err(e);
     return 1;
@@ -352,7 +361,7 @@ function minimum(args, { out, err, now, fs }) {
   }
   for (const line of minimumLines(outcome, { table })) out(line);
   out(`record: ${RECORD_PATH}`);
-  if (!tracked && fs.existsSync(join(repo, EXCEPTIONS_PATH))) err(`warning: ${EXCEPTIONS_PATH} is not committed, so it was not read; commit it to have its exceptions count`);
+  if (uncommitted) err(`warning: ${EXCEPTIONS_PATH} has changes that are not committed, so only the committed copy was read; commit it to have its exceptions count`);
   if (tree.revision?.clean === false) err('warning: the checkout has uncommitted changes to tracked files, so the record describes them and not the commit alone');
   return 0;
 }
