@@ -218,7 +218,7 @@
       "name": "briefing",
       "kind": "own",
       "source": "https://github.com/mssfoobar/ai-coder.git",
-      "commit": "55e76a034d1940f58dc8ac30ce99f3018975cef7",
+      "commit": "a285a08f9795bb5dfad247800a6bcc8459e33382",
       "path": "agents/skills/briefing",
       "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
       "hash": "49a17a041f60a54a4bc4878e0e2df42bb5c98553b0dd8bb35d1c7abcff578f5c"
@@ -227,7 +227,7 @@
       "name": "cross-check",
       "kind": "own",
       "source": "https://github.com/mssfoobar/ai-coder.git",
-      "commit": "55e76a034d1940f58dc8ac30ce99f3018975cef7",
+      "commit": "a285a08f9795bb5dfad247800a6bcc8459e33382",
       "path": "agents/skills/cross-check",
       "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
       "hash": "02a11e8a3fbc919edf44527becfe3001934c37fb3f6bde60b2faa45ea38c1523"
@@ -236,7 +236,7 @@
       "name": "go-no-go",
       "kind": "own",
       "source": "https://github.com/mssfoobar/ai-coder.git",
-      "commit": "55e76a034d1940f58dc8ac30ce99f3018975cef7",
+      "commit": "a285a08f9795bb5dfad247800a6bcc8459e33382",
       "path": "agents/skills/go-no-go",
       "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
       "hash": "41fc2bace68bbf3663b17486c0f48888459ba3ea9eda8c5e4c7147696681a601"
@@ -245,7 +245,7 @@
       "name": "sops",
       "kind": "own",
       "source": "https://github.com/mssfoobar/ai-coder.git",
-      "commit": "55e76a034d1940f58dc8ac30ce99f3018975cef7",
+      "commit": "a285a08f9795bb5dfad247800a6bcc8459e33382",
       "path": "agents/skills/sops",
       "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
       "hash": "baea3b19e378ea48bdc637f3e016063f094eda17ead74edbbcf982d04c5eab4b"
@@ -254,49 +254,49 @@
       "name": "agent-context",
       "kind": "own",
       "source": "https://github.com/mssfoobar/ai-coder.git",
-      "commit": "55e76a034d1940f58dc8ac30ce99f3018975cef7",
+      "commit": "a285a08f9795bb5dfad247800a6bcc8459e33382",
       "path": "agents/skills/agent-context",
       "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
       "requires": [
         "briefing"
       ],
-      "hash": "122829e7644d560b8e24796931eac39d0b729e57bf9950726faec9949b3e8662"
+      "hash": "9d7ff6f766902f817967a0a483cdd17f792d3de2c882f9d679788a21208c0c6c"
     },
     {
       "name": "verify-changes",
       "kind": "own",
       "source": "https://github.com/mssfoobar/ai-coder.git",
-      "commit": "55e76a034d1940f58dc8ac30ce99f3018975cef7",
+      "commit": "a285a08f9795bb5dfad247800a6bcc8459e33382",
       "path": "agents/skills/verify-changes",
       "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
       "requires": [
         "cross-check"
       ],
-      "hash": "c5fe244f6664ec0a7371b0c4d90e1c389b6eae7b1610dc4f4c0ba37cd706c7ae"
+      "hash": "bb40b2921f4bf88658cc09936fa8589d1e0e94630d47399430ff663962e0bd14"
     },
     {
       "name": "specify-changes",
       "kind": "own",
       "source": "https://github.com/mssfoobar/ai-coder.git",
-      "commit": "55e76a034d1940f58dc8ac30ce99f3018975cef7",
+      "commit": "a285a08f9795bb5dfad247800a6bcc8459e33382",
       "path": "agents/skills/specify-changes",
       "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
       "requires": [
         "go-no-go"
       ],
-      "hash": "6b003fbdd7a6b134ef55421cb71bcd4e7fc7b548034d83e6ca9aa8a331de976c"
+      "hash": "c031135f2c556ac0f4e9fd9e00e61f01d8423d5f0251913cde9f9bb96b1ad449"
     },
     {
       "name": "share-skills",
       "kind": "own",
       "source": "https://github.com/mssfoobar/ai-coder.git",
-      "commit": "55e76a034d1940f58dc8ac30ce99f3018975cef7",
+      "commit": "a285a08f9795bb5dfad247800a6bcc8459e33382",
       "path": "agents/skills/share-skills",
       "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
       "requires": [
         "sops"
       ],
-      "hash": "8ba85d71d9d92f938143ecba6c79b110a62f6f0bc2b79e0aac36897dad6accaf"
+      "hash": "d354c4d6170f4206932f18639ee12c875eaead5153e7541566007f74ab49df58"
     },
     {
       "name": "grilling",
