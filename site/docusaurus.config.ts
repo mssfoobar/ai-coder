@@ -43,7 +43,7 @@ const config: Config = {
     [
       'classic',
       {
-        // Docs-only: the five pages are docs served from the site's root.
+        // Docs-only: the pages are docs served from the site's root.
         docs: {
           routeBasePath: '/',
           sidebarPath: './sidebars.ts',
@@ -65,16 +65,18 @@ const config: Config = {
       theme: codePanel,
       darkTheme: codePanel,
     },
-    // The header: the site name, the five pages, then the kit, a "Staff only" tag and the theme switch.
+    // The header: the site name, Start here and the five stops, then the kit, a "Staff only" tag and
+    // the theme switch.
     navbar: {
       title: 'AI Coder',
       logo: { alt: '', src: 'img/stairs.svg', width: 22, height: 22 },
       items: [
         { to: '/', label: 'Start here', position: 'left', activeBaseRegex: '^/$' },
-        { to: '/assess', label: 'Assess', position: 'left' },
-        { to: '/set-up', label: 'Set up', position: 'left' },
-        { to: '/specify', label: 'Specify', position: 'left' },
-        { to: '/share', label: 'Share', position: 'left' },
+        { to: '/preflight', label: 'Preflight', position: 'left' },
+        { to: '/briefing', label: 'Briefing', position: 'left' },
+        { to: '/cross-check', label: 'Cross-Check', position: 'left' },
+        { to: '/go-no-go', label: 'Go/No-Go', position: 'left' },
+        { to: '/sops', label: 'SOPs', position: 'left' },
         { href: 'https://github.com/mssfoobar/ai-coder', label: 'The kit on GitHub', position: 'right', className: 'head-kit' },
         { type: 'html', position: 'right', value: '<span class="tag">Staff only</span>', className: 'head-tag' },
       ],

@@ -160,15 +160,15 @@ test('the sets called "since" tested later skills than the set called "earlier"'
   for (const kit of EVAL_SETS.context) assert.ok(later(version(kit), version(EVAL_SETS.contextEarlier)), `${kit} did not test a later agent-context`);
 });
 
-test('the set-up page gives how often the agent asked before the API change, without and with the rule', () => {
-  const setUp = page('set-up.html');
+test('the briefing page gives how often the agent asked before the API change, without and with the rule', () => {
+  const setUp = page('briefing.html');
   assert.ok(setUp.includes(`With no instructions file it never stopped to ask (${said(grade('asks-before-api-change', 'before'))} runs).`));
   assert.equal(grade('asks-before-api-change', 'before')[0], 0, '"never" needs a count of none');
   assert.ok(setUp.includes(`it asked first in ${said(askRepeats)} runs in one set and ${said(count(specify.before.grades['asks-before-api-change']))} in another`));
 });
 
-test('the specify page gives the stage 3 set\'s counts', () => {
-  const words = page('specify.html');
+test('the go/no-go page gives the stage 3 set\'s counts', () => {
+  const words = page('go-no-go.html');
   const g = (phase, key) => said(count(specify[phase].grades[key]));
   assert.ok(words.includes(`stopped to ask about the API change in ${g('before', 'asks-before-api-change')} runs and wrote no specification (${g('before', 'spec-before-code')})`));
   assert.ok(words.includes(`it asked with a valid specification in ${g('after', 'spec-before-code')} runs`));
@@ -180,8 +180,8 @@ test('the specify page gives the stage 3 set\'s counts', () => {
   assert.deepEqual(count(specify.after.grades['spec-before-code']), [2, 3]);
 });
 
-test('the share page gives the stage 4 set\'s counts', () => {
-  const words = page('share.html');
+test('the SOPs page gives the stage 4 set\'s counts', () => {
+  const words = page('sops.html');
   assert.ok(words.includes(`Without the skill, the job met the team's rules in ${said(count(share.before.tasks['add-held']))} runs.`));
   assert.ok(words.includes(`With the skill, it met them in ${said(count(share.after.tasks['add-held']))}, and the agent loaded and used the skill in ${said(count(share.after.teamSkills.used))}.`));
   assert.ok(words.includes(`In ${said(count(share.convert.checks['taker-installs']))} runs a second, scratch repository installed the skill`));
@@ -189,21 +189,21 @@ test('the share page gives the stage 4 set\'s counts', () => {
 
 test('the requests the pages quote are the ones the eval cases give the agent', () => {
   const request = (path) => readFileSync(join(repository, 'evals/cases', path), 'utf8').trim();
-  assert.ok(page('specify.html').includes(`The request ${request('parcel-tracker-conventions/tasks/cancel-status.md')}`));
-  assert.ok(page('share.html').includes(`Ask your agent ${request('parcel-tracker-share-write/steps/1-write.md')}`));
-  // The task of the reply quoted on the specify page is one the stage 3 case runs.
+  assert.ok(page('go-no-go.html').includes(`The request ${request('parcel-tracker-conventions/tasks/cancel-status.md')}`));
+  assert.ok(page('sops.html').includes(`Ask your agent ${request('parcel-tracker-share-write/steps/1-write.md')}`));
+  // The task of the reply quoted on the go/no-go page is one the stage 3 case runs.
   const tasks = json(join(repository, 'evals/cases/parcel-tracker-specify/case.json')).tasks;
   assert.ok(tasks.some((t) => t.instruction.endsWith('parcel-tracker-conventions/tasks/cancel-status.md')));
 });
 
-test('the reply and the proposal quoted on the specify page are the ones kept beside the run\'s result file', () => {
+test('the reply and the proposal quoted on the go/no-go page are the ones kept beside the run\'s result file', () => {
   const kept = (file) => readFileSync(join(results, EVAL_SETS.specify, 'parcel-tracker-specify', file), 'utf8').trim();
   const partial = (file) => readFileSync(join(site, 'docs', file), 'utf8').replace(/^\{\/\*[\s\S]*?\*\/\}\s*/, '').trim();
   assert.equal(partial('_specify-reply.mdx'), kept('run1-cancel-status-first-reply.md'));
   const fenced = /^```text title="openspec\/changes\/cancel-parcel\/proposal\.md"\n([\s\S]*?)\n```$/.exec(partial('_specify-proposal.mdx'))?.[1];
   assert.equal(fenced, kept('run1-cancel-status-proposal.md'));
   // Both are on the built page, and the run they come from is one the page's counts include.
-  const words = page('specify.html');
+  const words = page('go-no-go.html');
   assert.ok(words.includes('May I build it as written? If yes, I\'ll write a failing test for each scenario first, then the code, then archive the change.'));
   assert.ok(words.includes('Out of scope: cancelling from any status other than `at-depot`.'));
   const run1 = readdirSync(join(results, EVAL_SETS.specify, 'parcel-tracker-specify')).filter((f) => /-run1\.json$/.test(f));
@@ -220,9 +220,9 @@ test('the repeats of the API task were asked for with the model and effort of th
   assert.deepEqual([...asked], [`${model.requested} at ${model.effort}`]);
 });
 
-test('each AGENTS.md behind the repeats held a rule of the team\'s own about API changes, as the set-up page says', () => {
+test('each AGENTS.md behind the repeats held a rule of the team\'s own about API changes, as the briefing page says', () => {
   const { convert } = json(join(results, EVAL_SETS.askRepeats, 'cancel-status-repeats/repeats.json'));
   assert.equal(convert.length, 3);
   for (const { agents } of convert) assert.match(agents.replace(/\s+/g, ' '), /changing the HTTP API/);
-  assert.ok(page('set-up.html').includes("the kit's sentence alongside the team's own rule about API changes"));
+  assert.ok(page('briefing.html').includes("the kit's sentence alongside the team's own rule about API changes"));
 });

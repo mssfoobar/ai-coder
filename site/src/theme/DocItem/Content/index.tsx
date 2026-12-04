@@ -1,5 +1,5 @@
 // Wraps the stock page content: a page that is a stage, or the assessment, opens with that
-// one's mark, drawn as it is on the stairs.
+// one's mark, drawn as it is on the card.
 import React from 'react';
 import Content from '@theme-original/DocItem/Content';
 import type ContentType from '@theme/DocItem/Content';

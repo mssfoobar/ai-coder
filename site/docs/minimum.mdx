@@ -25,7 +25,7 @@ commit should get the same answer.
 | Limits on agents: committed settings that stop an agent doing some things, such as deny rules in `.claude/settings.json` or a hook that blocks a push to `main` | The limits hold even when the agent is wrong | `agent_sandboxing` |
 | Where a person decides: at least one kind of change that a person must approve before it merges, named in `AGENTS.md` or a document it links to | An agent can stop at that point only if the repository says where it is | `risk_scaled_approval` |
 
-Each item is a criterion of the [assessment](/assess), decided by the same rules. One application
+Each item is a criterion of the [assessment](/preflight), decided by the same rules. One application
 with tests is enough for the second item, and the result says how many have them.
 
 The check leaves two things out: tests running in CI on every change, and an independent review of
@@ -35,7 +35,7 @@ repository, so a project can be on AI Coder without them. The full assessment as
 ## Run the check {#run}
 
 The check is part of the assessment skill. If your repository doesn't have it yet, copy it in as
-[step 1 of Assess](/assess#install) shows. Then start a new session with your agent, one that
+[step 1 of Preflight](/preflight#install) shows. Then start a new session with your agent, one that
 didn't make your latest fixes, and ask:
 
 <Say>Check whether this repository is on AI Coder.</Say>

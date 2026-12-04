@@ -15,45 +15,52 @@ const table = JSON.parse(readFileSync(join(repository, 'agents/skills/agent-read
 const readme = readFileSync(join(repository, 'README.md'), 'utf8');
 const decode = (s) => s.replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const text = (html) => decode(html.replace(/<!-- -->/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
-const assess = read(join(build, 'assess.html'));
-const setUp = read(join(build, 'set-up.html'));
+const assess = read(join(build, 'preflight.html'));
+const setUp = read(join(build, 'briefing.html'));
+const crossCheck = read(join(build, 'cross-check.html'));
 const home = read(join(build, 'index.html'));
 
-test('the assess page gives the criteria count from the table', () => {
+test('the preflight page gives the criteria count from the table', () => {
   assert.match(text(assess), new RegExp(`against ${table.criteria.length} criteria`));
 });
 
 test('the home page gives the criteria count and the length of the start-here list from the table', () => {
   assert.match(text(home), new RegExp(`against ${table.criteria.length} criteria`));
-  // Twice: under the assessment on the stairs, and beside the picture of the report.
+  // Twice: under the assessment in the details under the card, and beside the picture of the report.
   assert.equal(text(home).split(`the ${table.startHere.criteria.length} things to do first`).length - 1, 2);
 });
 
-test('the assess page gives the number of categories and the length of the start-here list from the table', () => {
+test('the preflight page gives the number of categories and the length of the start-here list from the table', () => {
   const categories = new Set(table.criteria.map((c) => c.group)).size;
   assert.match(text(assess), new RegExp(`The ${table.criteria.length} criteria fall into ${categories} categories\\.`));
   assert.match(text(assess), new RegExp(`The ${table.startHere.criteria.length} things to do first`));
   assert.match(text(assess), new RegExp(`the same ${table.startHere.criteria.length} items in every report`));
 });
 
-test('the set-up page gives the README\'s install commands for the two skills it uses', () => {
-  // Worked out here from the README and the kit's folders, not from the site's own code: the same
-  // lines, one copy line for each of the two skills in place of the assessment's, and a line that removes a skill's tests
-  // only for a skill that has a tests folder.
-  const names = ['agent-context', 'verify-changes'];
-  const block = /## Install[\s\S]*?```sh\n([\s\S]*?)```/.exec(readme)[1].trim().split('\n');
-  const expected = block.flatMap((line) => {
-    if (line.startsWith('cp -R ')) return names.map((n) => `cp -R "$kit/agents/skills/${n}" .claude/skills/`);
-    if (line.startsWith('rm -rf ')) return names.filter((n) => existsSync(join(repository, 'agents/skills', n, 'tests'))).map((n) => `rm -rf .claude/skills/${n}/tests`);
-    return [line];
+/** The install block on a page, as the reader copies it. */
+const installShown = (html) => {
+  const code = /<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/.exec(html)?.[1];
+  assert.ok(code, 'no code block on the page');
+  return decode(code.replace(/<br\s*\/?>/g, '\n').replace(/<\/span><span class="token-line"/g, '</span>\n<span class="token-line"').replace(/<[^>]*>/g, '')).trim();
+};
+
+for (const [page, html, name] of [['briefing', () => setUp, 'agent-context'], ['cross-check', () => crossCheck, 'verify-changes']]) {
+  test(`the ${page} page gives the README's install commands for the skill it uses, ${name}`, () => {
+    // Worked out here from the README and the kit's folders, not from the site's own code: the same
+    // lines, one copy line for the skill in place of the assessment's, and a line that removes the
+    // skill's tests only if it has a tests folder.
+    const block = /## Install[\s\S]*?```sh\n([\s\S]*?)```/.exec(readme)[1].trim().split('\n');
+    const expected = block.flatMap((line) => {
+      if (line.startsWith('cp -R ')) return [`cp -R "$kit/agents/skills/${name}" .claude/skills/`];
+      if (line.startsWith('rm -rf ')) return existsSync(join(repository, 'agents/skills', name, 'tests')) ? [`rm -rf .claude/skills/${name}/tests`] : [];
+      return [line];
+    });
+    assert.equal(expected.filter((line) => line.startsWith('cp -R ')).length, 1, 'the README\'s block has changed shape');
+    const shown = installShown(html());
+    assert.equal(shown, expected.join('\n'));
+    assert.doesNotMatch(shown, /agent-readiness/);
   });
-  assert.equal(expected.filter((line) => /^cp -R .*(agent-context|verify-changes)/.test(line)).length, 2, 'the README\'s block has changed shape');
-  const code = /<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/.exec(setUp)?.[1];
-  assert.ok(code, 'no code block on the set-up page');
-  const shown = decode(code.replace(/<br\s*\/?>/g, '\n').replace(/<\/span><span class="token-line"/g, '</span>\n<span class="token-line"').replace(/<[^>]*>/g, '')).trim();
-  assert.equal(shown, expected.join('\n'));
-  assert.doesNotMatch(shown, /agent-readiness/);
-});
+}
 
 test('the install commands for other skills: one copy line each, a tests line only where the skill has tests', () => {
   const commands = /## Install[\s\S]*?```sh\n([\s\S]*?)```/.exec(readme)[1].trim();
@@ -83,7 +90,7 @@ test('the install commands stop the build when the README changes shape, or a sk
   assert.throws(() => installCommandsFor(commands, skills, []), /no skill was named/);
 });
 
-test('the beta note shows on the assess page while the skill says it is in beta, and only then', () => {
+test('the beta note shows on the preflight page while the skill says it is in beta, and only then', () => {
   const skill = readFileSync(join(repository, 'agents/skills/agent-readiness/SKILL.md'), 'utf8');
   const beta = /^metadata:\n(?:[ \t]+.*\n)*?[ \t]+status:\s*beta\s*$/m.test(skill);
   const note = /<aside class="note" aria-label="Beta">([\s\S]*?)<\/aside>/.exec(assess)?.[1];
@@ -94,10 +101,10 @@ test('the beta note shows on the assess page while the skill says it is in beta,
   assert.match(text(home), /The assessment has limits of its own\. .*Nothing in the kit stops an agent from grading its own work/);
 });
 
-test('the skill\'s own beta note is the one the assess page puts into plain words', () => {
+test('the skill\'s own beta note is the one the preflight page puts into plain words', () => {
   // The page says the note in its own plain words, so the words are typed on the page and not
   // read from the skill. This pins the skill's note. If it fails, the skill's note has changed:
-  // reword the note in site/docs/assess.mdx to say what the skill now says, then update the text here.
+  // reword the note in site/docs/preflight.mdx to say what the skill now says, then update the text here.
   const facts = JSON.parse(readFileSync(join(site, 'src/data/kit-facts.json'), 'utf8'));
   assert.equal(
     facts.skills['agent-readiness'].betaNote,
@@ -116,7 +123,7 @@ test('the command that prints the criteria is the one the skill gives, at the pa
 
 test('the category table equals the criteria table: every category, its count, the total and the version', () => {
   const html = /<table class="facts-table">([\s\S]*?)<\/table>/.exec(assess)?.[1];
-  assert.ok(html, 'no category table on the assess page');
+  assert.ok(html, 'no category table on the preflight page');
   const rows = [...html.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => [...m[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map((c) => text(c[1])));
   const counts = new Map();
   for (const c of table.criteria) counts.set(c.group, (counts.get(c.group) ?? 0) + 1);
@@ -132,25 +139,31 @@ test('the start-here list equals the table, in its order', () => {
   assert.deepEqual(shown, table.startHere.criteria.map((id) => titles[id]));
 });
 
-test('the set-up page splits all start-here items between the two stages, each once', () => {
+test('the briefing and cross-check pages split the start-here items between them, each item once', () => {
   const titles = Object.fromEntries(table.criteria.map((c) => [c.id, c.title]));
-  const split = /<div class="split">([\s\S]*?)<\/figure>/.exec(setUp)?.[1] ?? '';
-  const shown = [...split.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => text(m[1])).sort();
-  assert.deepEqual(shown, table.startHere.criteria.map((id) => titles[id]).sort());
+  const items = (html, stage) => {
+    const figure = /<figure class="stage-items">([\s\S]*?)<\/figure>/.exec(html)?.[1] ?? '';
+    assert.ok(text(/<p class="split-head">([\s\S]*?)<\/p>/.exec(figure)?.[1] ?? '').endsWith(stage), `the list is not headed ${stage}`);
+    return [...figure.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => text(m[1]));
+  };
+  const briefing = items(setUp, 'Briefing');
+  const check = items(crossCheck, 'Cross-Check');
+  assert.ok(briefing.length > 0 && check.length > 0, 'each page lists some');
+  assert.deepEqual([...briefing, ...check].sort(), table.startHere.criteria.map((id) => titles[id]).sort());
 });
 
 test('the install block equals the first sh block under "## Install" in the README', () => {
   const block = /## Install[\s\S]*?```sh\n([\s\S]*?)```/.exec(readme)[1].trim();
   const code = /<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/.exec(assess)?.[1];
-  assert.ok(code, 'no code block on the assess page');
+  assert.ok(code, 'no code block on the preflight page');
   const shown = decode(code.replace(/<br\s*\/?>/g, '\n').replace(/<\/span><span class="token-line"/g, '</span>\n<span class="token-line"').replace(/<[^>]*>/g, '')).trim();
   assert.equal(shown, block);
 });
 
 // ---------- Stages 3 and 4: what the pages quote from the skills ----------
 
-const specifyPage = read(join(build, 'specify.html'));
-const sharePage = read(join(build, 'share.html'));
+const specifyPage = read(join(build, 'go-no-go.html'));
+const sharePage = read(join(build, 'sops.html'));
 const skillText = (name) => readFileSync(join(repository, 'agents/skills', name, 'SKILL.md'), 'utf8');
 /** A quoted paragraph of a Markdown file as one line. */
 const quoted = (markdown, opening) => {
@@ -170,7 +183,7 @@ const codeBlocks = (html) =>
 const kitLines = (html) => [...html.matchAll(/<figure class="criterion"><blockquote><p>([\s\S]*?)<\/p><\/blockquote>/g)].map((m) => text(m[1]).replace(/ ([.,])/g, '$1'));
 const plain = (markdown) => markdown.replace(/`/g, '');
 
-test('the set-up page quotes the ask-first sentence as agent-context writes it', () => {
+test('the briefing page quotes the ask-first sentence as agent-context writes it', () => {
   const sentence = quoted(skillText('agent-context'), 'Ask before changing anything others depend on');
   assert.match(sentence, /Otherwise, just do it\.$/);
   assert.ok(kitLines(setUp).includes(plain(sentence)), `the page quotes: ${kitLines(setUp).join(' | ')}`);
@@ -201,7 +214,7 @@ test('the specify page\'s table of changes has the skill\'s three kinds', () => 
   assert.equal(shown[2], skill[2]);
 });
 
-for (const [file, html, skill] of [['specify.html', specifyPage, 'specify-changes'], ['share.html', sharePage, 'share-skills']]) {
+for (const [file, html, skill] of [['go-no-go.html', specifyPage, 'specify-changes'], ['sops.html', sharePage, 'share-skills']]) {
   test(`${file} gives the README's install commands for ${skill}`, () => {
     const block = /## Install[\s\S]*?```sh\n([\s\S]*?)```/.exec(readme)[1].trim().split('\n');
     const expected = block.flatMap((line) => {

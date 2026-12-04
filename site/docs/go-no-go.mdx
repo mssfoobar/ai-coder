@@ -1,7 +1,7 @@
 ---
-slug: /specify
-title: Specify a risky change
-sidebar_label: Specify
+slug: /go-no-go
+title: Get a go or no-go on a risky change
+sidebar_label: Go/No-Go
 ---
 
 import Reply from '@site/src/components/Reply';
@@ -10,11 +10,11 @@ import { InstallBlock, KitLine, OpenSpecVersion, Runs } from '@site/src/componen
 import AgentReply from './_specify-reply.mdx';
 import Proposal from './_specify-proposal.mdx';
 
-# Specify a risky change
+# Get a go or no-go on a risky change
 
 Most of what an agent changes is cheap to undo. A few changes aren't: once another team calls your
 new endpoint, or a migration has run on real data, a wrong guess costs far more than the code did.
-Stage 3 of the method, Specify, is for those few. Before a risky change, the agent writes down what
+Stage 3 of the method, Go/No-Go, is for those few. Before a risky change, the agent writes down what
 will change as a short specification, and it writes no code until a person has read the file and
 said yes. Everything else is left alone, so a small change gets no specification at all.
 
@@ -38,8 +38,8 @@ instance, the skill follows your rule and sets this table aside.
 
 ## Before you start {#before}
 
-Do stage 1 first: this stage adds its rule to your instructions file, beside the ask-first rule
-that stage 1 writes. You also need Node.js with npm, since the specification tool runs through `npx`, and access
+Do stage 1, [Briefing](/briefing), first: this stage adds its rule to your instructions file,
+beside the ask-first rule that stage 1 writes. You also need Node.js with npm, since the specification tool runs through `npx`, and access
 to the public npm registry. A site with no internet connection can't set this stage up yet.
 
 Copy the skill into your repository the same way as the others. Run these commands from the root of
@@ -133,7 +133,8 @@ times after, along with a plain bug fix as a control.
   before.
 
 So it holds most of the time on a small sample, and three runs is too few to promise you more than
-that. If your agent skips the specification on a change that needed one, stage 2 is still there,
+that. If your agent skips the specification on a change that needed one, stage 2,
+[Cross-Check](/cross-check), is still there,
 and one of the things its reviewers look for is a public interface that changed.
 
 ## What this stage leaves to you {#yours}

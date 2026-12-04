@@ -77,8 +77,9 @@ describe('the pictures on the built pages', () => {
 
   const placed = {
     'index.html': ['terminal-scope', 'report-start-here', 'report-second'],
-    'assess.html': ['terminal-scope', 'terminal-summary', 'report-first', 'report-changes'],
-    'set-up.html': ['terminal-questions', 'terminal-proposal', 'report-second'],
+    'preflight.html': ['terminal-scope', 'terminal-summary', 'report-first', 'report-changes'],
+    'briefing.html': ['terminal-questions', 'terminal-proposal'],
+    'cross-check.html': ['report-second'],
   };
 
   for (const [file, expected] of Object.entries(placed)) {

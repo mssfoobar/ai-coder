@@ -1,6 +1,6 @@
-/* AI Coder: the climb. The method is drawn as stairs: the assessment is the ground you stand on,
-   and each stage is one step higher. Red and white, with the neutrals text and lines need (Dois,
-   26 Nov 2026). Nothing here is taken from another site.
+/* AI Coder: the method as one checklist card, the five things to check before an agent works in a
+   repository. Red and white, with the neutrals text and lines need (Dois, 26 Nov 2026). Nothing
+   here is taken from another site.
 
    Ratios are WCAG 2 contrast against the ground named. tests/contrast.test.mjs recomputes every
    pair listed there from this file's values, in light and dark. */
@@ -11,7 +11,7 @@
 @import '@fontsource-variable/atkinson-hyperlegible-mono/wght.css';
 
 :root {
-  /* Red: the stairs, the button, the tread over a heading, link underlines. One red, used as a mass. */
+  /* Red: the marks, the button, the tread over a heading, link underlines. One red, used as a mass. */
   --red: #dc2a1e;             /* white on it 4.8:1; as a mark, 4.8:1 on paper and 4.4:1 on panel */
   --on-red: #ffffff;
   --red-ink: #b3211a;         /* red as text: 6.7:1 on paper, 6.1:1 on panel, 5.8:1 on tint */
@@ -124,7 +124,7 @@ html[data-theme='dark'] {
 /* ---------- Base ---------- */
 html { scroll-padding-top: calc(var(--ifm-navbar-height) + 1.5rem); scrollbar-color: var(--edge) var(--paper); }
 /* Name the reading face here, not only through Infima's variable: the minifier drops an
-   @font-face whose family it cannot see in use (tests/stairs.test.mjs guards this). */
+   @font-face whose family it cannot see in use (tests/look.test.mjs guards this). */
 body { background: var(--paper); color: var(--ink); font-family: var(--read); text-rendering: optimizeLegibility; }
 em, i { font-family: var(--read); font-style: italic; }
 ::selection { background: var(--selection); color: var(--ink); }
@@ -138,7 +138,7 @@ a[class*='skipToContent']:focus { box-shadow: none; }
 h1, h2, h3, h4 { font-family: var(--frame); color: var(--ink); text-wrap: balance; }
 .markdown h1:first-child, .markdown header h1 { font-weight: 800; font-stretch: 108%; font-size: 2.75rem; line-height: 1.05; letter-spacing: -0.025em; margin: 0; }
 .markdown h2 { font-weight: 800; font-size: 1.625rem; line-height: 1.2; letter-spacing: -0.015em; margin: 3.5rem 0 0; }
-/* The tread: a short red bar over each section heading, one step of the stairs laid flat */
+/* The tread: a short red bar over each section heading */
 .markdown h2::before { content: ''; display: block; width: 2.5rem; height: 0.3125rem; background: var(--red); margin-bottom: 1rem; }
 .markdown h3 { font-weight: 700; font-size: 1.1875rem; line-height: 1.3; margin: 2rem 0 0; }
 .markdown p, .markdown ul, .markdown ol { margin: 1rem 0 0; }
@@ -216,7 +216,7 @@ code { font-family: var(--code); background: var(--panel); border: 0; padding: 0
 .ac-button:hover svg { transform: translateX(3px); }
 
 /* ---------- The marks ---------- */
-/* Small, as in the rail, the way on and a figure's heading. The stairs on the home page resize it. */
+/* Small, as in the rail, the card, the way on and a figure's heading. */
 .mark {
   display: inline-grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem;
   font: 800 0.8125rem/1 var(--frame); background: var(--red); color: var(--on-red);
@@ -226,25 +226,7 @@ html[data-theme='dark'] .mark.mark--open { border-color: var(--red-ink); }
 /* The assessment: a triangle that points at the ground, a surveyor's level mark */
 .mark.mark--datum { background: var(--red); clip-path: polygon(8% 14%, 92% 14%, 50% 88%); }
 
-/* How many units high each one stands */
-.stop--assess { --n: 0; }
-.stop--set-up { --n: 1; }
-.stop--check { --n: 2; }
-.stop--specify { --n: 3; }
-.stop--share { --n: 4; }
-
-/* The stairs, small: a picture for the rail and the strip. A dot stands on the reader's step. */
-.stairs { --u: 0.8rem; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; gap: 2px;
-  height: calc(4 * var(--u) + 1.1rem); border-bottom: 2px solid var(--ink); }
-.stairs i { position: relative; display: block; height: calc(var(--n) * var(--u)); background: var(--red); }
-.stairs i.is-not-built { background: none; border: 1.5px dashed var(--red); border-bottom: 0; }
-/* Two steps side by side share one edge: the lower one leaves it to the higher */
-.stairs i.is-not-built:not(:last-child) { border-right: 0; margin-right: -2px; }
-html[data-theme='dark'] .stairs i.is-not-built { border-color: var(--red-ink); }
-.stairs i.is-here::before { content: ''; position: absolute; left: 50%; bottom: calc(100% + 3px); width: 0.6rem; height: 0.6rem;
-  margin-left: -0.3rem; border-radius: 50%; background: var(--ink); }
-
-/* ---------- Home: the stairs ---------- */
+/* ---------- Home: the card ---------- */
 /* One frame for every page: Docusaurus's own column offsets are taken out, so a page's left edge is the header's. */
 [class*='docRoot'] { max-width: var(--frame-width); width: 100%; margin-inline: auto; }
 main[class*='docMainContainer'] { max-width: 100%; }
@@ -255,29 +237,45 @@ main[class*='docMainContainer'] .row > .col--3 { padding-left: 2rem; }
 .docs-doc-id-index main > .container { padding: 0 var(--gutter) 5rem !important; }
 .docs-doc-id-index .markdown h1:first-child { font-size: clamp(3.25rem, 5.6vw, 4.75rem); font-stretch: 112%; line-height: 0.98; letter-spacing: -0.035em; }
 
-/* One grid holds the opening and the stairs: the title sits in the open air over the low steps,
-   and the high steps rise beside it. Each step is its number of units tall. */
-.climb { --unit: clamp(4.25rem, 5.7vw, 5.5rem); --head: 4.5rem;
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto auto; padding-top: 3.25rem; }
-.opening { grid-area: 1 / 1 / 2 / 4; position: relative; z-index: 1; align-self: start; padding-right: 2.5rem;
-  padding-bottom: calc(2 * var(--unit) + var(--head) + 2.25rem); }
+/* One grid of five columns holds the opening, the card beside it and, under both, the five stops'
+   details, one to a column. */
+.front { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto auto; padding-top: 3.25rem; }
+.opening { grid-area: 1 / 1 / 2 / 4; align-self: start; padding: 0 2.5rem 3.5rem 0; }
 .markdown .opening .lede { max-width: var(--measure); }
 .markdown .lede p { margin: 0; }
 .opening .actions { margin-top: 2rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; }
 .opening .actions a:not(.ac-button) { font-family: var(--frame); font-weight: 600; }
 
-.climb-index { display: none; }
-.markdown .map { grid-column: 1 / -1; grid-row: 1 / span 2; display: grid; grid-template-columns: subgrid; grid-template-rows: subgrid;
+/* The idea and the card, in the last two columns, level with the title */
+.card-side { grid-area: 1 / 4 / 2 / 6; align-self: start; padding-bottom: 3.5rem; }
+.idea { max-width: var(--measure); margin-top: 0.75rem; }
+.markdown .idea h2 { margin: 0; font-size: 1.4375rem; line-height: 1.15; }
+.markdown .idea p { margin: 0.7rem 0 0; font-size: 1rem; line-height: 1.5; }
+/* The card: an ink band with its title, then one row for each stop */
+.checklist-card { margin-top: 1.5rem; border: 2px solid var(--ink); background: var(--paper); }
+.markdown .checklist-title { margin: 0; padding: 0.7rem 1rem 0.65rem; background: var(--ink); color: var(--paper); font: 800 1rem/1.2 var(--frame); }
+.markdown .checklist { list-style: none; margin: 0; padding: 0; }
+.markdown .checklist li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: 0.2rem 0.8rem; align-items: center; margin: 0; padding: 0.7rem 1rem 0.75rem; border-top: 1px solid var(--rule); }
+.markdown .checklist li:first-child { border-top: 0; }
+.checklist .mark { grid-row: 1 / span 2; align-self: start; margin-top: 0.1rem; }
+.checklist-name { font: 800 1.0625rem/1.25 var(--frame); text-decoration: none; }
+.checklist-name:hover { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; }
+/* What is checked, dotted leaders, then the state it has to reach */
+.checklist-line { display: flex; align-items: baseline; gap: 0.45rem; font-size: 0.9375rem; line-height: 1.35; color: var(--ink-2); }
+.checklist-line i { flex: 1; min-width: 1.25rem; border-bottom: 2px dotted var(--edge); transform: translateY(-0.28em); }
+.checklist-line strong { font: 700 0.9375rem/1.35 var(--frame); color: var(--ink); text-align: right; }
+
+/* Under the card, the five stand in a row on the ground line, each under its mark */
+.markdown .map { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: subgrid; grid-template-rows: auto auto;
   margin: 0; padding: 0; list-style: none; }
 .markdown .step { grid-row: 1 / span 2; display: grid; grid-template-rows: subgrid; margin: 0; }
-.step-top { align-self: end; display: flex; flex-direction: column; }
-.markdown .step-top h3 { order: 1; margin: 0; font-size: 1.375rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; }
-.step-top .state { order: 2; font: 600 0.875rem/1.3 var(--frame); color: var(--ink-2); margin-top: 0.15rem; }
-.step-top .mark { order: 3; display: block; width: auto; height: calc(var(--n) * var(--unit)); margin: 0.7rem 3px 0 0;
-  padding: 0.75rem 0.95rem; font-size: 2.75rem; font-stretch: 112%; letter-spacing: -0.02em; }
-.step-top .mark.mark--open { border-width: 2px; border-bottom: 0; }
-.step.is-not-built:not(:last-child) .step-top .mark { border-right: 0; margin-right: 0; }
-.step-top .mark.mark--datum { width: 1.5rem; height: 1.25rem; padding: 0; margin-right: auto; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.step-top { align-self: end; display: flex; flex-direction: column; padding-bottom: 0.9rem; }
+.markdown .step-top h3 { margin: 0; font-size: 1.375rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; }
+.step-top .state { font: 600 0.875rem/1.3 var(--frame); color: var(--ink-2); margin-top: 0.15rem; }
+.step-top .state::first-letter { text-transform: uppercase; }
+.step-top .mark { width: 2rem; height: 2rem; margin: 0 0 0.7rem; font-size: 1.125rem; }
+.step-top .mark.mark--datum { width: 1.5rem; height: 1.25rem; margin-top: 0.75rem; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.step-top .mark.mark--open { border-width: 2px; }
 /* The ground line, and under it what each one is */
 .step-detail { border-top: 3px solid var(--ink); padding: 1.15rem 1.75rem 0 0; }
 .markdown .step-detail p { margin: 0; font-size: 1rem; line-height: 1.5; }
@@ -285,15 +283,12 @@ main[class*='docMainContainer'] .row > .col--3 { padding-left: 2rem; }
 .markdown .step-detail .step-kit { margin-top: 0.7rem; font-size: 0.9375rem; line-height: 1.45; color: var(--ink-2); }
 .markdown .step-detail .step-link { margin-top: 0.9rem; font-family: var(--frame); font-weight: 600; font-size: 0.9375rem; }
 
-.markdown .map-key { grid-column: 1 / -1; display: flex; gap: 0.6rem 1.75rem; flex-wrap: wrap; margin: 2.25rem 0 0; padding: 0;
-  font-size: 0.9375rem; color: var(--ink-2); list-style: none; }
-.markdown .map-key li { display: inline-flex; align-items: center; gap: 0.55rem; margin: 0; }
-.key { width: 0.9rem; height: 0.9rem; flex: none; background: var(--red); }
-.key.key--open { background: none; border: 1.5px dashed var(--red); }
-.key.key--datum { clip-path: polygon(0 10%, 100% 10%, 50% 95%); }
+.markdown .map-key { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.55rem; margin: 2.25rem 0 0; font-size: 0.9375rem; color: var(--ink-2); }
+.key { width: 0.9rem; height: 0.9rem; flex: none; }
+.key.key--open { border: 1.5px dashed var(--red); }
 html[data-theme='dark'] .key.key--open { border-color: var(--red-ink); }
 
-/* What a first assessment looks like: three rows on the same five columns as the stairs. The
+/* What a first assessment looks like: three rows on the same five columns as the details. The
    words take two columns and stay in view while their picture, in the other three, scrolls past. */
 .markdown .seen-intro { max-width: var(--measure); }
 .seen-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 3.5rem; }
@@ -333,10 +328,10 @@ html:not(.docs-doc-id-index) main[class*='docMainContainer'] > .container { padd
 html:not(.docs-doc-id-index) .theme-doc-markdown > *:not(header),
 html:not(.docs-doc-id-index) .onward { max-width: var(--measure); }
 
-/* The rail: the stairs and the stages, down the left of a wide screen. It is not a panel: no edge. */
+/* The rail: the assessment and the stages, down the left of a wide screen. It is not a panel: no edge. */
 .theme-doc-sidebar-container { border-right: 0 !important; }
 
-/* A page that is a stage, or the assessment, opens with its mark, as large as on the stairs */
+/* A page that is a stage, or the assessment, opens with its mark, large */
 /* The row is as tall as the largest mark, so every page's title sits at the same height */
 .page-mark { height: 4.5rem; display: flex; align-items: flex-end; margin-bottom: 1.5rem; }
 .page-mark .mark { width: 4.5rem; height: 4.5rem; place-items: start; padding: 0.6rem 0.8rem; font-size: 2.75rem; font-stretch: 112%; letter-spacing: -0.02em; }
@@ -346,10 +341,9 @@ html:not(.docs-doc-id-index) .onward { max-width: var(--measure); }
   padding: calc(var(--ifm-navbar-height) + 2.25rem) 1.5rem 3rem var(--gutter); font-family: var(--frame);
 }
 .rail-top { display: inline-block; font-weight: 600; font-size: 1rem; margin: 0 0 1.25rem; }
-/* The side page for a new repository: under Start here, off the stairs. */
-.rail-side { display: block; font-size: 0.9375rem; font-weight: 500; margin: -0.75rem 0 1.25rem; color: var(--ink-2); }
+/* The side page for a new repository: under Start here, off the method's path. */
+.rail-side { display: block; font-size: 0.9375rem; font-weight: 500; margin: -0.75rem 0 1.5rem; color: var(--ink-2); }
 .rail-side[aria-current='page'] { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 4px; }
-.rail .stairs { max-width: 11rem; margin-bottom: 1.1rem; }
 .route { list-style: none; margin: 0 0 0 -0.5rem; padding: 0; }
 .route a, .route .later { display: grid; grid-template-columns: 1.5rem 1fr; column-gap: 0.7rem; align-items: center;
   padding: 0.45rem 0.5rem; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 1rem; line-height: 1.3; }
@@ -362,7 +356,7 @@ html:not(.docs-doc-id-index) .onward { max-width: var(--measure); }
 .rail-more { margin: 1.75rem 0 0; padding-top: 1.1rem; border-top: 1px solid var(--rule); font-size: 0.9375rem; }
 .rail-more a { font-weight: 600; }
 
-/* The strip: the same stairs under the header on a narrow screen */
+/* The strip: the same stops under the header on a narrow screen */
 .strip { display: none; }
 
 /* The contents list */
@@ -385,7 +379,7 @@ html:not(.docs-doc-id-index) .onward { max-width: var(--measure); }
 .theme-doc-toc-mobile [class*='tocCollapsibleContent'] { border-top: 1px solid var(--rule); }
 .theme-doc-toc-mobile [class*='tocCollapsibleContent'] ul { padding: 0.5rem 0; }
 
-/* Notes: a quiet panel that opens with its label. Not built yet: a dashed outline, as on the stairs.
+/* Notes: a quiet panel that opens with its label. Not built yet: a dashed outline, as on a mark.
    A dashed outline means "not built yet" and nothing else, anywhere on the site. */
 .note { margin-top: 1.5rem; padding: 1rem 1.25rem 1.05rem; background: var(--tint); }
 .note-label { display: block; font: 800 0.9375rem/1.3 var(--frame); color: var(--red-ink); }
@@ -487,14 +481,14 @@ html[data-theme='dark'] .theme-code-block { border-color: var(--code-edge); }
 .flow-asks .box { grid-column: 1; }
 .markdown .flow-asks p { grid-column: 3 / 6; margin: 0; align-self: center; font-size: 0.9375rem; color: var(--ink-2); }
 
-/* Two columns that stand on one line, like the columns under the stairs: "goes in, stays out", and
-   the start-here items by stage. No boxes: each column's heading stands on the line. */
-.in-out, .split { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; }
-.in-out .box, .split-part { display: grid; grid-row: span 2; grid-template-rows: subgrid; background: none; border: 0; padding: 0; }
+/* Two columns that stand on one line, like the details under the card: "goes in, stays out". No
+   boxes: each column's heading stands on the line. A stage's start-here items take the same heading. */
+.in-out { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; }
+.in-out .box { display: grid; grid-row: span 2; grid-template-rows: subgrid; background: none; border: 0; padding: 0; }
 .in-out .box strong, .markdown .split-head { align-self: end; margin: 0; padding: 0 1.5rem 0.65rem 0; border-bottom: 2px solid var(--ink); font: 700 1.0625rem/1.3 var(--frame); }
 .markdown .split-head { display: flex; align-items: center; gap: 0.6rem; }
-.markdown .in-out ul, .markdown .split ul { margin: 0.8rem 0 0; padding: 0 1.5rem 0 1.1rem; font-size: 0.9688rem; line-height: 1.45; }
-.markdown .in-out li + li, .markdown .split li + li { margin-top: 0.3rem; }
+.markdown .in-out ul, .markdown .stage-items ul { margin: 0.8rem 0 0; padding: 0 1.5rem 0 1.1rem; font-size: 0.9688rem; line-height: 1.45; }
+.markdown .in-out li + li, .markdown .stage-items li + li { margin-top: 0.3rem; }
 
 /* ---------- Explainers ---------- */
 /* A flow picture beside the words that explain it (Explain.tsx). The picture is 340 units wide and
@@ -574,7 +568,6 @@ html[data-theme='dark'] .shot-frame.only-light { display: none; }
 
 /* ---------- An address the site does not have ---------- */
 .container.lost { max-width: var(--frame-width); padding: 4rem var(--gutter) 5rem; }
-.lost .stairs { max-width: 11rem; margin-bottom: 2.5rem; }
 .lost h1 { font-weight: 800; font-stretch: 112%; font-size: clamp(2.5rem, 5.6vw, 4.25rem); line-height: 1; letter-spacing: -0.035em; margin: 0; }
 .lost-lede { font-size: 1.25rem; line-height: 1.5; margin: 1.25rem 0 0; max-width: 36rem; }
 .lost ul { list-style: none; margin: 2rem 0 0; padding: 0; max-width: 28rem; font-family: var(--frame); font-weight: 700; font-size: 1.1875rem; }
@@ -597,20 +590,18 @@ html[data-theme='dark'] .shot-frame.only-light { display: none; }
   .lower { gap: 2.5rem; }
 }
 
-/* Below 1100px the five columns under the stairs get too narrow to read, so the stairs turn on
-   their side: a small drawing of the whole climb first, then each stage under a bar one unit
-   longer than the last. */
+/* Below 1100px the five columns get too narrow to read: the card follows the opening, and the
+   details stand one under another. */
 @media (max-width: 1099px) {
-  .climb { display: block; padding-top: 2.25rem; }
-  .opening { padding: 0 0 2rem; }
-  .climb-index { display: block; max-width: 26rem; margin-bottom: 2.75rem; font-family: var(--frame); }
+  .front { display: block; padding-top: 2.25rem; }
+  .opening { padding: 0 0 2.25rem; }
+  .card-side { padding-bottom: 2.75rem; max-width: var(--measure); }
+  .idea { margin: 0 0 0; }
   .markdown .map, .markdown .step { display: block; }
   .markdown .map, .markdown .map-key, .markdown .opening .lede { max-width: var(--measure); }
   .markdown .step + .step { margin-top: 2.25rem; }
-  .step-top .mark { order: 0; width: calc(var(--n) * 25%); height: 3rem; margin: 0 0 0.7rem; padding: 0.55rem 0.75rem; font-size: 1.875rem; }
-  .step-top .mark.mark--open, .step.is-not-built:not(:last-child) .step-top .mark { border: 2px dashed var(--red); margin-right: 0; }
-  html[data-theme='dark'] .step-top .mark.mark--open, html[data-theme='dark'] .step.is-not-built:not(:last-child) .step-top .mark { border-color: var(--red-ink); }
-  .step-top .mark.mark--datum { width: 1.5rem; height: 1.25rem; margin-bottom: 0.7rem; }
+  .step-top { padding-bottom: 0; }
+  .step-top .mark, .step-top .mark.mark--datum { margin: 0 0 0.6rem; }
   .step-detail { border-top: 0; padding: 0.6rem 0 0; }
   .seen-row { display: block; margin-top: 2.75rem; }
   .seen-words { position: static; padding: 0; max-width: var(--measure); }
@@ -619,15 +610,17 @@ html[data-theme='dark'] .shot-frame.only-light { display: none; }
   .expect-row { display: block; margin-top: 2.25rem; padding-top: 2.25rem; }
   .markdown .expect-row h3 { padding: 0; margin-bottom: 0.8rem; max-width: var(--measure); }
 }
+/* On a phone a line of the card stays on one line: the dots between must keep their length */
+@media (max-width: 480px) {
+  .checklist-line, .checklist-line strong { font-size: 0.875rem; white-space: nowrap; }
+  .markdown .checklist li { padding-inline: 0.8rem; column-gap: 0.65rem; }
+}
 
-/* The stairs with every name under its step: the strip on a content page, the small drawing on the
-   home page. */
-.climb-index .stairs, .strip .stairs { --u: clamp(0.5rem, 2.6vw, 0.875rem); }
-.climb-index ol, .strip ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
-.markdown .climb-index li, .strip li { margin: 0; font-size: 0.75rem; font-weight: 600; line-height: 1.2; }
-.climb-index a, .strip a, .strip .later { display: block; padding: 0.5rem 0 0.4rem; color: var(--ink); text-decoration: none; }
-.climb-index .is-not-built a, .strip span.later { color: var(--ink-2); }
-.climb-index a:hover { color: var(--link-hover); }
+/* The stops by name, one beside the next: the strip on a content page. Each name keeps to one line. */
+.strip ol { list-style: none; margin: 0; padding: 0; display: flex; justify-content: space-between; gap: 0.25rem 0.75rem; }
+.strip li { margin: 0; font-size: 0.75rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.strip a, .strip .later { display: block; padding: 0.4rem 0; color: var(--ink); text-decoration: none; }
+.strip span.later { color: var(--ink-2); }
 
 /* Docusaurus switches to its phone layout below 997px: the header keeps the name, the theme
    switch and the menu, and the rail gives way to the strip. */
@@ -648,15 +641,15 @@ html[data-theme='dark'] .shot-frame.only-light { display: none; }
   .markdown .lower h2 { margin-top: 3rem; }
 
   html:not(.docs-doc-id-index) main[class*='docMainContainer'] > .container, .docs-doc-id-index main > .container { padding: 0 1rem 3.5rem !important; }
-  .strip { display: block; margin: 0 -1rem 0.5rem; padding: 0.9rem 1rem 0.5rem; background: var(--panel); border-bottom: 1px solid var(--rule); font-family: var(--frame); }
-  .strip .stairs, .strip ol { max-width: 26rem; }
+  .strip { display: block; margin: 0 -1rem 0.5rem; padding: 0.5rem 1rem; background: var(--panel); border-bottom: 1px solid var(--rule); font-family: var(--frame); }
+  .strip ol { max-width: 26rem; }
   .strip a[aria-current='page'] { font-weight: 800; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 4px; }
   html[data-theme='dark'] .strip a[aria-current='page'] { text-decoration-color: var(--red-ink); }
 
-  .flow, .flow-asks, .in-out, .split { grid-template-columns: 1fr; }
+  .flow, .flow-asks, .in-out { grid-template-columns: 1fr; }
   .markdown .explain { grid-template-columns: 1fr; gap: 1.1rem 0; }
-  .in-out .box, .split-part { display: block; }
-  .in-out .box + .box, .split-part + .split-part { margin-top: 1.5rem; }
+  .in-out .box { display: block; }
+  .in-out .box + .box { margin-top: 1.5rem; }
   .flow .arrow { padding: 0.3rem 0; transform: rotate(90deg); }
   .flow-asks .box, .markdown .flow-asks p { grid-column: 1; }
   .markdown .flow-asks p { margin-top: 0.6rem; }
