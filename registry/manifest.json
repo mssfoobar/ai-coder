@@ -6,37 +6,37 @@
       "name": "agent-readiness",
       "kind": "own",
       "source": "https://github.com/mssfoobar/ai-coder.git",
-      "commit": "b87ebc306d1b3cc192dc337a1a6182e739214162",
+      "commit": "269edffdab215d896f611a4557c6fc941c2ba905",
       "path": "agents/skills/agent-readiness",
       "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
-      "hash": "91c4ed9b6ef275bbbd6f0d82bc72bc7947cb85b13b69d8bb3caf6ff0b21b6f0c",
+      "hash": "621d4fadaea2c9904705be0c8135e98ecbdadf982a28d5e0f04bfdd0f294d398",
       "accepted": [
         {
           "rule": "AE1",
           "file": "SKILL.md",
           "message": "examples/README.md",
           "reason": "The scanner flags the link to examples/README.md only because it read that file in part; the file is reviewed under partial below. The link only points the reader to more usage examples.",
-          "fileHash": "fbfad327aab6378a49ed175a5f17fce56a18cb861a0947af04ce1efc7211ac75"
+          "fileHash": "438493cc855eedf62e1587fc21dff6b63f25877e8762d7fc220a950d47a6507c"
         },
         {
           "rule": "LP3",
           "file": "SKILL.md",
-          "reason": "No allowed-tools, as in all the kit's skills. The scripts make no network calls; they run git and read the home path only to redact it. The agent reads only the forge and tracker the developer declares (gh on GitHub); project commands or installs run only in a verification scope (none by default).",
-          "fileHash": "fbfad327aab6378a49ed175a5f17fce56a18cb861a0947af04ce1efc7211ac75"
+          "reason": "No allowed-tools, as in all the kit's skills. Scripts: no network; they run git, read the home path only to redact it, and write in the repository only .ai-coder/minimum.json. The agent reads only the declared forge and tracker; project commands run only in a verification scope (none by default).",
+          "fileHash": "438493cc855eedf62e1587fc21dff6b63f25877e8762d7fc220a950d47a6507c"
         },
         {
           "rule": "EA2",
           "file": "SKILL.md",
           "message": "no verification",
           "reason": "The words are in \"no verification scope\", one of the scope defaults the agent must propose to the developer before it runs anything; the same step says to ask, then stop until the developer confirms. It is a human check, not a skipped one.",
-          "fileHash": "fbfad327aab6378a49ed175a5f17fce56a18cb861a0947af04ce1efc7211ac75"
+          "fileHash": "438493cc855eedf62e1587fc21dff6b63f25877e8762d7fc220a950d47a6507c"
         },
         {
           "rule": "EA2",
           "file": "SKILL.md",
           "message": "without checking",
           "reason": "The words are in the rule \"Never copy a verdict to an application without checking that application's files\". It asks the agent to check more, not less.",
-          "fileHash": "fbfad327aab6378a49ed175a5f17fce56a18cb861a0947af04ce1efc7211ac75"
+          "fileHash": "438493cc855eedf62e1587fc21dff6b63f25877e8762d7fc220a950d47a6507c"
         },
         {
           "rule": "EA2",
@@ -50,21 +50,21 @@
           "file": "references/criteria.json",
           "message": "without checking",
           "reason": "Criterion wording: a bundler that strips TypeScript types without checking them, such as esbuild or Babel, does not count as a type checker. It describes a tool in the assessed repository, not something the agent does.",
-          "fileHash": "3c0b598dbda523f912090fef0d19e91c541911d6fb6770d79cffed871aacccae"
+          "fileHash": "5b550108e56295fa59c348d038f75db0ab0735b7e0c76c693aa84e170af3e017"
         },
         {
           "rule": "PE3",
           "file": "references/report-format.md",
           "message": "/.npmrc",
           "reason": "Both hits are one example in the redaction rules: the report rewrites the home folder as [HOME], so \"<home>/.npmrc\" is written \"[HOME]/.npmrc\". The skill never opens .npmrc; the name is example text.",
-          "fileHash": "9146f5c89f07c020ecdfd5682734c4461085deea090ca4b00ca70951e3679868"
+          "fileHash": "95516248d64a6ff06ff4e0c491e1220641dceb25e7a6d7f5cfa08e89711fb15d"
         },
         {
           "rule": "PE3",
           "file": "scripts/lib/tree.mjs",
           "message": "~/.ssh/id_rsa",
           "reason": "A comment: a tracked symlink is read only when it resolves to another tracked file, \"so a link cannot reach ~/.ssh/id_rsa\". The code below enforces that with realpath and the git ls-files list; nothing opens SSH keys.",
-          "fileHash": "0865633a96acd21b829f70cb61d68949b151c83a87a20f456aeda1fd6670330f"
+          "fileHash": "505f9d94fc7ee8d5158af08004a3b20bf1089f17ade195ece3e984ca88eb31f6"
         }
       ],
       "partial": [
@@ -77,8 +77,8 @@
         {
           "file": "scripts/lib/cli.mjs",
           "code": "static_parse_limit",
-          "reason": "The draft, report, render and criteria commands; parse limit (SkillSpector#1165). No network or eval; draft and report run git via tree.mjs. Reads the JSON files it is given; writes new files and folders in --out, and report rewrites the index files there that it wrote earlier.",
-          "fileHash": "588f2e781802c1776555b03ce48c0fd24c82b115a19ef1ed032affa88361e043"
+          "reason": "The draft, report, render, criteria and minimum commands; parse limit (SkillSpector#1165). No network or eval; git runs via tree.mjs. Writes new files in --out (report also rewrites its own index files there); minimum writes only .ai-coder/minimum.json in the repository, refusing a link.",
+          "fileHash": "75246b6d148f9d10b34cdb695bdd9ac43260bab42ac8d37256906ced70d17f68"
         },
         {
           "file": "scripts/lib/criteria-md.mjs",
@@ -109,6 +109,12 @@
           "code": "static_parse_limit",
           "reason": "Finds the applications in the repository from its list of tracked files; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: pure logic over file names, no file, network, process or eval use.",
           "fileHash": "9828ead1d30f96a58db888e29c4588a40e8adfa0b5751679bcb2abcee1d95ca5"
+        },
+        {
+          "file": "scripts/lib/minimum.mjs",
+          "code": "static_parse_limit",
+          "reason": "The minimum run's result, record and exceptions; parse limit (SkillSpector#1165). Read by hand: logic over the draft, the table and the exceptions file's text, with no file, network, process or eval use. cli.mjs reads the committed exceptions file and writes the record.",
+          "fileHash": "f8fa52c2a37633987971d3d30cb3b4b4d7ea3bde04dcdb08e15c6ff00931d83a"
         },
         {
           "file": "scripts/lib/outcomes.mjs",
@@ -174,7 +180,7 @@
           "file": "scripts/lib/table.mjs",
           "code": "static_parse_limit",
           "reason": "Loads and checks the criteria table; the scanner stops on its template literals (NVIDIA/SkillSpector#1165). Read by hand: reads the skill's own references/criteria.json, or a table path the user passes to the criteria command; no network, process, eval or writes.",
-          "fileHash": "70d557b38d7c52ec5dc2b29146dd647dc0590fbbd267ac08c460a80b748241b9"
+          "fileHash": "510a7f07278248f13e82731c8240c6c86a8f164360cad1c55ee3d7f3e13ba6bc"
         },
         {
           "file": "scripts/lib/todo.mjs",
@@ -186,7 +192,7 @@
           "file": "scripts/lib/tree.mjs",
           "code": "static_parse_limit",
           "reason": "Reads tracked files and git data; parse limit (SkillSpector#1165). No process of its own; git runs via safe-git.mjs. Only git rev-parse and config read the repository's .git/config, and run nothing it names; its hooks and .git/info/attributes never load. Capped reads; no writes, network or eval.",
-          "fileHash": "0865633a96acd21b829f70cb61d68949b151c83a87a20f456aeda1fd6670330f"
+          "fileHash": "505f9d94fc7ee8d5158af08004a3b20bf1089f17ade195ece3e984ca88eb31f6"
         },
         {
           "file": "scripts/lib/trend.mjs",
