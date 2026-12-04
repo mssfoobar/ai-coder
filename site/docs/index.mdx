@@ -7,12 +7,12 @@ hide_table_of_contents: true
 ---
 
 import Button from '@site/src/components/Button';
-import Climb from '@site/src/components/Climb';
+import Checklist from '@site/src/components/Checklist';
 import { ChangeFlow } from '@site/src/components/Explain';
 import Shot from '@site/src/components/Shot';
 import { AsksBySet, CriteriaCount, EvalTable, LoopCost, LoopMinutes, More, Runs, StartHereCount, WhileBeta } from '@site/src/components/Facts';
 
-<div className="climb">
+<div className="front">
 <div className="opening">
 
 # Start here
@@ -30,13 +30,13 @@ chosen a stack, [start an empty repository with the kit already set up](/new).
 </div>
 
 <div className="actions">
-  <Button to="/assess">Assess your repository</Button>
+  <Button to="/preflight">Preflight your repository</Button>
   <a href="#measured">See what we've measured</a>
 </div>
 
 </div>
 
-<Climb />
+<Checklist />
 
 </div>
 
@@ -168,8 +168,8 @@ can read every instruction your agent is following, change it, or delete it.
 
 The smallest useful thing to do today is to run the assessment. It only reads, so if you decide the
 kit isn't for you, the only thing to undo in your repository is one copied folder. You don't have to
-climb all four stages either: you can stop after any of them, and what you've set up by then keeps
-working.
+work through all four stages either: you can stop after any of them, and what you've set up by then
+keeps working.
 
 </div>
 </section>

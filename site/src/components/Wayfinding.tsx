@@ -1,12 +1,12 @@
 // Where the reader is, on a content page: a rail on a wide screen, a strip under the header on a
-// narrow one. Both draw the stairs with a dot on the reader's step, and both name every stage.
+// narrow one. Both name every stop and mark the reader's own.
 import React from 'react';
 import Link from '@docusaurus/Link';
 import { useLocation } from '@docusaurus/router';
 import { kitUrl, stops, type Stop } from '../data/stages';
-import { Mark, StageWords, Stairs, stopClasses } from './Marks';
+import { Mark, StageWords, stopClasses } from './Marks';
 
-/** The stop whose page this is. Stage 2 lives inside the set-up page, so it is never "here". */
+/** The stop whose page this is. */
 function useHere(): Stop['id'] | undefined {
   const { pathname } = useLocation();
   const path = pathname.replace(/\/$/, '') || '/';
@@ -59,7 +59,6 @@ export function Rail() {
       <Link className="rail-side" to="/new" aria-current={pathname === '/new' ? 'page' : undefined}>
         Start a new repository
       </Link>
-      <Stairs here={here} />
       <ol className="route">
         {stops.map((stop) => (
           <li key={stop.id} className={stopClasses(stop)}>
@@ -79,7 +78,6 @@ export function Strip() {
   const here = useHere();
   return (
     <nav className="strip" aria-label="Where you are in the method">
-      <Stairs here={here} />
       <ol>
         {stops.map((stop) => (
           <li key={stop.id} className={stopClasses(stop)}>

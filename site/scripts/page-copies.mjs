@@ -1,5 +1,5 @@
-// Writes a copy of each built page without ".html" (assess.html → assess) and prints the
-// copies' paths, one per line. The site links to /assess; with only assess.html in the
+// Writes a copy of each built page without ".html" (preflight.html → preflight) and prints the
+// copies' paths, one per line. The site links to /preflight; with only preflight.html in the
 // bucket, CloudFront's 403 fallback would answer with index.html instead. The deploy job
 // uploads these copies as text/html. index.html (served at /) and 404.html are left alone,
 // and so is everything under assets/.

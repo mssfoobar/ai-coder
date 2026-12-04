@@ -425,7 +425,7 @@ export function InitFlow() {
           </p>
           <p>
             Two steps have no numbers on this page. How often the agent asked first is on{' '}
-            <a href="/set-up#ask-first">Set up</a>, and none of our test runs grades the review yet.
+            <a href="/briefing#ask-first">Briefing</a>, and none of our test runs grades the review yet.
           </p>
         </>
       }>

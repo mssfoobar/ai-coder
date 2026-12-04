@@ -4,7 +4,9 @@ import React from 'react';
 import CodeBlock from '@theme/CodeBlock';
 import facts from '../data/kit-facts.json';
 import { installCommandsFor } from '../data/install';
-import { startHereByStage } from '../data/stages';
+import Link from '@docusaurus/Link';
+import { startHereByStage, stops } from '../data/stages';
+import { Mark, StageWords } from './Marks';
 import Note from './Note';
 
 const { criteria, skills, install, init, quotes, evals } = facts;
@@ -55,38 +57,31 @@ export function StartHereList() {
   );
 }
 
-/** The start-here items split between stage 1 (you put in place) and stage 2 (protect a change). */
-export function StartHereSplit() {
+/**
+ * The start-here items one stage deals with: on Briefing, the ones you put in place once; on
+ * Cross-Check, the ones that guard every change. The two lists together are the whole start-here list.
+ */
+export function StageItems({ stage }: { stage: keyof typeof startHereByStage }) {
+  const stop = stops.find((s) => s.id === stage)!;
+  const other = stops.find((s) => s.id === (stage === 'briefing' ? 'cross-check' : 'briefing'))!;
+  const mine = startHereByStage[stage];
+  const total = criteria.startHere.length;
   return (
-    <figure>
-      <div className="split">
-        <div className="split-part stop--set-up">
-          <p className="split-head">
-            <span className="mark mark--solid" aria-hidden="true">1</span>
-            <span className="sr-only">Stage 1: </span>Set up
-          </p>
-          <ul>
-            {startHereByStage['set-up'].map((id) => (
-              <li key={id}>{titleOf(id)}</li>
-            ))}
-          </ul>
-        </div>
-        <div className="split-part stop--check">
-          <p className="split-head">
-            <span className="mark mark--solid" aria-hidden="true">2</span>
-            <span className="sr-only">Stage 2: </span>Check
-          </p>
-          <ul>
-            {startHereByStage.check.map((id) => (
-              <li key={id}>{titleOf(id)}</li>
-            ))}
-          </ul>
-        </div>
-      </div>
+    <figure className="stage-items">
+      <p className="split-head">
+        <Mark stop={stop} />
+        <StageWords stop={stop} />
+        {stop.name}
+      </p>
+      <ul>
+        {mine.map((id) => (
+          <li key={id}>{titleOf(id)}</li>
+        ))}
+      </ul>
       <figcaption>
-        The {criteria.startHere.length} "Start here" items of the report, grouped on this site under the stage that
-        deals with each one. The items under Set up are things you put in place once. The items under Check then guard
-        every change you make. The titles are the report's own.
+        {stage === 'briefing' ? 'These are things you put in place once.' : 'These guard every change you make.'} The
+        other {total - mine.length} of the report's {total} "Start here" items are on the{' '}
+        <Link to={other.href!}>{other.name}</Link> page. The titles are the report's own.
       </figcaption>
     </figure>
   );
@@ -238,7 +233,7 @@ export function PassOn({ part }: { part: 'uses' | 'install' }) {
   );
 }
 
-/** The skill of the Share test case, shown whole as an example of what a team's skill looks like. */
+/** The skill of the stage 4 test case, shown whole as an example of what a team's skill looks like. */
 export function ExampleSkill() {
   return (
     <div className="prose-code">

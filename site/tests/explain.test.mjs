@@ -41,12 +41,12 @@ function explainers(file) {
   });
 }
 
-const placed = { 'index.html': ['change-flow'], 'new.html': ['init-flow'], 'set-up.html': ['reads-when'], 'share.html': ['share-flow'] };
+const placed = { 'index.html': ['change-flow'], 'new.html': ['init-flow'], 'briefing.html': ['reads-when'], 'sops.html': ['share-flow'] };
 const all = () => Object.keys(placed).flatMap((file) => explainers(file).map((e) => ({ file, ...e })));
 
 test('each explainer is on the page whose words it explains, and on no other', () => {
   for (const [file, ids] of Object.entries(placed)) assert.deepEqual(explainers(file).map((e) => e.id), ids, file);
-  for (const file of ['assess.html', 'specify.html', '404.html']) assert.deepEqual(explainers(file), [], file);
+  for (const file of ['preflight.html', 'cross-check.html', 'go-no-go.html', '404.html']) assert.deepEqual(explainers(file), [], file);
 });
 
 test('each picture says in words what it shows: a title, a full description and a caption', () => {
@@ -116,10 +116,10 @@ test('the change flow puts each step under the stage that adds it, in the order 
     'Your checks run in CI',
     'Your team merges it',
   ]);
-  // Specify is stage 3, the instructions file stage 1, the review and CI stage 2 (src/data/stages.ts).
+  // Go/No-Go is stage 3, the instructions file stage 1, the review and CI stage 2 (src/data/stages.ts).
   assert.deepEqual(flow.marks, ['3', '1', '2', '2']);
   const stages = read(join(site, 'src/data/stages.ts'));
-  for (const [id, number] of [['specify', 3], ['set-up', 1], ['check', 2]]) {
+  for (const [id, number] of [['go-no-go', 3], ['briefing', 1], ['cross-check', 2]]) {
     assert.match(stages, new RegExp(`id: '${id}',\\s+kind: 'stage',\\s+number: ${number},`), `${id} is no longer stage ${number}`);
   }
 });
@@ -134,7 +134,7 @@ test('the change flow\'s caption gives the stage 3 counts from the eval results'
 
 test('the pictures name the kit\'s files and command as the skills do', () => {
   const skill = (name) => readFileSync(join(repository, 'agents/skills', name, 'SKILL.md'), 'utf8');
-  const [share] = explainers('share.html');
+  const [share] = explainers('sops.html');
   // The install is one command of the kit's tool, and the team's pack is agents/pack.json.
   assert.ok(share.subs.includes('with one aikit command'));
   assert.match(skill('share-skills'), /^aikit skills install --pack agents\/pack\.json$/m);
@@ -152,7 +152,7 @@ test('the pictures name the kit\'s files and command as the skills do', () => {
   for (const row of ['| On every task, anywhere in the repository | Root `AGENTS.md` | Every session |', '| Only inside one folder | `<folder>/AGENTS.md` | When the agent works there |', '| For one kind of task | A skill (`SKILL.md`) | When the task calls for it |', '| To explain a decision | Docs or a decision record | Never by itself; link to it |']) {
     assert.ok(context.includes(row), `agent-context no longer has the row "${row}"`);
   }
-  const [reads] = explainers('set-up.html');
+  const [reads] = explainers('briefing.html');
   assert.deepEqual(reads.lanes, ['When a session starts', 'When the agent reads a file in a folder', 'When one kind of job comes up']);
   assert.deepEqual(reads.names, ['AGENTS.md at the root', "That folder's AGENTS.md", 'A skill', 'Your documents']);
 });

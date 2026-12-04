@@ -1,37 +1,36 @@
 ---
-slug: /set-up
-title: Set your repository up
-sidebar_label: Set up
+slug: /briefing
+title: Brief your agent
+sidebar_label: Briefing
 ---
 
 import Say from '@site/src/components/Say';
 import Shot from '@site/src/components/Shot';
-import { Criterion, InstallBlock, KitLine, Runs, StartHereSplit } from '@site/src/components/Facts';
+import { Criterion, InstallBlock, KitLine, Runs, StageItems } from '@site/src/components/Facts';
 import { ReadsWhen } from '@site/src/components/Explain';
 import { InOut } from '@site/src/components/Figures';
 
-# Set your repository up
+# Brief your agent
 
-An agent starts every task knowing nothing about your team. It can read the code, but the code
-doesn't say that changes go through a branch, that the public API can't change without a word to the
-people who call it, or that the test comes first. This page covers stage 1 of the method, Set up,
-where you write those things down, and then stage 2, Check, where someone other than the author
-looks at each change. Begin with the report from your assessment. Its "Start here" list names what
-to do first, and the lists below group its items under the stage that deals with each.
+Before a plane takes off, the crew gives a safety briefing, and every passenger hears it on every
+flight. Stage 1 of the method, Briefing, does the same for your coding agent: it's what every agent
+is told before it starts work. An agent needs it because it starts every task knowing nothing about
+your team. It can read the code, but the code doesn't say that changes go through a branch, that the
+public API can't change without a word to the people who call it, or that the test comes first. This
+page is where you write those things down. Begin with the report from your assessment. Its "Start
+here" list names what to do first, and these are the items of that list that this stage deals with:
 
-<StartHereSplit />
-
-"Sandboxed" here means that the agent runs inside limits on what it can reach and change.
+<StageItems stage="briefing" />
 
 ## Before you start {#before}
 
-This page uses two more skills from the kit: `agent-context` in step 1 and `verify-changes` in
-step 3. Copy both into your repository now, the same way you copied the assessment. The commands
-below download the kit to a temporary folder and copy the two folders into `.claude/skills/`. Run
-them from the root of your repository. They're written for Claude Code, so for another agent, copy
-the folders to the place the [Assess page](/assess#install) names.
+This page uses one more skill from the kit, `agent-context`. Copy it into your repository now, the
+same way you copied the assessment. The commands below download the kit to a temporary folder and
+copy the skill's folder into `.claude/skills/`. Run them from the root of your repository. They're
+written for Claude Code, so for another agent, copy the folder to the place the
+[Preflight page](/preflight#install) names.
 
-<InstallBlock skills={['agent-context', 'verify-changes']} />
+<InstallBlock skills={['agent-context']} />
 
 ### One folder for every agent's skills {#skills-folder}
 
@@ -93,8 +92,8 @@ it never stopped to ask (<Runs of="conventions.asks.before" /> runs). With a wri
 which was the kit's sentence alongside the team's own rule about API changes, it asked first in
 <Runs of="askRepeats" /> runs in one set and <Runs of="specify.asks.before" /> in another. That's a
 real improvement and it's some way short of a guarantee, so keep the rule and don't rely on it
-alone. Stage 2 is there to catch what gets through, and [stage 3](/specify) turns the agent's
-question into a file you approve.
+alone. Stage 2, [Cross-Check](/cross-check), is there to catch what gets through, and stage 3,
+[Go/No-Go](/go-no-go), turns the agent's question into a file you approve.
 
 ## What belongs in AGENTS.md {#in-out}
 
@@ -146,57 +145,9 @@ If your repository doesn't have these two commands yet, ask your agent to propos
 
 <Say>Propose one command that sets up and starts what this repository needs, and one command that runs all its tests. Show me the change before you make it.</Say>
 
-## Step 3. Check every change before it merges {#check}
+## What comes next {#next}
 
-This is stage 2 of the method, Check. Its rule is short: no change merges until someone other than
-its author has checked it. You already know the reason if you've worked with an agent for a while.
-It tells you the change works, and the tests may well pass, but passing tests show that a change
-runs. They don't show that it's right, or that they would catch the mistake if it weren't.
-
-The kit's `verify-changes` skill does that checking with you. Your agent commits the work first,
-because the reviewers read commits, and then asks reviewers that didn't write the change to read it. In Claude Code those reviewers are separate agents that it starts, each
-with a fresh context and one kind of problem to look for, and a review by a person counts too. Your
-agent then fixes the findings that are real and commits each round of fixes, adds the tests that
-were missing, and runs the part of the product that changed to see that it works. It stops after three rounds at most, and it ends with
-one report of what was checked and what a person still has to check.
-
-When a change is ready, give your agent this request:
-
-<Say>Verify this branch before I open the pull request.</Say>
-
-There are two things the skill leaves alone, on purpose. It doesn't decide who may merge. That stays
-your team's rule, and the place to write it down is your `AGENTS.md`. And its report isn't the
-review itself: it's evidence that a review took place. Your team, or the assessment, may count only
-a review that the service hosting your repository shows, such as an approval on the pull request in
-GitHub, and the skill's report doesn't replace that.
-
-If your agent can't start separate reviewers, the skill asks you for a review in another session or
-by a person. If that isn't possible either, it reviews the change itself and says in its report that
-the review was not independent, so you know how much weight to give it.
-
-You should also know that this is the skill we've tested least. None of our test runs grades
-`verify-changes` yet, so we can't give you a number for it the way we can for the others.
-
-Stage 2 has three more parts, and all three are on the "Start here" list:
-
-- Your checks run in CI on every change.
-- Secrets stay out of the repository.
-- The agent runs in a sandbox, which limits what it can reach and change.
-
-The kit has no skill for these. Your assessment report says what it found for each of them and what
-to do.
-
-## Step 4. Run the assessment again {#again}
-
-Ask for the assessment again, in a new session with your agent, and have the agent write the report
-to the same folder as before. The new session matters because the session that made the changes
-shouldn't be the one that grades them.
-
-In the new report, the "Start here" items you've finished are marked "Done", and the ones still open
-show what to do next. The report also lists what changed since the last one it can be compared with.
-
-<Shot name="report-second" />
-
-After the "Start here" list, go on to the report's next part, "To do", which holds every other
-criterion that isn't done yet. Treat it as a list to choose from. Nothing in the method asks you to
-clear it.
+With `AGENTS.md` written and the two commands in place, go on to stage 2,
+[Cross-check every change](/cross-check). It covers the other "Start here" items, where someone
+other than the author checks each change before it merges, and it ends with running the assessment
+again to see what moved.
