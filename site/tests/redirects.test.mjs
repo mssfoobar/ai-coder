@@ -86,6 +86,12 @@ test('the script keeps the query string and the fragment', () => {
   assert.equal(follow('/set-up#agents-md'), '/briefing#agents-md');
 });
 
+test('a fragment that is not a valid escape still goes on, with the query string and the fragment as they were', () => {
+  // decodeURIComponent throws on these; the script must not stop and leave the plain refresh to drop them.
+  assert.equal(follow('/set-up?x=1#100%'), '/briefing?x=1#100%');
+  assert.equal(follow('/assess#%E0'), '/preflight#%E0');
+});
+
 test('a fragment whose section moved lands on the new page, on a heading that exists there', () => {
   const { moved } = redirects.find((r) => r.from === '/set-up');
   const target = ids(read(file(moved.to)));

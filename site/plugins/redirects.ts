@@ -19,7 +19,9 @@ export const script = `// Sends the reader on from an old address, keeping the q
   var self = document.currentScript;
   var to = self.getAttribute('data-to');
   var moved = (self.getAttribute('data-moved') || '').split(' ');
-  var id = decodeURIComponent(location.hash.slice(1));
+  var id = location.hash.slice(1);
+  // A fragment that is not a valid escape, such as "#100%", is kept as it is.
+  try { id = decodeURIComponent(id); } catch (e) {}
   if (id && moved.indexOf(id) >= 0) to = self.getAttribute('data-moved-to');
   location.replace(to + location.search + location.hash);
 })();
