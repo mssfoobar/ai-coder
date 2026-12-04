@@ -41,8 +41,7 @@ export default function Checklist() {
           <h2 id="method">The whole method fits on one card</h2>
           <p>
             Flight crews read a short checklist before every flight, however experienced they are. This one is for a
-            coding agent. Each line names something to check before it works in your repository, and what the line has to
-            read.
+            repository where a coding agent works. Each line names what is checked and the state it has to reach.
           </p>
         </div>
         <Card />

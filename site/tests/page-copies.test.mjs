@@ -1,5 +1,5 @@
-// The upload plan for pages without ".html". The site links to /assess, but the build writes
-// assess.html; the bucket must also hold "assess" or CloudFront answers with index.html.
+// The upload plan for pages without ".html". The site links to /preflight, but the build writes
+// preflight.html; the bucket must also hold "preflight" or CloudFront answers with index.html.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';

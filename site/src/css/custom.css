@@ -558,6 +558,10 @@ html[data-theme='dark'] .shot-frame.only-light { display: none; }
 .onward svg { width: 1.2rem; height: 1.2rem; flex: none; }
 .onward a:hover svg { transform: translateX(3px); }
 .onward-next { grid-column: 2; justify-self: end; text-align: right; }
+/* A title on two lines: its mark and its arrow stay beside the first line */
+.onward a.onward-next > span { align-items: flex-start; text-align: left; }
+.onward-next .mark { margin-top: 0.05rem; }
+.onward-next svg { margin-top: 0.2rem; }
 .docs-doc-id-index .onward { margin-top: 3.5rem; }
 
 /* ---------- The foot ---------- */
@@ -577,12 +581,14 @@ html[data-theme='dark'] .shot-frame.only-light { display: none; }
 .lost li a:hover { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 3px; text-underline-offset: 5px; }
 
 /* ---------- Narrower screens ---------- */
-@media (max-width: 1180px) {
-  :root { --doc-sidebar-width: 15rem; }
-  /* The header's five page links, the kit link and the tag share a narrower row: they close up */
+/* The header's six page links, the kit link and the tag share a narrower row: they close up */
+@media (max-width: 1240px) {
   .navbar__brand { margin-right: 1.1rem; }
   .navbar__items:not(.navbar__items--right) > .navbar__link { padding: 0 0.55rem; }
   .navbar__items--right { gap: 0.75rem; }
+}
+@media (max-width: 1180px) {
+  :root { --doc-sidebar-width: 15rem; }
   /* Docusaurus still renders the desktop list up to 997px: hide it and its column */
   /* On a doc page the only col--3 is the contents column; no :has(), which older browsers drop */
   .theme-doc-toc-desktop, .row > .col--3 { display: none; }
@@ -591,8 +597,10 @@ html[data-theme='dark'] .shot-frame.only-light { display: none; }
 }
 
 /* Below 1100px the five columns get too narrow to read: the card follows the opening, and the
-   details stand one under another. */
+   details stand one under another. The header has no room left for the "Staff only" tag beside six
+   page links, so it goes, as it does on a phone; the foot still says it. */
 @media (max-width: 1099px) {
+  .navbar__items--right > .navbar__item.head-tag { display: none; }
   .front { display: block; padding-top: 2.25rem; }
   .opening { padding: 0 0 2.25rem; }
   .card-side { padding-bottom: 2.75rem; max-width: var(--measure); }
@@ -610,15 +618,22 @@ html[data-theme='dark'] .shot-frame.only-light { display: none; }
   .expect-row { display: block; margin-top: 2.25rem; padding-top: 2.25rem; }
   .markdown .expect-row h3 { padding: 0; margin-bottom: 0.8rem; max-width: var(--measure); }
 }
-/* On a phone a line of the card stays on one line: the dots between must keep their length */
+/* On a phone a line of the card stays on one line while it fits, and the dots between keep their
+   length. On a narrower phone, or with larger text, the state drops to a line of its own at the
+   right, so nothing runs through the card's frame. */
 @media (max-width: 480px) {
+  .checklist-line { flex-wrap: wrap; }
   .checklist-line, .checklist-line strong { font-size: 0.875rem; white-space: nowrap; }
+  .checklist-line strong { margin-left: auto; }
   .markdown .checklist li { padding-inline: 0.8rem; column-gap: 0.65rem; }
 }
 
-/* The stops by name, one beside the next: the strip on a content page. Each name keeps to one line. */
-.strip ol { list-style: none; margin: 0; padding: 0; display: flex; justify-content: space-between; gap: 0.25rem 0.75rem; }
+/* The stops by name, one beside the next: the strip on a content page. Each name keeps to one line.
+   With larger text the last names go to a second line; nothing is cut off. */
+.strip ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.35rem; }
 .strip li { margin: 0; font-size: 0.75rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+/* The narrowest phones: the five names still fit on the one line */
+@media (max-width: 340px) { .strip li { font-size: 0.6875rem; } }
 .strip a, .strip .later { display: block; padding: 0.4rem 0; color: var(--ink); text-decoration: none; }
 .strip span.later { color: var(--ink-2); }
 

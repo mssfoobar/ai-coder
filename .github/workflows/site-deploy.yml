@@ -29,7 +29,7 @@ on:
       - 'README.md'
       - 'agents/skills/*/SKILL.md'
       - 'agents/skills/agent-readiness/references/criteria.json'
-      # The eval results the pages cite, and the example skill of the Share page.
+      # The eval results the pages cite, and the example skill of the SOPs page.
       - 'evals/results/**'
       - 'evals/cases/parcel-tracker-share-write/solution/parcels-add-status/SKILL.md'
       # The new-repository page: aikit init's files and scanner (read from the
@@ -90,8 +90,8 @@ jobs:
         # Old assets stay in the bucket. They are small, and the bucket has no
         # expiration rule; a prune after the invalidation would need the role
         # to hold cloudfront:GetInvalidation to wait for it, which it does not.
-        # The site links to /assess, but the build writes assess.html; without
-        # an "assess" key, CloudFront's 403 fallback answers with index.html.
+        # The site links to /preflight, but the build writes preflight.html; without
+        # a "preflight" key, CloudFront's 403 fallback answers with index.html.
         # So each page but index.html and 404.html is also stored under its
         # name without ".html" (scripts/page-copies.mjs), as text/html, since
         # the CLI cannot guess a type without an extension. The last sync

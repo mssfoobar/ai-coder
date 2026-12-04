@@ -83,7 +83,7 @@ test('beside the opening, the idea: a heading with the id "method" and the sente
   const idea = text(between(html, '<h2 id="method">', 'p'));
   assert.ok(
     idea.endsWith(
-      "Flight crews read a short checklist before every flight, however experienced they are. This one is for a coding agent. Each line names something to check before it works in your repository, and what the line has to read.",
+      "Flight crews read a short checklist before every flight, however experienced they are. This one is for a repository where a coding agent works. Each line names what is checked and the state it has to reach.",
     ),
     idea,
   );
@@ -185,6 +185,12 @@ test('a page that is a stop opens with that stop\'s mark, and the home page with
 test('the header names the six pages in order: Start here and the five stops', () => {
   const links = [...page('index.html').matchAll(/<a [^>]*class="navbar__item navbar__link[^"]*"[^>]*href="(\/[^"]*)"[^>]*>([^<]*)</g)].map((m) => `${m[2]} ${m[1]}`);
   assert.deepEqual(links, ['Start here /', 'Preflight /preflight', 'Briefing /briefing', 'Cross-Check /cross-check', 'Go/No-Go /go-no-go', 'SOPs /sops']);
+  // docusaurus.config.ts types the header's names again, because it cannot import the data file.
+  // They must be the names and addresses src/data/stages.ts gives the stops.
+  const stages = read(join(build, '..', 'src/data/stages.ts'));
+  const block = /export const stops: Stop\[\] = \[([\s\S]*?)\n\];/.exec(stages)?.[1] ?? '';
+  const named = [...block.matchAll(/\n    name: '([^']+)',[\s\S]*?\n    href: '([^']+)',/g)].map((m) => `${m[1]} ${m[2]}`);
+  assert.deepEqual(links.slice(1), named);
 });
 
 test('the pages in the way on are the sidebar\'s pages, in the same order', async () => {
