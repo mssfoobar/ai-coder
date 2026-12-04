@@ -21,13 +21,13 @@ until someone who didn't write it has read it. Begin with the report from your a
 
 ## Before you start {#before}
 
-This page uses one more skill from the kit, `verify-changes`. Copy it into your repository the same
+This page uses one more skill from the kit, `cross-check`. Copy it into your repository the same
 way you copied the others. The commands below download the kit to a temporary folder and copy the
 skill's folder into `.claude/skills/`. Run them from the root of your repository. They're written
 for Claude Code, so for another agent, copy the folder to the place the
 [Preflight page](/preflight#install) names.
 
-<InstallBlock skills={['verify-changes']} />
+<InstallBlock skills={['cross-check']} />
 
 ## Step 1. Check every change before it merges {#check}
 
@@ -35,7 +35,7 @@ If you've worked with an agent for a while, you know why a change needs a reader
 it. The agent tells you the change works, and the tests may well pass, but passing tests show that a
 change runs. They don't show that it's right, or that they would catch the mistake if it weren't.
 
-The kit's `verify-changes` skill does that checking with you. Your agent commits the work first,
+The kit's `cross-check` skill does that checking with you. Your agent commits the work first,
 because the reviewers read commits, and then asks reviewers that didn't write the change to read it.
 In Claude Code those reviewers are separate agents that it starts, each with a fresh context and one
 kind of problem to look for, and a review by a person counts too. Your agent then fixes the findings
@@ -58,7 +58,7 @@ by a person. If that isn't possible either, it reviews the change itself and say
 the review was not independent, so you know how much weight to give it.
 
 You should also know that this is the skill we've tested least. None of our test runs grades
-`verify-changes` yet, so we can't give you a number for it the way we can for the others.
+`cross-check` yet, so we can't give you a number for it the way we can for the others.
 
 Stage 2 has three more parts, and all three are on the "Start here" list:
 

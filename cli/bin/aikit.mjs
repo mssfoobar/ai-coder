@@ -93,7 +93,7 @@ const init = {
       'Next:',
       `  cd ${shellWord(r.dir)} && ./check`,
       '  When you choose a language, add its test command to ./check.',
-      ...(r.openspec ? [] : ['  OpenSpec is not set up: the specify-changes skill sets it up when a change first needs a specification.']),
+      ...(r.openspec ? [] : ['  OpenSpec is not set up: the go-no-go skill sets it up when a change first needs a specification.']),
       r.forge === 'github'
         ? '  When you push it to GitHub, protect main: require a pull request with one approval, and the check job to pass.'
         : '  Point your CI at ./check, and protect main: require a pull request with one approval.',

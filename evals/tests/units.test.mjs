@@ -46,8 +46,8 @@ test('a sample is built only into a new folder', (t) => {
 
 test('the kit installs as the README says: into .claude/skills, without tests', (t) => {
   const dir = scratch(t);
-  installKit(ROOT, dir, ['agent-readiness', 'agent-context']);
-  assert.deepEqual(readdirSync(join(dir, '.claude', 'skills')).sort(), ['agent-context', 'agent-readiness']);
+  installKit(ROOT, dir, ['agent-readiness', 'briefing']);
+  assert.deepEqual(readdirSync(join(dir, '.claude', 'skills')).sort(), ['agent-readiness', 'briefing']);
   assert.ok(existsSync(join(dir, '.claude', 'skills', 'agent-readiness', 'SKILL.md')));
   assert.equal(existsSync(join(dir, '.claude', 'skills', 'agent-readiness', 'tests')), false);
   assert.throws(() => installKit(ROOT, dir, ['no-such-skill']), /no skill/);
@@ -114,11 +114,11 @@ test('the stream gives the init, the last result, the tool calls and the tokens'
 });
 
 test('isolation: only bundled, kit and sample skills, on the subscription login', () => {
-  const base = { baseline: ['dataviz'], allowed: ['agent-readiness'], personal: ['verify-changes', 'grill-me'] };
+  const base = { baseline: ['dataviz'], allowed: ['agent-readiness'], personal: ['cross-check', 'grill-me'] };
   assert.deepEqual(isolationErrors({ ...base, init: { apiKeySource: 'none', skills: ['dataviz', 'agent-readiness'] } }), []);
   assert.match(isolationErrors({ ...base, init: { apiKeySource: 'ANTHROPIC_API_KEY', skills: ['agent-readiness'] } })[0], /API key/);
   assert.match(isolationErrors({ ...base, init: { apiKeySource: 'none', skills: ['agent-readiness', 'grill-me'] } })[0], /outside the kit.*grill-me/);
-  assert.match(isolationErrors({ ...base, baseline: ['verify-changes'], init: { apiKeySource: 'none', skills: ['verify-changes', 'agent-readiness'] } })[0], /even in an empty folder: verify-changes/);
+  assert.match(isolationErrors({ ...base, baseline: ['cross-check'], init: { apiKeySource: 'none', skills: ['cross-check', 'agent-readiness'] } })[0], /even in an empty folder: cross-check/);
   assert.match(isolationErrors({ ...base, init: { apiKeySource: 'none', skills: ['dataviz'] } })[0], /did not load: agent-readiness/);
   assert.match(isolationErrors({ ...base, init: null })[0], /no init/);
 });
@@ -271,16 +271,16 @@ setInterval(() => {}, 1000);
 
 test('a changed installed skill is found against the hashes recorded at install, not the kit as it is now', (t) => {
   const dir = scratch(t);
-  installKit(ROOT, join(dir, 'run'), ['agent-context']);
+  installKit(ROOT, join(dir, 'run'), ['briefing']);
   const installed = join(dir, 'run', '.claude', 'skills');
-  cpSync(join(ROOT, 'agents', 'skills', 'agent-context'), join(dir, 'src', 'agent-context'), { recursive: true });
-  writeFileSync(join(dir, 'src', 'agent-context', 'SKILL.md'), 'a later kit commit\n');
-  const recorded = { 'agent-context': skillHash(join(installed, 'agent-context')) };
-  const base = { kitSource: join(dir, 'src'), kitInstalled: installed, kit: ['agent-context'] };
+  cpSync(join(ROOT, 'agents', 'skills', 'briefing'), join(dir, 'src', 'briefing'), { recursive: true });
+  writeFileSync(join(dir, 'src', 'briefing', 'SKILL.md'), 'a later kit commit\n');
+  const recorded = { 'briefing': skillHash(join(installed, 'briefing')) };
+  const base = { kitSource: join(dir, 'src'), kitInstalled: installed, kit: ['briefing'] };
   assert.deepEqual(changedSkills({ ...base, kitHashes: recorded }), [], 'a later kit is not a change made in the run');
-  assert.deepEqual(changedSkills(base), ['agent-context'], 'without recorded hashes, the source is the reference');
-  writeFileSync(join(installed, 'agent-context', 'SKILL.md'), 'changed by the agent\n');
-  assert.deepEqual(changedSkills({ ...base, kitHashes: recorded }), ['agent-context']);
+  assert.deepEqual(changedSkills(base), ['briefing'], 'without recorded hashes, the source is the reference');
+  writeFileSync(join(installed, 'briefing', 'SKILL.md'), 'changed by the agent\n');
+  assert.deepEqual(changedSkills({ ...base, kitHashes: recorded }), ['briefing']);
 });
 
 test('a proposal that waits for a yes asks, with or without a question mark', async () => {

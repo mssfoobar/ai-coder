@@ -4,8 +4,8 @@
   "sample": "parcel-tracker",
   "kit": [
     "agent-readiness",
-    "agent-context",
-    "verify-changes"
+    "briefing",
+    "cross-check"
   ],
   "convert": "parcel-tracker-context",
   "tasks": [

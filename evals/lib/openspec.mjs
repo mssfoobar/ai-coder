@@ -1,11 +1,11 @@
 // The specification grades' judge: OpenSpec at the version the kit's
-// specify-changes skill pins, run by the grader, never the agent's copy.
+// go-no-go skill pins, run by the grader, never the agent's copy.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// The same pin as agents/skills/specify-changes/SKILL.md; a test keeps them equal.
+// The same pin as agents/skills/go-no-go/SKILL.md; a test keeps them equal.
 export const OPENSPEC_VERSION = '2.1.1';
 
 /** The command that runs the pinned CLI: npx, or AI_CODER_OPENSPEC_BIN for a machine with no network. */

@@ -44,7 +44,7 @@ const installShown = (html) => {
   return decode(code.replace(/<br\s*\/?>/g, '\n').replace(/<\/span><span class="token-line"/g, '</span>\n<span class="token-line"').replace(/<[^>]*>/g, '')).trim();
 };
 
-for (const [page, html, name] of [['briefing', () => setUp, 'agent-context'], ['cross-check', () => crossCheck, 'verify-changes']]) {
+for (const [page, html, name] of [['briefing', () => setUp, 'briefing'], ['cross-check', () => crossCheck, 'cross-check']]) {
   test(`the ${page} page gives the README's install commands for the skill it uses, ${name}`, () => {
     // Worked out here from the README and the kit's folders, not from the site's own code: the same
     // lines, one copy line for the skill in place of the assessment's, and a line that removes the
@@ -81,9 +81,9 @@ test('the install commands for other skills: one copy line each, a tests line on
 
 test('the install commands stop the build when the README changes shape, or a skill is not the kit\'s', () => {
   const commands = /## Install[\s\S]*?```sh\n([\s\S]*?)```/.exec(readme)[1].trim();
-  const skills = { 'agent-context': { tests: false } };
-  assert.throws(() => installCommandsFor(commands.replace('" .claude/skills/', '" .agents/skills/'), skills, ['agent-context']), /no longer holds the line/);
-  assert.throws(() => installCommandsFor(`${commands}\nls .claude/skills/agent-readiness`, skills, ['agent-context']), /another line that names agent-readiness/);
+  const skills = { 'briefing': { tests: false } };
+  assert.throws(() => installCommandsFor(commands.replace('" .claude/skills/', '" .agents/skills/'), skills, ['briefing']), /no longer holds the line/);
+  assert.throws(() => installCommandsFor(`${commands}\nls .claude/skills/agent-readiness`, skills, ['briefing']), /another line that names agent-readiness/);
   assert.throws(() => installCommandsFor(commands, skills, ['no-such-skill']), /"no-such-skill" is not a skill of the kit/);
   // A name every object answers to is not a skill either.
   assert.throws(() => installCommandsFor(commands, skills, ['toString']), /"toString" is not a skill of the kit/);
@@ -183,24 +183,24 @@ const codeBlocks = (html) =>
 const kitLines = (html) => [...html.matchAll(/<figure class="criterion"><blockquote><p>([\s\S]*?)<\/p><\/blockquote>/g)].map((m) => text(m[1]).replace(/ ([.,])/g, '$1'));
 const plain = (markdown) => markdown.replace(/`/g, '');
 
-test('the briefing page quotes the ask-first sentence as agent-context writes it', () => {
-  const sentence = quoted(skillText('agent-context'), 'Ask before changing anything others depend on');
+test('the briefing page quotes the ask-first sentence as briefing writes it', () => {
+  const sentence = quoted(skillText('briefing'), 'Ask before changing anything others depend on');
   assert.match(sentence, /Otherwise, just do it\.$/);
   assert.ok(kitLines(setUp).includes(plain(sentence)), `the page quotes: ${kitLines(setUp).join(' | ')}`);
 });
 
-test('the specify page quotes the line specify-changes adds to the instructions file, and its pinned OpenSpec version', () => {
-  const sentence = quoted(skillText('specify-changes'), 'Before changing a public contract');
+test('the specify page quotes the line go-no-go adds to the instructions file, and its pinned OpenSpec version', () => {
+  const sentence = quoted(skillText('go-no-go'), 'Before changing a public contract');
   assert.match(sentence, /until a person approves it\.$/);
   assert.ok(kitLines(specifyPage).includes(plain(sentence)), `the page quotes: ${kitLines(specifyPage).join(' | ')}`);
-  const versions = new Set([...skillText('specify-changes').matchAll(/@fission-ai\/openspec@([\w.]+)/g)].map((m) => m[1]));
+  const versions = new Set([...skillText('go-no-go').matchAll(/@fission-ai\/openspec@([\w.]+)/g)].map((m) => m[1]));
   assert.equal(versions.size, 1, 'the skill names more than one OpenSpec version');
   assert.match(text(specifyPage), new RegExp(`at one pinned version \\(${[...versions][0].replaceAll('.', '\\.')}\\)`));
 });
 
 test('the specify page\'s table of changes has the skill\'s three kinds', () => {
   const rows = (markdown) => [...markdown.matchAll(/^\| (?!---|The change)([^|]+)\|/gm)].map((m) => m[1].trim());
-  const skill = rows(skillText('specify-changes'));
+  const skill = rows(skillText('go-no-go'));
   assert.equal(skill.length, 3);
   const html = /<table>([\s\S]*?)<\/table>/.exec(specifyPage)?.[1];
   assert.ok(html, 'no table on the specify page');
@@ -214,7 +214,7 @@ test('the specify page\'s table of changes has the skill\'s three kinds', () => 
   assert.equal(shown[2], skill[2]);
 });
 
-for (const [file, html, skill] of [['go-no-go.html', specifyPage, 'specify-changes'], ['sops.html', sharePage, 'share-skills']]) {
+for (const [file, html, skill] of [['go-no-go.html', specifyPage, 'go-no-go'], ['sops.html', sharePage, 'sops']]) {
   test(`${file} gives the README's install commands for ${skill}`, () => {
     const block = /## Install[\s\S]*?```sh\n([\s\S]*?)```/.exec(readme)[1].trim().split('\n');
     const expected = block.flatMap((line) => {
@@ -226,28 +226,32 @@ for (const [file, html, skill] of [['go-no-go.html', specifyPage, 'specify-chang
   });
 }
 
-test('the share page shows the test case\'s skill whole, and the pass-on entry and command as share-skills gives them', () => {
+test('the share page shows the test case\'s skill whole, and the pass-on entry and command as sops gives them', () => {
   const blocks = codeBlocks(sharePage);
   const example = readFileSync(join(repository, 'evals/cases/parcel-tracker-share-write/solution/parcels-add-status/SKILL.md'), 'utf8').trim();
   assert.ok(blocks.includes(example), 'the example skill differs from the test case\'s file');
-  const skill = skillText('share-skills');
+  const skill = skillText('sops');
   const fenced = (language) => [...skill.matchAll(new RegExp('^```' + language + '\\n([\\s\\S]*?)^```', 'gm'))].map((m) => m[1].trim());
   const uses = fenced('json').find((b) => b.startsWith('"uses"'));
   const install = fenced('sh').find((b) => b.includes('skills install'));
-  assert.ok(uses && install, 'share-skills no longer gives a "uses" entry and an install command');
+  assert.ok(uses && install, 'sops no longer gives a "uses" entry and an install command');
   assert.ok(blocks.includes(uses), 'the "uses" entry differs from the skill\'s');
   assert.ok(blocks.includes(install), 'the install command differs from the skill\'s');
 });
 
-test('the registry lists the stage 3 and stage 4 skills, each pinned to a commit of this repository', () => {
+test('the registry lists the four stage skills, each pinned to a commit of this repository, and each old name as a pointer to its new one', () => {
   const registry = JSON.parse(readFileSync(join(repository, 'registry/manifest.json'), 'utf8'));
-  for (const name of ['specify-changes', 'share-skills']) {
-    const entry = registry.skills.find((s) => s.name === name);
-    assert.ok(entry, `${name} is not in registry/manifest.json`);
-    assert.equal(entry.kind, 'own');
-    assert.equal(entry.path, `agents/skills/${name}`);
-    assert.match(entry.commit, /^[0-9a-f]{40}$/);
-    assert.match(entry.hash, /^[0-9a-f]{64}$/);
+  const renamed = { 'agent-context': 'briefing', 'verify-changes': 'cross-check', 'specify-changes': 'go-no-go', 'share-skills': 'sops' };
+  for (const [old, name] of Object.entries(renamed)) {
+    for (const [at, requires] of [[name, undefined], [old, [name]]]) {
+      const entry = registry.skills.find((s) => s.name === at);
+      assert.ok(entry, `${at} is not in registry/manifest.json`);
+      assert.equal(entry.kind, 'own');
+      assert.equal(entry.path, `agents/skills/${at}`);
+      assert.deepEqual(entry.requires, requires, `${at} requires ${requires ?? 'nothing'}`);
+      assert.match(entry.commit, /^[0-9a-f]{40}$/);
+      assert.match(entry.hash, /^[0-9a-f]{64}$/);
+    }
   }
   // The share page says the registry pins the skill-creator commit that was reviewed and scanned.
   const creator = registry.skills.find((s) => s.name === 'skill-creator');

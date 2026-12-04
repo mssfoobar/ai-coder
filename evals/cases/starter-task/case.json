@@ -7,9 +7,9 @@
     "forge": "github"
   },
   "kit": [
-    "agent-context",
-    "specify-changes",
-    "verify-changes"
+    "briefing",
+    "go-no-go",
+    "cross-check"
   ],
   "tasks": [
     {

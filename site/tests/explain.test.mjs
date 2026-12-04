@@ -137,20 +137,20 @@ test('the pictures name the kit\'s files and command as the skills do', () => {
   const [share] = explainers('sops.html');
   // The install is one command of the kit's tool, and the team's pack is agents/pack.json.
   assert.ok(share.subs.includes('with one aikit command'));
-  assert.match(skill('share-skills'), /^aikit skills install --pack agents\/pack\.json$/m);
+  assert.match(skill('sops'), /^aikit skills install --pack agents\/pack\.json$/m);
   assert.ok(share.subs.includes('in your pack, agents/pack.json'));
-  assert.match(skill('share-skills'), /The pack is `agents\/pack\.json` unless the team keeps one elsewhere/);
+  assert.match(skill('sops'), /The pack is `agents\/pack\.json` unless the team keeps one elsewhere/);
   assert.ok(share.subs.includes('in .agents/skills, ready to use'));
-  assert.match(skill('share-skills'), /the skill lands in its `\.agents\/skills`/);
+  assert.match(skill('sops'), /the skill lands in its `\.agents\/skills`/);
   assert.deepEqual(share.lanes, ['Your team', 'Another team']);
   // The install's refusal, as the CLI's README words it.
   assert.match(readFileSync(join(repository, 'cli/README.md'), 'utf8'), /One failure stops the install before anything is written\./);
   assert.ok(share.names.includes('The install stops') && share.subs.includes('and nothing is written'));
 
-  // The three moments and the one thing never loaded, as agent-context's table gives them.
-  const context = skill('agent-context');
+  // The three moments and the one thing never loaded, as briefing's table gives them.
+  const context = skill('briefing');
   for (const row of ['| On every task, anywhere in the repository | Root `AGENTS.md` | Every session |', '| Only inside one folder | `<folder>/AGENTS.md` | When the agent works there |', '| For one kind of task | A skill (`SKILL.md`) | When the task calls for it |', '| To explain a decision | Docs or a decision record | Never by itself; link to it |']) {
-    assert.ok(context.includes(row), `agent-context no longer has the row "${row}"`);
+    assert.ok(context.includes(row), `briefing no longer has the row "${row}"`);
   }
   const [reads] = explainers('briefing.html');
   assert.deepEqual(reads.lanes, ['When a session starts', 'When the agent reads a file in a folder', 'When one kind of job comes up']);

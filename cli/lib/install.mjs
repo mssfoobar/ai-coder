@@ -144,11 +144,14 @@ function writeSkill(p, { afterCopy = () => {}, rename = renameSync } = {}) {
  * ('project': the shared `<dir>/.agents/skills`, with a link for each tool
  * that reads elsewhere; 'user': `~/.claude/skills`). `skills`
  * names some skills (each brings what it requires); empty means all.
+ * `leaveOut(checked)` drops a skill after it passed its checks, so it is
+ * neither installed nor recorded; `checked` is { entry, dir, files, hash }
+ * (init leaves out the pointers left at renamed skills' old names).
  * Returns { target, record, results: [{ name, pack, hash, action }], links: [{ tool, path, target, action }] }.
  */
 // `hooks` is for tests: `beforeCopy(p)` and `afterCopy(p, folder)` run around
 // each skill's copy, and `rename` stands in for renameSync.
-export function installPack({ packFile, scope = 'project', dir, home, skills = [], replace = false, scanner, env = process.env, log = () => {}, hooks = {} }) {
+export function installPack({ packFile, scope = 'project', dir, home, skills = [], replace = false, leaveOut = () => false, scanner, env = process.env, log = () => {}, hooks = {} }) {
   if (!SCOPES.includes(scope)) throw new Error(`scope must be project or user, got ${scope}`);
   const paths = installPaths({ scope, dir, home, env });
   const { target, record: recordFile } = paths;
@@ -184,7 +187,8 @@ export function installPack({ packFile, scope = 'project', dir, home, skills = [
     });
     const named = checked.map((c) => [c, fileNameProblem(c.files)]).filter(([, problem]) => problem);
     if (named.length) throw new Error(`nothing was installed: ${named.map(([c, problem]) => `${c.entry.name}: ${problem}`).join('; ')}`);
-    const planned = checked.map((c) => ({ ...c, at: join(target, c.entry.name), ...plan(c.entry, c.hash, join(target, c.entry.name), Object.hasOwn(record.skills, c.entry.name) ? record.skills[c.entry.name] : undefined, replace) }));
+    const kept = checked.filter((c) => !leaveOut(c));
+    const planned = kept.map((c) => ({ ...c, at: join(target, c.entry.name), ...plan(c.entry, c.hash, join(target, c.entry.name), Object.hasOwn(record.skills, c.entry.name) ? record.skills[c.entry.name] : undefined, replace) }));
     const refused = planned.filter((p) => p.refuse);
     if (refused.length) throw new Error(`nothing was installed: ${refused.map((p) => `${p.entry.name}: ${p.refuse}`).join('; ')}`);
 

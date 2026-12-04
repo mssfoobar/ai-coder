@@ -1,4 +1,4 @@
-# agent-context
+# briefing
 
 A skill that writes and maintains the repository's instructions for AI agents,
 putting each rule where agents will find it at the right moment, and keeping

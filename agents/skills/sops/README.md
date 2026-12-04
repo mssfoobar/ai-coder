@@ -1,8 +1,8 @@
-# share-skills
+# sops
 
-Stage 4 of AI Coder, Share: a team turns one job it repeats into a skill, tests
-it in a fresh session, and lists it in its pack (`agents/pack.json`) so other
-teams can take it at a pinned commit.
+Stage 4 of AI Coder, SOPs (standard operating procedures): a team turns one job
+it repeats into a skill, tests it in a fresh session, and lists it in its pack
+(`agents/pack.json`) so other teams can take it at a pinned commit.
 
 It writes the skill with Anthropic's `skill-creator` where that is installed
 (`registry/manifest.json` lists it, pinned and scanned) and adds only the steps

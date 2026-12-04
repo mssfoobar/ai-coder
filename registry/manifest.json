@@ -215,40 +215,88 @@
       ]
     },
     {
+      "name": "briefing",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ai-coder.git",
+      "commit": "a285a08f9795bb5dfad247800a6bcc8459e33382",
+      "path": "agents/skills/briefing",
+      "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
+      "hash": "49a17a041f60a54a4bc4878e0e2df42bb5c98553b0dd8bb35d1c7abcff578f5c"
+    },
+    {
+      "name": "cross-check",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ai-coder.git",
+      "commit": "a285a08f9795bb5dfad247800a6bcc8459e33382",
+      "path": "agents/skills/cross-check",
+      "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
+      "hash": "02a11e8a3fbc919edf44527becfe3001934c37fb3f6bde60b2faa45ea38c1523"
+    },
+    {
+      "name": "go-no-go",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ai-coder.git",
+      "commit": "a285a08f9795bb5dfad247800a6bcc8459e33382",
+      "path": "agents/skills/go-no-go",
+      "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
+      "hash": "41fc2bace68bbf3663b17486c0f48888459ba3ea9eda8c5e4c7147696681a601"
+    },
+    {
+      "name": "sops",
+      "kind": "own",
+      "source": "https://github.com/mssfoobar/ai-coder.git",
+      "commit": "a285a08f9795bb5dfad247800a6bcc8459e33382",
+      "path": "agents/skills/sops",
+      "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
+      "hash": "baea3b19e378ea48bdc637f3e016063f094eda17ead74edbbcf982d04c5eab4b"
+    },
+    {
       "name": "agent-context",
       "kind": "own",
       "source": "https://github.com/mssfoobar/ai-coder.git",
-      "commit": "67b9da48649b78695e4e845631348c4a73e10da5",
+      "commit": "a285a08f9795bb5dfad247800a6bcc8459e33382",
       "path": "agents/skills/agent-context",
       "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
-      "hash": "6c192d530c02f17d5149ba7ede582d11050a60a15c08789d57c6be12762613e8"
+      "requires": [
+        "briefing"
+      ],
+      "hash": "9d7ff6f766902f817967a0a483cdd17f792d3de2c882f9d679788a21208c0c6c"
     },
     {
       "name": "verify-changes",
       "kind": "own",
       "source": "https://github.com/mssfoobar/ai-coder.git",
-      "commit": "8a40c7eae6fbdebd729f336f3a823524b57dd3ce",
+      "commit": "a285a08f9795bb5dfad247800a6bcc8459e33382",
       "path": "agents/skills/verify-changes",
       "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
-      "hash": "7e673a07af37bc270f77ff9bc058e7e90be34191dcbf4c5d4bbba6ca36c9c996"
+      "requires": [
+        "cross-check"
+      ],
+      "hash": "bb40b2921f4bf88658cc09936fa8589d1e0e94630d47399430ff663962e0bd14"
     },
     {
       "name": "specify-changes",
       "kind": "own",
       "source": "https://github.com/mssfoobar/ai-coder.git",
-      "commit": "4d319b92f95622c4f9f73b2dbe73dc2aaf6ff4e7",
+      "commit": "a285a08f9795bb5dfad247800a6bcc8459e33382",
       "path": "agents/skills/specify-changes",
       "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
-      "hash": "a420ae3e9552e68d354ff91790798e5ea6000123b540013842feec2c1782b08d"
+      "requires": [
+        "go-no-go"
+      ],
+      "hash": "c031135f2c556ac0f4e9fd9e00e61f01d8423d5f0251913cde9f9bb96b1ad449"
     },
     {
       "name": "share-skills",
       "kind": "own",
       "source": "https://github.com/mssfoobar/ai-coder.git",
-      "commit": "565ba4cc367d3221568c1b334b8fa2a7a52dc86b",
+      "commit": "a285a08f9795bb5dfad247800a6bcc8459e33382",
       "path": "agents/skills/share-skills",
       "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
-      "hash": "cdb93f768217cd0d492b22da723420ffed25df31271fd91319c76bf8fb9abbd8"
+      "requires": [
+        "sops"
+      ],
+      "hash": "d354c4d6170f4206932f18639ee12c875eaead5153e7541566007f74ab49df58"
     },
     {
       "name": "grilling",

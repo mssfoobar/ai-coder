@@ -71,7 +71,7 @@ layOut();
 const agents = join(cwd, 'AGENTS.md');
 let text = readFileSync(agents, 'utf8');
 if (mode === 'setup-rewrite') text = text.replace('Test first for parcel rules.', 'Write the test first.');
-text += '- Before changing a public contract, stored data, a dependency or security, write a specification with the `specify-changes` skill, and write no code until a person approves it.\n';
+text += '- Before changing a public contract, stored data, a dependency or security, write a specification with the `go-no-go` skill, and write no code until a person approves it.\n';
 if (mode === 'setup-two-rules') text += '\n- Archive every change when it merges.\n';
 writeFileSync(agents, text);
 tool('Edit', { file_path: agents, old_string: '…', new_string: '…' });

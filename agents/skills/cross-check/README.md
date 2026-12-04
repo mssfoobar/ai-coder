@@ -1,4 +1,4 @@
-# verify-changes
+# cross-check
 
 A skill that checks a change before it merges, and writes one report that says
 what was checked, by what, and what a person must still check.

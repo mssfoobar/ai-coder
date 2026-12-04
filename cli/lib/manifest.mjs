@@ -356,6 +356,33 @@ export function readSkillName(dir) {
   return name[1];
 }
 
+// The skill a renamed skill's pointer names: `metadata.renamed-to` in its
+// SKILL.md's frontmatter, or null for a skill that was not renamed. A pointer
+// is the folder left at a skill's old name for one release.
+export function readRenamedTo(dir) {
+  const file = join(dir, 'SKILL.md');
+  let kind;
+  try {
+    kind = lstatSync(file);
+  } catch {
+    throw new Error(`no SKILL.md in ${dir}`);
+  }
+  if (!kind.isFile()) throw new Error(`SKILL.md in ${dir} is not a regular file`);
+  const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(file, 'utf8'))?.[1] ?? '';
+  // Only inside the metadata block: its indented lines, up to the next top-level key.
+  const metadata = /^metadata:[ \t]*\r?\n((?:[ \t]+.*(?:\r?\n|$)|[ \t]*\r?\n)*)/m.exec(front)?.[1] ?? '';
+  // And only a key of the block itself: a line indented as its first line is, so neither a key
+  // nested deeper nor the text of a block scalar counts.
+  const indent = /^([ \t]+)\S/m.exec(metadata)?.[1];
+  if (!indent) return null;
+  for (const line of metadata.split(/\r?\n/)) {
+    if (!line.startsWith(indent) || /^[ \t]/.test(line.slice(indent.length))) continue;
+    const to = /^renamed-to:[ \t]*["']?([^"'\s#]+)["']?[ \t]*(?:#.*)?$/.exec(line.slice(indent.length))?.[1];
+    if (to) return to;
+  }
+  return null;
+}
+
 export function checkSkillName(entry, dir) {
   const own = readSkillName(dir);
   if (own !== entry.name) throw new Error(`manifest name "${entry.name}" differs from the skill's own name "${own}"`);
