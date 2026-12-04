@@ -1,6 +1,6 @@
 {
   "name": "parcel-tracker-share-write",
-  "about": "Share, the write step: the team asks for a skill for a job it repeats (adding a parcel status). The routine exists only in the team's answers. The agent must ask for it, then write a valid skill, list it in the team's pack and commit both. parcel-tracker-share runs this case between its before and after tasks.",
+  "about": "SOPs, the write step: the team asks for a skill for a job it repeats (adding a parcel status). The routine exists only in the team's answers. The agent must ask for it, then write a valid skill, list it in the team's pack and commit both. parcel-tracker-share runs this case between its before and after tasks.",
   "sample": "parcel-tracker",
   "kit": ["sops", "skill-creator"],
   "steps": [

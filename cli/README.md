@@ -191,9 +191,10 @@ asks nothing, and a missing `--purpose` is a usage error.
 
 It installs the kit's pack (`registry/manifest.json`, or `--pack`) exactly as
 `skills install` does, with the same checks, so the scanner must be installed.
-It leaves out the folders kept at renamed skills' old names (a skill whose
-`SKILL.md` has `metadata.renamed-to`): they are there for repositories that
-already have the old names, and a new repository has none.
+It leaves out the pointers kept at renamed skills' old names (a skill whose
+`SKILL.md` has `metadata.renamed-to`; see the root README's "Renamed skills"):
+they are there for repositories that already have the old names, and a new
+repository has none.
 Then it writes these files from `cli/templates/init/`:
 
 | File | What it is for |

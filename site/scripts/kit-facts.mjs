@@ -189,7 +189,7 @@ function blockHolding(root, path, language, text) {
 /**
  * Lines the pages quote from the skills, so that a page never retypes them: the two sentences the
  * kit writes into a team's instructions file, the specification tool's pinned version, what a
- * team tells another team to pass a skill on, and the example skill of the Share test case.
+ * team tells another team to pass a skill on, and the example skill of the SOPs test case.
  */
 export function quoteFacts(root) {
   const context = 'agents/skills/briefing/SKILL.md';

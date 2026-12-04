@@ -2,7 +2,7 @@
 name: specify-changes
 description: >
   The old name of the go-no-go skill, which was renamed. Kept only to point to
-  go-no-go until the kit's next release after this one.
+  go-no-go until the kit removes the old names.
 metadata:
   version: 0.2.0
   renamed-to: go-no-go
@@ -11,13 +11,13 @@ metadata:
 # specify-changes is now go-no-go
 
 This skill is now called `go-no-go`. Read `../go-no-go/SKILL.md` and follow it.
+Paths in that file are relative to its folder, not this one.
 
-If that folder is missing, the kit's skills were copied in part. Install
-`go-no-go` from the same place this folder came from: run
-`aikit skills install --pack` again with the kit's pack, or copy
-`agents/skills/go-no-go` from an up-to-date clone of the kit.
+If that folder is missing, only some of the kit's skills are installed here.
+Stop and tell the person: they install `go-no-go` the way they installed this
+folder (`.agents/aikit-skills.json`, if there is one, names the pack).
 
 Tell the person that the old name may still be written in their own files: a
 line in `AGENTS.md` or `CLAUDE.md`, their pack (`agents/pack.json`), or their
-docs. They can change it to `go-no-go`. This folder stays until the kit's next
-release after this one.
+docs. They can change it to `go-no-go`. This folder stays until the kit removes
+the old names; the kit's README says when.

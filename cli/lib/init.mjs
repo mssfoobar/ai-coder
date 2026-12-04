@@ -77,7 +77,7 @@ const LINES = {
   specifyLine: { skill: 'go-no-go', marker: 'one line in the instructions file' },
 };
 // The names those two skills had before the kit renamed them, for the message
-// when a pack from before the rename still has them.
+// when a pack still has only them.
 const FORMERLY = { briefing: 'agent-context', 'go-no-go': 'specify-changes' };
 
 // The quoted paragraph (`> ...`) within four lines after `marker`, as one line.
@@ -198,7 +198,7 @@ export function initRepo({ dir, purpose, owner, forge = 'github', openspec = tru
       const file = join(installed.target, name, 'SKILL.md');
       if (existsSync(file)) return readFileSync(file, 'utf8');
       const old = installed.results.find((r) => r.name === FORMERLY[name]);
-      if (old) throw new Error(`the pack has no ${name} skill, which ${NAME} init reads a line of AGENTS.md from. It has ${old.name}, the name the kit gave that skill before it renamed it to ${name}, so pack ${old.pack} pins a kit from before the rename. Move that pin to a later commit of the kit (a pack's "uses" commit, or the kit clone the pack is in), or run the ${NAME} that came with that kit`);
+      if (old) throw new Error(`the pack has no ${name} skill, which ${NAME} init reads a line of AGENTS.md from. It has ${old.name} instead, the skill's name before the kit renamed it to ${name}, from a kit whose registry does not list ${name} yet. In ${packFile}, move the commit of the "uses" entry that takes the kit's skills to a later kit commit. If ${packFile} is a kit clone's registry/manifest.json, pull that clone. If it lists ${old.name} itself, list ${name} in its place. Or run the ${NAME} from the same kit as the pack`);
       throw new Error(`the pack has no ${name} skill; ${NAME} init needs it for AGENTS.md`);
     };
     const context = skill(LINES.askFirst.skill);

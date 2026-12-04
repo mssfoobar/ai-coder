@@ -41,8 +41,8 @@ your repository. They're written for Claude Code.
 
 <InstallBlock skills={['sops']} />
 
-`sops` writes your skill with Anthropic's `skill-creator` skill if you have that installed,
-and by hand if you don't. `skill-creator` comes from Anthropic's public `skills` repository on
+The kit's `sops` skill writes yours with Anthropic's `skill-creator` skill if you have that
+installed, and by hand if you don't. `skill-creator` comes from Anthropic's public `skills` repository on
 GitHub, and the kit's registry, `registry/manifest.json`, pins the commit that we reviewed and
 scanned.
 
@@ -129,8 +129,8 @@ your later changes only when it chooses to move the pin.
 
 In the kit's test case the team has four rules for adding a parcel status: a test first, the README,
 a changelog line and a new minor version. We gave the job to an agent in a new session with no
-skill, then had `sops` write the team's skill from the team's answers, then gave the same job
-to another new session. We did that three times.
+skill, then had the `sops` skill write the team's own from the team's answers, then gave the same
+job to another new session. We did that three times.
 
 - Without the skill, the job met the team's rules in <Runs of="share.task.before" /> runs. The
   agent wrote the code, a test and the README each time, and left out the changelog line and the

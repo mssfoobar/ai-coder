@@ -114,16 +114,21 @@ test('init installs no skill whose SKILL.md says it was renamed: a new repositor
   assert.deepEqual(Object.keys(record.skills).sort(), ['briefing', 'cross-check', 'go-no-go']);
 });
 
-test('a pack from before the rename stops init with a message that names the old skill and the pin to move', LIMIT, (t) => {
+test('a pack that has only the old names stops init with a message that names the old skill and the file to edit', LIMIT, (t) => {
   const repo = sourceRepo(t, { 'skills/agent-context/SKILL.md': skillMd('agent-context'), 'skills/specify-changes/SKILL.md': skillMd('specify-changes') }, 'kit-');
   const packFile = join(scratch(t, 'pack-'), 'pack.json');
   writeFileSync(packFile, json({ version: 2, name: 'old-kit', registry: 'https://github.com/acme/kit.git', skills: ['agent-context', 'specify-changes'].map((name) => ({ name, kind: 'own', source: repo.url, commit: repo.first, path: `skills/${name}`, licence: 'MIT' })) }));
   const dir = join(scratch(t, 'parent-'), 'x');
   assert.throws(() => initRepo({ dir, purpose: 'p', packFile, scanner: FAKE_SCANNER, npx: FAKE_NPX, env: ENV }), (error) => {
     assert.match(error.message, /no briefing skill/);
-    assert.match(error.message, /agent-context/);
-    assert.match(error.message, /pack old-kit/);
-    assert.match(error.message, /pin/);
+    assert.match(error.message, /It has agent-context instead/);
+    // It names the file the developer has to edit, and each thing that file may need.
+    assert.ok(error.message.includes(`In ${packFile}, `), error.message);
+    assert.match(error.message, /"uses" entry/);
+    assert.match(error.message, /pull that clone/);
+    assert.match(error.message, /lists agent-context itself, list briefing in its place/);
+    // The rename's own commit has the new folders but not yet the registry entries: not "before the rename".
+    assert.doesNotMatch(error.message, /before the rename/);
     return true;
   });
   assert.equal(existsSync(dir), false, 'nothing is left behind');

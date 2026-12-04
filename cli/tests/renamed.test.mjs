@@ -4,13 +4,14 @@
 // install over a team's old folder replaces it and brings the new one.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { installPack, RECORD } from '../lib/install.mjs';
 import { loadManifest, readRenamedTo, readSkillName } from '../lib/manifest.mjs';
 import { FAKE_SCANNER, json } from './fixtures/registry.mjs';
-import { git, scratch, skillMd, sourceRepo } from './fixtures/scratch.mjs';
+import { git, GIT_ENV, scratch, skillMd, sourceRepo } from './fixtures/scratch.mjs';
 
 const LIMIT = { timeout: 120_000 };
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -36,6 +37,36 @@ test('each pointer folder holds only SKILL.md, named as its folder, with a versi
 test('the pointers are exactly the four old names', () => {
   const pointers = readdirSync(SKILLS, { withFileTypes: true }).filter((d) => d.isDirectory() && readRenamedTo(join(SKILLS, d.name)) !== null).map((d) => d.name).sort();
   assert.deepEqual(pointers, Object.keys(RENAMED).sort());
+});
+
+test('renamed-to counts only as a key of the metadata block itself', (t) => {
+  const read = (front) => {
+    const dir = scratch(t, 'front-');
+    writeFileSync(join(dir, 'SKILL.md'), `---\nname: a\ndescription: A test skill.\n${front}---\n\n# a\n\nrenamed-to: body\n`);
+    return readRenamedTo(dir);
+  };
+  assert.equal(read('metadata:\n  version: 1.0.0\n  renamed-to: b\n'), 'b');
+  assert.equal(read('metadata:\n  renamed-to: "b" # the new name\nlicense: MIT\n'), 'b');
+  assert.equal(read('metadata:\n  version: 1.0.0\n'), null, 'the body does not count');
+  assert.equal(read('renamed-to: b\nmetadata:\n  version: 1.0.0\n'), null, 'a top-level key is not metadata');
+  assert.equal(read('metadata:\n  version: 1.0.0\nother:\n  renamed-to: b\n'), null, 'another block is not metadata');
+  assert.equal(read('metadata:\n  history:\n    renamed-to: b\n  version: 1.0.0\n'), null, 'a key nested deeper is not metadata.renamed-to');
+  assert.equal(read('metadata:\n  note: |\n    renamed-to: b\n  version: 1.0.0\n'), null, 'text inside a block scalar is not a key');
+});
+
+test('every commit the registry pins one of the kit\'s own skills to is in this checkout\'s history', (t) => {
+  // An own skill is fetched from the kit's own history at its pinned commit. A squash or a rebase
+  // of the branch that held that commit leaves the pin naming a commit main does not have: the
+  // install then fails for everyone once the branch is deleted.
+  const run = (...args) => spawnSync('git', args, { cwd: ROOT, env: GIT_ENV, encoding: 'utf8' });
+  if (run('rev-parse', '--is-inside-work-tree').stdout.trim() !== 'true' || run('rev-parse', '--is-shallow-repository').stdout.trim() !== 'false') {
+    t.skip('needs the kit\'s full git history');
+    return;
+  }
+  const registry = loadManifest(join(ROOT, 'registry', 'manifest.json'));
+  const pins = [...new Set(registry.skills.filter((s) => s.kind === 'own' && s.source === registry.registry && s.commit).map((s) => s.commit))];
+  assert.ok(pins.length > 0, 'the registry pins its own skills');
+  for (const commit of pins) assert.equal(run('merge-base', '--is-ancestor', commit, 'HEAD').status, 0, `${commit} is not an ancestor of HEAD: was its branch squashed or rebased? Pin the commit main has`);
 });
 
 test('a pointer\'s description says where the skill went and carries none of the old trigger phrases', () => {
