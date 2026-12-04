@@ -39,6 +39,10 @@ const config: Config = {
     locales: ['en'],
   },
 
+  // A page at each address the site had before the stops were renamed (src/data/redirects.ts).
+  // Named by path, so the config imports nothing that Node cannot load on its own (the tests import it).
+  plugins: ['./plugins/redirects.ts'],
+
   presets: [
     [
       'classic',
