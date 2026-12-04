@@ -4,7 +4,7 @@ description: >
   The old name of the briefing skill, which was renamed. Kept only to point to
   briefing until the kit removes the old names.
 metadata:
-  version: 0.3.0
+  version: 0.4.0
   renamed-to: briefing
 ---
 
