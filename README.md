@@ -172,7 +172,8 @@ new skill. Other teams may take the old names from your pack through their own
 `uses` entry; while your pack keeps the old names, their next install still
 finds them. Change them to the new names when the kit removes the pointers:
 an install at a kit commit without them fails while your pack still names
-them. Then remove the pointers you installed (see the last section).
+them. Then remove the pointers you installed (see
+[Removing a pointer you have installed](#removing-a-pointer-you-have-installed)).
 
 A folder someone edited by hand is refused, by name, and the install writes
 nothing. Copy out any edits you want to keep, then pass
