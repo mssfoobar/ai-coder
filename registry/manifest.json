@@ -218,10 +218,10 @@
       "name": "briefing",
       "kind": "own",
       "source": "https://github.com/mssfoobar/ai-coder.git",
-      "commit": "a285a08f9795bb5dfad247800a6bcc8459e33382",
+      "commit": "259333ea9b13c9672ebbc4a044cbb8502f0ecac4",
       "path": "agents/skills/briefing",
       "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
-      "hash": "49a17a041f60a54a4bc4878e0e2df42bb5c98553b0dd8bb35d1c7abcff578f5c"
+      "hash": ""
     },
     {
       "name": "cross-check",
