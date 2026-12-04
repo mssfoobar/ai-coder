@@ -581,12 +581,14 @@ html[data-theme='dark'] .shot-frame.only-light { display: none; }
 .lost li a:hover { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 3px; text-underline-offset: 5px; }
 
 /* ---------- Narrower screens ---------- */
-@media (max-width: 1180px) {
-  :root { --doc-sidebar-width: 15rem; }
-  /* The header's six page links, the kit link and the tag share a narrower row: they close up */
+/* The header's six page links, the kit link and the tag share a narrower row: they close up */
+@media (max-width: 1240px) {
   .navbar__brand { margin-right: 1.1rem; }
   .navbar__items:not(.navbar__items--right) > .navbar__link { padding: 0 0.55rem; }
   .navbar__items--right { gap: 0.75rem; }
+}
+@media (max-width: 1180px) {
+  :root { --doc-sidebar-width: 15rem; }
   /* Docusaurus still renders the desktop list up to 997px: hide it and its column */
   /* On a doc page the only col--3 is the contents column; no :has(), which older browsers drop */
   .theme-doc-toc-desktop, .row > .col--3 { display: none; }
@@ -626,8 +628,9 @@ html[data-theme='dark'] .shot-frame.only-light { display: none; }
   .markdown .checklist li { padding-inline: 0.8rem; column-gap: 0.65rem; }
 }
 
-/* The stops by name, one beside the next: the strip on a content page. Each name keeps to one line. */
-.strip ol { list-style: none; margin: 0; padding: 0; display: flex; justify-content: space-between; gap: 0.25rem 0.35rem; overflow-x: auto; }
+/* The stops by name, one beside the next: the strip on a content page. Each name keeps to one line.
+   With larger text the last names go to a second line; nothing is cut off. */
+.strip ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.35rem; }
 .strip li { margin: 0; font-size: 0.75rem; font-weight: 600; line-height: 1.2; white-space: nowrap; }
 /* The narrowest phones: the five names still fit on the one line */
 @media (max-width: 340px) { .strip li { font-size: 0.6875rem; } }

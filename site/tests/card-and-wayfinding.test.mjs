@@ -83,7 +83,7 @@ test('beside the opening, the idea: a heading with the id "method" and the sente
   const idea = text(between(html, '<h2 id="method">', 'p'));
   assert.ok(
     idea.endsWith(
-      "Flight crews read a short checklist before every flight, however experienced they are. This one is for a repository where a coding agent works. Each line names something to have in place there, and what the line has to read.",
+      "Flight crews read a short checklist before every flight, however experienced they are. This one is for a repository where a coding agent works. Each line names what is checked and the state it has to reach.",
     ),
     idea,
   );

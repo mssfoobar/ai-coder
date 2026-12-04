@@ -11,9 +11,9 @@ import { InstallBlock, StageItems } from '@site/src/components/Facts';
 # Cross-check every change
 
 An agent will tell you its change works, and you shouldn't have to take its word. This page covers
-stage 2 of the method, Cross-Check, where someone other than the author checks every change before
-it merges. Begin with the report from your assessment, as on the [Briefing page](/briefing). These
-are the items of its "Start here" list that this stage deals with:
+stage 2 of the method, Cross-Check: your automated checks run on every change, and no change merges
+until someone who didn't write it has read it. Begin with the report from your assessment, as on the
+[Briefing page](/briefing). These are the items of its "Start here" list that this stage deals with:
 
 <StageItems stage="cross-check" />
 
@@ -31,10 +31,9 @@ for Claude Code, so for another agent, copy the folder to the place the
 
 ## Step 1. Check every change before it merges {#check}
 
-No change merges until someone other than its author has checked it. If you've worked with an agent
-for a while you know why: it tells you the change works, and the tests may well pass, but passing
-tests show that a change runs. They don't show that it's right, or that they would catch the mistake
-if it weren't.
+If you've worked with an agent for a while, you know why a change needs a reader who didn't write
+it. The agent tells you the change works, and the tests may well pass, but passing tests show that a
+change runs. They don't show that it's right, or that they would catch the mistake if it weren't.
 
 The kit's `verify-changes` skill does that checking with you. Your agent commits the work first,
 because the reviewers read commits, and then asks reviewers that didn't write the change to read it.
