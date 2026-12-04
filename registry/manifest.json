@@ -21,7 +21,7 @@
         {
           "rule": "LP3",
           "file": "SKILL.md",
-          "reason": "No allowed-tools, as in all the kit's skills. Scripts: no network; they run git, read the home path only to redact it, and write in the repository only .ai-coder/minimum.json. The agent reads only the declared forge and tracker; project commands run only in a verification scope (none by default).",
+          "reason": "No allowed-tools, as in all the kit's skills. Scripts: no network; they run git, read the home path only to redact it, and write in the repo only .ai-coder/minimum.json. The agent reads only the declared forge and tracker; commands or installs run only in a verification scope (none by default).",
           "fileHash": "438493cc855eedf62e1587fc21dff6b63f25877e8762d7fc220a950d47a6507c"
         },
         {
