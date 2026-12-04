@@ -218,10 +218,10 @@
       "name": "briefing",
       "kind": "own",
       "source": "https://github.com/mssfoobar/ai-coder.git",
-      "commit": "259333ea9b13c9672ebbc4a044cbb8502f0ecac4",
+      "commit": "6a1df583b8431d4e01f41a425600803c929c4a00",
       "path": "agents/skills/briefing",
       "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
-      "hash": ""
+      "hash": "5477019fbe5875ba89a3251abff7f09c15305a9ce653b62891160a341f0ca95e"
     },
     {
       "name": "cross-check",
@@ -254,13 +254,13 @@
       "name": "agent-context",
       "kind": "own",
       "source": "https://github.com/mssfoobar/ai-coder.git",
-      "commit": "a285a08f9795bb5dfad247800a6bcc8459e33382",
+      "commit": "6a1df583b8431d4e01f41a425600803c929c4a00",
       "path": "agents/skills/agent-context",
       "licence": "Proprietary, internal use by ST Engineering staff only (LICENSE)",
       "requires": [
         "briefing"
       ],
-      "hash": "9d7ff6f766902f817967a0a483cdd17f792d3de2c882f9d679788a21208c0c6c"
+      "hash": "f6104a7a38a22bc48efe61d569b456827a307483fd348c0b50d90ddeb7b30e83"
     },
     {
       "name": "verify-changes",
