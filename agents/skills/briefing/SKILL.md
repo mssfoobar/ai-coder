@@ -114,10 +114,11 @@ without knowing the folder's file exists, keep one line of it in the root.
 
 ### The narrowest level, in the most portable form
 
-Question 1 picks the narrowest level that covers a rule. Write the rule there
-in the form that the most agent tools read, so that the team is not locked
-into one tool. Use a tool's own format only when the guidance is about that
-tool, or needs a feature only that tool has.
+Question 1 says when a rule is needed. Where it lives also depends on whom it
+covers: put it at the narrowest level that covers it, in the form that the
+most agent tools read, so that the team is not locked into one tool. When the
+team uses more than one agent tool, use a tool's own format only when the
+guidance is about that tool, or needs a feature only that tool has.
 
 | The guidance covers | It lives in |
 |---|---|
