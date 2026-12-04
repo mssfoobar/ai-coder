@@ -11,7 +11,7 @@ description: >
   up our AGENTS.md", "our CLAUDE.md is too long", "the agent keeps ignoring our
   instructions", "make this work in Claude Code and Codex".
 metadata:
-  version: 0.3.0
+  version: 0.4.0
 ---
 
 # Briefing
@@ -111,6 +111,27 @@ A nested file adds rules for its folder. It never relaxes or contradicts the
 root: tools differ on which file wins, so a contradiction gives different
 agents different rules. If an agent working elsewhere could break a rule
 without knowing the folder's file exists, keep one line of it in the root.
+
+### The narrowest level, in the most portable form
+
+Question 1 picks the narrowest level that covers a rule. Write the rule there
+in the form that the most agent tools read, so that the team is not locked
+into one tool. Use a tool's own format only when the guidance is about that
+tool, or needs a feature only that tool has.
+
+| The guidance covers | It lives in |
+|---|---|
+| The organisation, across its repositories | Skills, shared through a registry such as the AI Coder kit's |
+| One person, across their repositories | One file of their own, linked into each tool's user file (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`) |
+| The repository, or one folder in it | `AGENTS.md`, and that folder's own `AGENTS.md` |
+| How one tool behaves | That tool's own files: `.claude/rules/` (which can load a rule only for files matching a pattern), Cursor rules, settings and hooks |
+
+This is a recommendation, not a ban on a tool's own files. `.claude/rules/`
+suits a team that uses only Claude Code, guidance about Claude Code itself, or
+a rule that should load only for matching files. The risk is a team that uses
+several agents and puts knowledge of the repository there, where the other
+agents never see it. When you find that, propose the move to `AGENTS.md` and
+say why; whether to move it is the team's call.
 
 ## How to write a line
 

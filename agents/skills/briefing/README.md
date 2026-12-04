@@ -21,6 +21,11 @@ It asks the same three questions of every line:
 2. Will it still be true next month?
 3. Is it already enforced by a tool, or can the agent find it in the code?
 
+It puts each rule at the narrowest level that covers it, in the form most
+agent tools read. A tool's own files, such as `.claude/rules/`, are for
+guidance about that tool or a feature only it has; this is a recommendation,
+not a ban.
+
 It proposes every change as a diff for the team to approve. It never rewrites
 your instructions silently, and it does not touch an existing file before you
 say yes.

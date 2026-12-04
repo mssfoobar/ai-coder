@@ -101,8 +101,8 @@ What this means for the files you write:
 - Nested files load at different moments in different tools, and tools differ
   on which file wins. So a nested file only adds; it never contradicts the root.
 - A rule that only one tool can load (a tool's own rules folder, a tool's own
-  file) is invisible to the others. Use those only for what is specific to that
-  tool.
+  file) is invisible to the others. `SKILL.md`, under "The narrowest level, in
+  the most portable form", says when to use one anyway.
 - After changing the files, ask a developer on each tool the team uses to start
   a session and confirm the instructions loaded. It is the only check that
   covers their machine's parent folders and local files.
