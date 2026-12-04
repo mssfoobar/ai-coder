@@ -9,12 +9,13 @@ import Say from '@site/src/components/Say';
 import { InstallBlock, KitLine, OpenSpecVersion, Runs } from '@site/src/components/Facts';
 import AgentReply from './_specify-reply.mdx';
 import Proposal from './_specify-proposal.mdx';
+import { N } from '@site/src/components/Variant';
 
 # Specify a risky change
 
 Most of what an agent changes is cheap to undo. A few changes aren't: once another team calls your
 new endpoint, or a migration has run on real data, a wrong guess costs far more than the code did.
-Stage 3 of the method, Specify, is for those few. Before a risky change, the agent writes down what
+Stage 3 of the method, <N id="specify" />, is for those few. Before a risky change, the agent writes down what
 will change as a short specification, and it writes no code until a person has read the file and
 said yes. Everything else is left alone, so a small change gets no specification at all.
 

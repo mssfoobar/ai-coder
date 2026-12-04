@@ -4,7 +4,7 @@ import React from 'react';
 import Link from '@docusaurus/Link';
 import Heading from '@theme/Heading';
 import { Stairs } from '../../../components/Marks';
-import { pages } from '../../../data/stages';
+import { pageName, pages } from '../../../data/stages';
 
 export default function NotFoundContent() {
   return (
@@ -15,7 +15,7 @@ export default function NotFoundContent() {
       <ul>
         {pages.map((page) => (
           <li key={page.path}>
-            <Link to={page.path}>{page.name}</Link>
+            <Link to={page.path}>{pageName(page)}</Link>
           </li>
         ))}
       </ul>

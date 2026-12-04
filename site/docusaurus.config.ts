@@ -1,6 +1,18 @@
 import type { Config } from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 import type { PrismTheme } from 'prism-react-renderer';
+import webpack from 'webpack';
+
+// A design exploration (AOH-10738): SITE_VARIANT builds one of three ways to name and draw the
+// method. With none set the site builds as before. See src/data/variants.ts.
+const variant = ['day-one', 'four-rs', 'preflight'].includes(process.env.SITE_VARIANT ?? '') ? (process.env.SITE_VARIANT as string) : 'current';
+const labels: Record<string, [string, string, string, string]> = {
+  current: ['Assess', 'Set up', 'Specify', 'Share'],
+  'day-one': ['Take Stock', 'House Rules', 'Risky Changes', 'Repeat Jobs'],
+  'four-rs': ['Take Stock', 'Rules', 'Risk', 'Reuse'],
+  preflight: ['Preflight', 'Briefing', 'Go/No-Go', 'SOPs'],
+};
+const [assess, setUp, specify, share] = labels[variant];
 
 // Code sits on a dark panel in both themes. Comments in grey, strings in a light red; the rest is
 // plain. The values match --on-code, --code-2 and --code-string in custom.css.
@@ -39,6 +51,15 @@ const config: Config = {
     locales: ['en'],
   },
 
+  // Hands the variant to the pages' own code, and marks the page so the stylesheet can tell.
+  plugins: [
+    () => ({
+      name: 'site-variant',
+      configureWebpack: () => ({ plugins: [new webpack.DefinePlugin({ 'process.env.SITE_VARIANT': JSON.stringify(variant) })] }),
+      injectHtmlTags: () => ({ preBodyTags: variant === 'current' ? [] : [{ tagName: 'script', innerHTML: `document.documentElement.dataset.variant=${JSON.stringify(variant)}` }] }),
+    }),
+  ],
+
   presets: [
     [
       'classic',
@@ -51,7 +72,7 @@ const config: Config = {
         blog: false,
         pages: false,
         theme: {
-          customCss: './src/css/custom.css',
+          customCss: ['./src/css/custom.css', './src/css/variants.css'],
         },
       } satisfies Preset.Options,
     ],
@@ -71,10 +92,10 @@ const config: Config = {
       logo: { alt: '', src: 'img/stairs.svg', width: 22, height: 22 },
       items: [
         { to: '/', label: 'Start here', position: 'left', activeBaseRegex: '^/$' },
-        { to: '/assess', label: 'Assess', position: 'left' },
-        { to: '/set-up', label: 'Set up', position: 'left' },
-        { to: '/specify', label: 'Specify', position: 'left' },
-        { to: '/share', label: 'Share', position: 'left' },
+        { to: '/assess', label: assess, position: 'left' },
+        { to: '/set-up', label: setUp, position: 'left' },
+        { to: '/specify', label: specify, position: 'left' },
+        { to: '/share', label: share, position: 'left' },
         { href: 'https://github.com/mssfoobar/ai-coder', label: 'The kit on GitHub', position: 'right', className: 'head-kit' },
         { type: 'html', position: 'right', value: '<span class="tag">Staff only</span>', className: 'head-tag' },
       ],

@@ -5,8 +5,12 @@ import React from 'react';
 import Link from '@docusaurus/Link';
 import { stops, stateWords } from '../data/stages';
 import { Mark, StageWords, Stairs, stopClasses } from './Marks';
+import { variant } from '../data/variants';
+import { VariantClimb } from './Variant';
 
 export default function Climb() {
+  // A design variant draws its own picture (AOH-10738); see Variant.tsx.
+  if (variant !== 'current') return <VariantClimb />;
   return (
     <>
       <h2 className="sr-only">The method: the assessment and four stages</h2>

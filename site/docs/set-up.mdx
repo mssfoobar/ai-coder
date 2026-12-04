@@ -9,13 +9,15 @@ import Shot from '@site/src/components/Shot';
 import { Criterion, InstallBlock, KitLine, Runs, StartHereSplit } from '@site/src/components/Facts';
 import { ReadsWhen } from '@site/src/components/Explain';
 import { InOut } from '@site/src/components/Figures';
+import { N } from '@site/src/components/Variant';
 
 # Set your repository up
 
 An agent starts every task knowing nothing about your team. It can read the code, but the code
 doesn't say that changes go through a branch, that the public API can't change without a word to the
-people who call it, or that the test comes first. This page covers stage 1 of the method, Set up,
-where you write those things down, and then stage 2, Check, where someone other than the author
+people who call it, or that the test comes first. This page covers stage 1 of the method, <N id="set-up" />,
+where you write those things down, and then stage 2,
+<N id="check" />, where someone other than the author
 looks at each change. Begin with the report from your assessment. Its "Start here" list names what
 to do first, and the lists below group its items under the stage that deals with each.
 
@@ -148,7 +150,7 @@ If your repository doesn't have these two commands yet, ask your agent to propos
 
 ## Step 3. Check every change before it merges {#check}
 
-This is stage 2 of the method, Check. Its rule is short: no change merges until someone other than
+This is stage 2 of the method, <N id="check" />. Its rule is short: no change merges until someone other than
 its author has checked it. You already know the reason if you've worked with an agent for a while.
 It tells you the change works, and the tests may well pass, but passing tests show that a change
 runs. They don't show that it's right, or that they would catch the mistake if it weren't.

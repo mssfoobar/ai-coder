@@ -4,7 +4,9 @@ import React from 'react';
 import CodeBlock from '@theme/CodeBlock';
 import facts from '../data/kit-facts.json';
 import { installCommandsFor } from '../data/install';
-import { startHereByStage } from '../data/stages';
+import { startHereByStage, stops } from '../data/stages';
+
+const stageName = (id: string) => stops.find((s) => s.id === id)!.name;
 import Note from './Note';
 
 const { criteria, skills, install, init, quotes, evals } = facts;
@@ -63,7 +65,7 @@ export function StartHereSplit() {
         <div className="split-part stop--set-up">
           <p className="split-head">
             <span className="mark mark--solid" aria-hidden="true">1</span>
-            <span className="sr-only">Stage 1: </span>Set up
+            <span className="sr-only">Stage 1: </span>{stageName('set-up')}
           </p>
           <ul>
             {startHereByStage['set-up'].map((id) => (
@@ -74,7 +76,7 @@ export function StartHereSplit() {
         <div className="split-part stop--check">
           <p className="split-head">
             <span className="mark mark--solid" aria-hidden="true">2</span>
-            <span className="sr-only">Stage 2: </span>Check
+            <span className="sr-only">Stage 2: </span>{stageName('check')}
           </p>
           <ul>
             {startHereByStage.check.map((id) => (
@@ -85,7 +87,7 @@ export function StartHereSplit() {
       </div>
       <figcaption>
         The {criteria.startHere.length} "Start here" items of the report, grouped on this site under the stage that
-        deals with each one. The items under Set up are things you put in place once. The items under Check then guard
+        deals with each one. The items under {stageName('set-up')} are things you put in place once. The items under {stageName('check')} then guard
         every change you make. The titles are the report's own.
       </figcaption>
     </figure>

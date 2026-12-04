@@ -3,6 +3,7 @@
 // method (the stairs on the home page, the rail, the strip, the way on) reads this list.
 
 import facts from './kit-facts.json';
+import { variant, words } from './variants';
 
 export type State = 'ready' | 'beta' | 'not-built';
 
@@ -26,11 +27,14 @@ export interface Stop {
   state: State;
   /** What you do at this stop, in full sentences. */
   what: string;
+  /** A design variant's short line for the picture, and the checklist's response to it. */
+  line?: string;
+  response?: string;
   /** What the kit gives you for it: one sentence, with the kit's own name for the part set as code. */
   kit: { before?: string; code?: string; after: string };
 }
 
-export const stops: Stop[] = [
+const asBuilt: Stop[] = [
   {
     id: 'assess',
     kind: 'assessment',
@@ -87,6 +91,15 @@ export const stops: Stop[] = [
   },
 ];
 
+/** In a design variant a stop takes that variant's name, title and picture line; its facts stay. */
+export const stops: Stop[] =
+  variant === 'current'
+    ? asBuilt
+    : asBuilt.map((stop) => {
+        const w = words[variant][stop.id];
+        return { ...stop, name: w.name, line: w.line, response: w.response, ...(stop.title ? { title: w.title } : { linkText: w.title }) };
+      });
+
 export const stateWords: Record<State, string> = {
   ready: 'Ready',
   beta: 'Ready, in beta',
@@ -107,6 +120,11 @@ export const pages = [
   { path: '/share', name: 'Share how your team works', stop: 'share' },
   { path: '/minimum', name: 'Is your project on AI Coder?', aside: true },
 ] as const;
+/** A page's name as shown: a stage page takes its stop's title, which a design variant may reword. */
+export function pageName(page: (typeof pages)[number]): string {
+  const stop = 'stop' in page ? stops.find((s) => s.id === page.stop) : undefined;
+  return stop?.title ?? page.name;
+}
 
 /**
  * The start-here criteria, split between the two stages that cover them: the ones you set up

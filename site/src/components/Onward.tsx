@@ -3,7 +3,7 @@ import React from 'react';
 import Link from '@docusaurus/Link';
 import { useLocation } from '@docusaurus/router';
 import clsx from 'clsx';
-import { pages, stops } from '../data/stages';
+import { pageName, pages, stops } from '../data/stages';
 import { Mark } from './Marks';
 
 const Arrow = () => (
@@ -28,7 +28,7 @@ export default function Onward() {
       {back && (
         <Link className="onward-back" to={back.path}>
           <small>Back</small>
-          <span>{back.name}</span>
+          <span>{pageName(back)}</span>
         </Link>
       )}
       {next && (
@@ -36,7 +36,7 @@ export default function Onward() {
           <small>Next</small>
           <span>
             {nextStop && <Mark stop={nextStop} />}
-            {next.name}
+            {pageName(next)}
             <Arrow />
           </span>
         </Link>
