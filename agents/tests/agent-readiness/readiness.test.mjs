@@ -147,8 +147,7 @@ test('checkTable rejects parts with a bad or repeated id, an empty text, or fewe
   for (const text of ['', '  ', 3]) assert.throws(() => checkTable(withParts([good[0], { id: 'a.p2', text }])), /criteria table: a\.p2: text must be a non-empty string/, JSON.stringify(text));
 });
 
-test('table 1.1 gives parts to the seven merged criteria with several parts, and to no other', () => {
-  assert.equal(TABLE.tableVersion, '1.1');
+test('the bundled table gives parts to the seven merged criteria with several parts, and to no other', () => {
   const counts = Object.fromEntries(TABLE.criteria.filter((c) => c.parts).map((c) => [c.id, c.parts.length]));
   assert.deepEqual(counts, { lint_format: 2, monorepo_workspace: 2, one_command_setup: 3, reproducible_install: 2, production_signals: 5, secrets_kept_out: 3, merge_bar_documented: 2 });
   assert.equal(TABLE.criteria.find((c) => c.id === 'tests_runnable').parts, undefined, 'a test command with a matching test file is one condition, not parts');
@@ -159,6 +158,45 @@ test('table 1.1 gives parts to the seven merged criteria with several parts, and
       assert.doesNotMatch(d.text, /all three|both parts|all of these|The FAIL names/i, d.id);
     }
   }
+});
+
+test('the bundled table is 1.2, and its minimum is the six agreed items (D580)', () => {
+  assert.equal(TABLE.tableVersion, '1.2');
+  assert.deepEqual(TABLE.minimum, { criteria: ['agents_md', 'tests_runnable', 'ownership_documented', 'secrets_kept_out', 'agent_sandboxing', 'risk_scaled_approval'] });
+  // The minimum is a list beside the start-here list, not a change to it.
+  assert.equal(TABLE.startHere.criteria.length, 7);
+});
+
+test('checkTable accepts a table without minimum, and one whose minimum names its criteria', () => {
+  assert.doesNotThrow(() => checkTable(START_BASE()));
+  assert.doesNotThrow(() => checkTable({ ...START_BASE(), minimum: { criteria: ['a'] } }));
+});
+
+test('checkTable rejects a minimum naming an unknown id, a repeated id, an empty list or another key', () => {
+  const withMinimum = (minimum) => ({ ...START_BASE(), minimum });
+  assert.throws(() => checkTable(withMinimum({ criteria: ['a', 'ghost'] })), /criteria table: minimum names ghost, which is not a criterion/);
+  assert.throws(() => checkTable(withMinimum({ criteria: ['a', 'a'] })), /criteria table: minimum\.criteria repeats an id/);
+  for (const criteria of [[], undefined, 'a', { 0: 'a' }]) assert.throws(() => checkTable(withMinimum({ criteria })), /criteria table: minimum\.criteria must be a non-empty array/, JSON.stringify(criteria));
+  assert.throws(() => checkTable(withMinimum(null)), /criteria table: minimum must be an object with only a criteria list/, 'null is not "no minimum"');
+  assert.throws(() => checkTable(withMinimum({ criteria: ['a'], status: 'confirmed' })), /criteria table: minimum must be an object with only a criteria list/);
+});
+
+test('table 1.2: agents_md fails when two root instruction files disagree (D581)', () => {
+  const c = crit('agents_md');
+  assert.deepEqual(c.overrides.map((o) => o.id), ['agents_md.o1']);
+  const text = c.overrides[0].text;
+  // Both files at the root, each with rules of its own, neither pointing to the other.
+  for (const words of ['`AGENTS.md`', '`CLAUDE.md`', 'rules of its own', 'neither', 'imports', 'points to']) assert.ok(text.includes(words), `the override says ${words}`);
+  // The two cases that are one document stay passes: an import or link, and a symbolic link.
+  assert.match(text, /symbolic link/);
+});
+
+test('table 1.2: a code owners file counts in any common location, naming no forge (D581)', () => {
+  const d1 = crit('ownership_documented').disjuncts[0];
+  assert.equal(d1.id, 'ownership_documented.d1');
+  for (const where of ['root', '`docs/`', '`.github/`', '`.gitlab/`']) assert.ok(d1.text.includes(where), `d1 names ${where}`);
+  assert.match(d1.text, /folder at the root whose name starts with a dot/);
+  assert.doesNotMatch(d1.text, /GitHub|GitLab|Bitbucket|Gitea/, 'the way names folders, not forges');
 });
 
 scenario('SKILL.md cites nothing it does not ship', () => {

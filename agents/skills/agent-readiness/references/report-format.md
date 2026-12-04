@@ -27,7 +27,7 @@ item, then what passed, folded away.
 | `reportId` | set by `finishReport`: a UUID (`crypto.randomUUID`) naming this report; every rendering and the history index show it |
 | `finishedAt` | ISO-8601 UTC time `finishReport` finished the report; `null` in a draft |
 | `provenance` | set by `finishReport`: `{skill: {name, version}, table: {sha256}, generator, run}`, see *Provenance* |
-| `tableVersion` | the bundled table's version (`"1.1"`) |
+| `tableVersion` | the bundled table's version (`"1.2"`) |
 | `audit` | `roots`, `exclusions`, `hosted` (`[{kind: "forge" or "tracker", instance, reachable}]`, empty when none; `reachable` is whether the system answered when the run started, `null` in a new draft, and must be `true` in a finished report: `finishReport` refuses a draft recording `false`, naming the system, and writes nothing), `verification` (an object describing the selected verification scope, such as `{scope, commands}`; `null` when none selected), `developerAdded` |
 | `named` | the developer's selection input: empty for a full run, or the applications of a focused run. A draft that carries `sampleSize` is refused |
 | `inventory` | every application: `id`, `dir`, `stack`, `size`, `sampleable` (has code: size above 0), `developerAdded`, `selection` (`all-sampleable`, `developer-selected`, `not-selected`). See *Inventory and selection* |
@@ -594,10 +594,10 @@ When the report was finished against another criteria table (its
 `provenance.table.sha256` differs from the given table's), neither rendering
 shows that table's wording or way numbers: each way reads by its id, there is
 no to-do list and no application coverage, the HTML gives no criterion an
-anchor, and both say so once: "Note: This report used criteria table 1.0, not
-1.1, so its criteria and ways are shown by identifier only." For the same
+anchor, and both say so once: "Note: This report used criteria table 1.1, not
+1.2, so its criteria and ways are shown by identifier only." For the same
 version with another hash the note reads "Note: This report used another copy
-of criteria table 1.1 than this skill carries, so its criteria and ways are
+of criteria table 1.2 than this skill carries, so its criteria and ways are
 shown by identifier only." An entry that names a criterion, way or
 override the table does not have (a way checked before an unreachability skip
 included) reads the same way, and the note lists the ids ("Note: Criteria table

@@ -121,6 +121,19 @@ function checkStartHere(table, ids) {
   for (const id of s.criteria) if (!ids.has(id)) fail(`startHere names ${id}, which is not a criterion`);
 }
 
+/**
+ * The optional `minimum` block: the criteria a project must meet to be "on AI
+ * Coder" (D580). A run of the minimum assesses these only (lib/minimum.mjs).
+ */
+function checkMinimum(table, ids) {
+  if (!('minimum' in table) || table.minimum === undefined) return;
+  const m = table.minimum;
+  if (m === null || typeof m !== 'object' || Array.isArray(m) || Object.keys(m).some((k) => k !== 'criteria')) fail('minimum must be an object with only a criteria list');
+  if (!Array.isArray(m.criteria) || m.criteria.length === 0) fail('minimum.criteria must be a non-empty array');
+  if (new Set(m.criteria).size !== m.criteria.length) fail('minimum.criteria repeats an id');
+  for (const id of m.criteria) if (!ids.has(id)) fail(`minimum names ${id}, which is not a criterion`);
+}
+
 /** The ids a report lists first, in order; empty for a table with no `startHere`. */
 export const startHereOf = (table) => table.startHere?.criteria ?? [];
 
@@ -136,6 +149,7 @@ export function checkTable(table) {
   }
   if (!Array.isArray(table.observations)) fail('observations must be an array');
   checkStartHere(table, ids);
+  checkMinimum(table, ids);
   return table;
 }
 

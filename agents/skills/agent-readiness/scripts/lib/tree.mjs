@@ -163,3 +163,22 @@ function treeOf(root, repo) {
   const revision = revisionOf(repo);
   return { files, read, resolve, readError: (path) => errors.get(path) ?? null, history, revision, committedAt: committedAtOf(repo), repository: repositoryOf(repo, history), localPaths };
 }
+
+/**
+ * A file as the commit at HEAD holds it, not as the working tree or the index
+ * do: `{ text }`, `{ error }` when it is there but cannot be read as a file,
+ * or null when the commit does not hold it (or there is no commit). `path` is
+ * from `root`. Read through lib/safe-git.mjs, so nothing the repository's
+ * config names runs.
+ */
+export function readCommitted(root, path) {
+  return readRepository(root, { userConfig: false }, (repo) => {
+    if (!repo.head) return null;
+    const listed = repo.git(['ls-tree', '-z', '--long', repo.head, '--', path], { allowFail: true });
+    if (listed.status !== 0 || listed.stdout === '') return null;
+    const [mode, type, , size] = listed.stdout.split('\t')[0].trim().split(/\s+/);
+    if (type !== 'blob' || mode === '120000') return { error: 'not a regular file in the commit' };
+    if (Number(size) > MAX_READ_BYTES) return { error: `larger than ${MAX_READ_BYTES} bytes` };
+    return { text: repo.git(['cat-file', 'blob', `${repo.head}:./${path}`], { bytes: true }).stdout.toString('utf8') };
+  });
+}
